@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// 「我的」一级 Tab：问题诊断、车辆连接、领克 900 车辆线图 5 色定制、远程查看默认清晰度、白天/黑夜外观场景与应用偏好
+/// 「我的」一级 Tab：问题诊断、车辆连接（支持自定义车辆名称）、领克 900 线图 5 色定制、远程查看清晰度、外观场景与应用偏好
 struct ProfileSettingsView: View {
     @ObservedObject var store: AppSessionStore
     @ObservedObject private var remote: RemoteViewClient
@@ -15,6 +15,8 @@ struct ProfileSettingsView: View {
     @State private var showUnbindConfirm = false
     @State private var showAnnouncementsSheet = false
     @State private var showDiagnosticsSheet = false
+    @State private var showRenameSheet = false
+    @State private var draftNickname = ""
 
     init(store: AppSessionStore, onNavigate: @escaping (AppDestination) -> Void) {
         self.store = store
@@ -27,15 +29,15 @@ struct ProfileSettingsView: View {
     }
 
     private var appVersionLabel: String {
-        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.0"
-        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "34"
+        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.1"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "35"
         return "v\(ver) (Build \(build))"
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: 20) {
                     headerView
                     diagnosticsSection
                     vehicleConnectionSection
@@ -44,9 +46,7 @@ struct ProfileSettingsView: View {
                     appearanceSection
                     appPreferencesSection
                 }
-                .padding(.horizontal, AuroraMetrics.pagePadding)
-                .padding(.top, 8)
-                .padding(.bottom, 28)
+                .auroraPageContainer(topPadding: 16, bottomPadding: 24)
             }
             .background(AuroraBackdrop())
             .navigationBarHidden(true)
@@ -75,6 +75,35 @@ struct ProfileSettingsView: View {
                         }
                 }
             }
+            .sheet(isPresented: $showRenameSheet) {
+                NavigationStack {
+                    Form {
+                        Section {
+                            TextField(store.boundVehicle?.displayName ?? "领驭 900", text: $draftNickname)
+                        } header: {
+                            Text("车辆本地显示名称")
+                        } footer: {
+                            Text("仅修改当前手机内的显示名称（留空则恢复默认名称「\(store.boundVehicle?.displayName ?? "领驭 900")」）。")
+                        }
+                        .auroraListRow()
+                    }
+                    .auroraListBackground()
+                    .navigationTitle("修改车辆名称")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("取消") { showRenameSheet = false }
+                        }
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("保存") {
+                                store.saveCustomVehicleNickname(draftNickname)
+                                showRenameSheet = false
+                            }
+                        }
+                    }
+                }
+                .auroraAccent(AuroraColor.brand)
+            }
             .confirmationDialog(
                 "确认解除本机与该车辆的绑定？",
                 isPresented: $showUnbindConfirm,
@@ -94,12 +123,12 @@ struct ProfileSettingsView: View {
     // MARK: - Header
 
     private var headerView: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 3) {
             Text("设置")
-                .font(.largeTitle.weight(.bold))
+                .font(.title2.weight(.bold))
                 .foregroundStyle(.primary)
             Text("车辆、远程查看与应用偏好")
-                .font(.footnote)
+                .font(.caption)
                 .foregroundStyle(.secondary)
         }
     }
@@ -149,7 +178,7 @@ struct ProfileSettingsView: View {
     // MARK: - 车辆连接
 
     private var vehicleConnectionSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             AuroraSectionHeader(
                 title: "车辆连接",
                 subtitle: "绑定、命名与设备管理"
@@ -160,14 +189,31 @@ struct ProfileSettingsView: View {
                 HStack(spacing: 12) {
                     WarmIconTile(systemImage: "car.fill", tint: AuroraColor.brand, size: 42)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(store.boundVehicle?.vehicleName ?? "尚未绑定车辆")
+                        Text(store.displayVehicleName)
                             .font(.headline.weight(.bold))
                             .foregroundStyle(.primary)
-                        Text(store.boundVehicle != nil ? "安全设备绑定" : "扫描车机 LIGHTBOX MAX 二维码绑定")
+                            .lineLimit(1)
+                        Text(store.boundVehicle != nil ? "安全设备绑定" : "扫描车机端绑定二维码完成连接")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
+                    if store.boundVehicle != nil {
+                        Button {
+                            draftNickname = store.customVehicleNickname.isEmpty
+                                ? (store.boundVehicle?.displayName ?? "")
+                                : store.customVehicleNickname
+                            showRenameSheet = true
+                        } label: {
+                            Label("改名", systemImage: "pencil")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(AuroraColor.brand)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(AuroraColor.brandTint, in: Capsule())
+                        }
+                        .buttonStyle(AuroraPressStyle(scale: 0.95))
+                    }
                 }
 
                 Button {
@@ -206,7 +252,7 @@ struct ProfileSettingsView: View {
     // MARK: - 车辆线图 5 色定制
 
     private var vehicleLineArtSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             AuroraSectionHeader(
                 title: "车辆线图",
                 subtitle: "定制首页与车辆状态中的轮廓颜色"
@@ -273,7 +319,7 @@ struct ProfileSettingsView: View {
     // MARK: - 远程查看默认清晰度
 
     private var remoteQualitySection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             AuroraSectionHeader(
                 title: "远程查看",
                 subtitle: "选择进入画面时的默认规格"
@@ -365,7 +411,7 @@ struct ProfileSettingsView: View {
         let isLightSelected = (appearanceMode == 2) || (appearanceMode == 0 && scheme == .light)
         let isDarkSelected = (appearanceMode == 1) || (appearanceMode == 0 && scheme == .dark)
 
-        return VStack(alignment: .leading, spacing: 12) {
+        return VStack(alignment: .leading, spacing: 10) {
             AuroraSectionHeader(
                 title: "外观场景",
                 subtitle: "白天清晰，黑夜沉浸"
@@ -456,7 +502,7 @@ struct ProfileSettingsView: View {
     // MARK: - 应用偏好
 
     private var appPreferencesSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             AuroraSectionHeader(
                 title: "应用偏好",
                 subtitle: "公告、工具与版本信息"
@@ -540,7 +586,7 @@ private struct AnnouncementsListSheet: View {
                     AuroraEmptyState(
                         icon: "megaphone",
                         title: "暂无官方公告",
-                        message: store.announcementsError ?? "稍后下拉刷新即可查看最新公告。",
+                        message: store.announcementsError ?? "稍后刷新即可查看最新公告。",
                         actionTitle: "刷新",
                         action: { store.refreshAnnouncements() }
                     )

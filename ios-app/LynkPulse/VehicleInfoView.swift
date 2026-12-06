@@ -132,9 +132,7 @@ struct VehicleInfoView: View {
                     unboundVehicleCard
                 }
             }
-            .padding(.horizontal, AuroraMetrics.pagePadding)
-            .padding(.top, 8)
-            .padding(.bottom, 28)
+            .auroraPageContainer(topPadding: 10, bottomPadding: 28)
         }
         .background(AuroraBackdrop())
         .auroraAccent(AuroraColor.brand)
@@ -167,9 +165,9 @@ struct VehicleInfoView: View {
             VehicleAlertThresholdSheet(thresholds: $control.alertThresholds)
         }
         .sheet(isPresented: $showPosterSheet) {
-            if let vehicle = store.boundVehicle {
+            if store.boundVehicle != nil {
                 VehiclePosterPreviewSheet(
-                    vehicleName: vehicle.vehicleName,
+                    vehicleName: store.displayVehicleName,
                     snapshot: control.vehicleTelemetry,
                     metrics: control.telemetryMetrics,
                     thresholds: control.alertThresholds,
@@ -228,7 +226,7 @@ struct VehicleInfoView: View {
                     Text("车辆状态")
                         .font(.title2.weight(.bold))
                         .foregroundStyle(.primary)
-                    Text("\(sourceTag) · \(vehicle.vehicleName)")
+                    Text("\(sourceTag) · \(store.displayVehicleName)")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -245,7 +243,7 @@ struct VehicleInfoView: View {
                     UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                     if isMatchedReady {
                         control.requestVehicleInfoStatus()
-                        if control.capabilities.supports(capability: "wallpaper", action: "status") {
+                        if control.canQueryWallpaperStatus {
                             control.refreshWallpaperStatus()
                         }
                     } else {
@@ -1391,7 +1389,7 @@ struct VehicleInfoView: View {
         AuroraEmptyState(
             icon: "car.badge.gearshape",
             title: "尚未绑定车辆",
-            message: "请先在「首页」扫描车机 LIGHTBOX MAX 中的绑定二维码，绑定后即可远程查看续航、油量、里程、电量与胎压状态。"
+            message: "请先在「首页」扫描车机端绑定二维码，绑定后即可远程查看续航、油量、里程、电量与胎压状态。"
         )
         .auroraCard(cornerRadius: AuroraMetrics.radiusXL)
     }

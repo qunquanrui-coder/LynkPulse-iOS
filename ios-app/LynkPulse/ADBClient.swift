@@ -402,7 +402,7 @@ final class ADBConnection: @unchecked Sendable {
     ) async throws -> ADBUninstallReport {
         let allowed = Set(OfficialCarPackageKind.allCases.map(\.expectedPackageName))
         guard allowed.contains(packageName) else {
-            throw ADBClientError.streamRejected("仅允许清理学玩 LIGHTBOX 相关包名：\(packageName)")
+            throw ADBClientError.streamRejected("仅允许清理指定车机组件包名：\(packageName)")
         }
         var lines: [String] = []
         var hadTransportError = false
@@ -557,7 +557,7 @@ final class ADBConnection: @unchecked Sendable {
         }
         let status = try await inspectMaintenanceStatus(userId: userId)
         guard status.lightboxInstalled else {
-            throw ADBClientError.protocolError("user \(userId) 未安装 LIGHTBOX MAX。")
+            throw ADBClientError.protocolError("user \(userId) 未安装车机主程序。")
         }
         guard status.hudAccessibilityDeclared else {
             throw ADBClientError.protocolError("当前已安装的 LIGHTBOX 版本未声明 HudNotificationService 无障碍组件。")

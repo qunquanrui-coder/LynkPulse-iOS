@@ -145,7 +145,33 @@ public struct BoundVehicle: Equatable, Hashable, Codable, Identifiable, Sendable
         self.lightboxUpdateAvailable = lightboxUpdateAvailable
     }
 
-    public static func parse(from dict: [String: Any], fallbackName: String = "我的 LIGHTBOX") -> BoundVehicle? {
+    public var displayName: String {
+        Self.sanitizeVehicleName(vehicleName)
+    }
+
+    /// Replaces upstream server default `LIGHTBOX` prefixes with `领驭 900` while preserving vehicle suffix (e.g. `L946`).
+    public static func sanitizeVehicleName(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty { return "领驭 900" }
+        let upper = trimmed.uppercased()
+        if upper == "LIGHTBOX" || trimmed == "我的 LIGHTBOX" {
+            return "领驭 900"
+        }
+        // Match patterns like "LIGHTBOX · L946", "LIGHTBOX - L946", "LIGHTBOX L946"
+        if let regex = try? NSRegularExpression(pattern: "(?i)^(?:我的\\s*)?LIGHTBOX(?:\\s*MAX)?\\s*([·\\-·•/|\\s]+)?(.*)$") {
+            let ns = trimmed as NSString
+            let range = NSRange(location: 0, length: ns.length)
+            if let match = regex.firstMatch(in: trimmed, options: [], range: range) {
+                let suffix = match.range(at: 2).location != NSNotFound
+                    ? ns.substring(with: match.range(at: 2)).trimmingCharacters(in: .whitespacesAndNewlines)
+                    : ""
+                return suffix.isEmpty ? "领驭 900" : "领驭 900 · \(suffix)"
+            }
+        }
+        return trimmed.replacingOccurrences(of: "LIGHTBOX", with: "领驭 900", options: .caseInsensitive)
+    }
+
+    public static func parse(from dict: [String: Any], fallbackName: String = "领驭 900") -> BoundVehicle? {
         guard let bindingId = dict["binding_id"] as? String, !bindingId.isEmpty else {
             return nil
         }
@@ -409,7 +435,7 @@ public struct LightLibraryItem: Identifiable, Equatable, Hashable, Codable, Send
     }
 
     public var sourceLabel: String {
-        if isFactory { return "原厂" }
+        if isFactory || source == "factory" { return "原厂" }
         switch source {
         case "builtin": return "系统自带"
         case "market": return "灯语市场"
@@ -425,18 +451,28 @@ public struct LightLibraryItem: Identifiable, Equatable, Hashable, Codable, Send
         case "dynamic": return "动态"
         case "realtime": return "实时"
         case "blast": return "爆闪"
+        case "gaze": return "注视"
         default: return type
         }
     }
 
+    public var isGazeStyle: Bool {
+        type == "gaze"
+    }
+
     public static func parseLibrary(from raw: Any?) -> (revision: String, items: [LightLibraryItem]) {
-        guard let dict = raw as? [String: Any],
-              let rawItems = dict["items"] as? [[String: Any]]
-        else {
+        let dict = raw as? [String: Any]
+        let rawItems: [[String: Any]]
+        if let d = dict, let arr = (d["items"] ?? d["lightLibrary"]) as? [[String: Any]] {
+            rawItems = arr
+        } else if let arr = raw as? [[String: Any]] {
+            rawItems = arr
+        } else {
             return ("", [])
         }
-        let validTypes: Set<String> = ["static", "dynamic", "realtime", "blast"]
-        let validSources: Set<String> = ["builtin", "market", "ai", "import"]
+
+        let validTypes: Set<String> = ["static", "dynamic", "realtime", "blast", "gaze"]
+        let validSources: Set<String> = ["builtin", "market", "ai", "import", "factory"]
 
         var seen: Set<String> = []
         var items: [LightLibraryItem] = []
@@ -447,7 +483,7 @@ public struct LightLibraryItem: Identifiable, Equatable, Hashable, Codable, Send
             let label = String(rawLabel.prefix(64))
             let type = (entry["type"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             let source = (entry["source"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            let factory = (entry["factory"] as? Bool) ?? false
+            let factory = (entry["factory"] as? Bool) ?? (source == "factory")
 
             guard (3...160).contains(id.count),
                   (1...96).contains(key.count),
@@ -460,7 +496,7 @@ public struct LightLibraryItem: Identifiable, Equatable, Hashable, Codable, Send
             }
             items.append(LightLibraryItem(id: id, key: key, label: label, type: type, source: source, isFactory: factory))
         }
-        let revision = String(((dict["revision"] as? String) ?? "").prefix(32))
+        let revision = String(((dict?["revision"] as? String) ?? "").prefix(32))
         return (revision, items)
     }
 }
@@ -659,23 +695,85 @@ public enum LightSceneSlot: String, CaseIterable, Identifiable, Equatable, Hasha
 }
 
 public struct GazeStyleOption: Identifiable, Equatable, Hashable, Sendable {
+    /// Always stores the bare resource `key` (e.g. `gaze_cat` or `pk_xxx`), never the composite `gaze:source:key` id.
     public let id: String
     public let label: String
+    public let sourceTag: String
 
-    public init(id: String, label: String) {
+    public init(id: String, label: String, sourceTag: String = "内置") {
         self.id = id
         self.label = label
+        self.sourceTag = sourceTag
     }
 
+    /// Exact 7 built-in gaze styles enforced by the car head-unit whitelist.
     public static let builtinDefaults: [GazeStyleOption] = [
-        GazeStyleOption(id: "blade", label: "锋芒"),
-        GazeStyleOption(id: "aurora", label: "极光"),
-        GazeStyleOption(id: "starlight", label: "星芒"),
-        GazeStyleOption(id: "radar", label: "雷达"),
-        GazeStyleOption(id: "pulse", label: "脉冲"),
-        GazeStyleOption(id: "cyber", label: "赛博"),
-        GazeStyleOption(id: "ember", label: "炽焰")
+        GazeStyleOption(id: "gaze_blade", label: "锋芒", sourceTag: "原厂内置"),
+        GazeStyleOption(id: "gaze_cat", label: "探头小猫", sourceTag: "原厂内置"),
+        GazeStyleOption(id: "gaze_fox", label: "雪原灵狐", sourceTag: "原厂内置"),
+        GazeStyleOption(id: "gaze_wisp", label: "云朵幽灵", sourceTag: "原厂内置"),
+        GazeStyleOption(id: "gaze_ufo", label: "星际访客", sourceTag: "原厂内置"),
+        GazeStyleOption(id: "gaze_seal", label: "极地小海豹", sourceTag: "原厂内置"),
+        GazeStyleOption(id: "gaze_owl", label: "星瞳猫头鹰", sourceTag: "原厂内置")
     ]
+
+    /// Extracts the bare `key` if a composite `type:source:key` identifier was passed.
+    public static func normalizeStyleKey(_ raw: String?) -> String {
+        let trimmed = (raw ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return "" }
+        let parts = trimmed.split(separator: ":", omittingEmptySubsequences: false)
+        if parts.count >= 3 && parts[0] == "gaze" {
+            return parts.dropFirst(2).joined(separator: ":")
+        }
+        return trimmed
+    }
+
+    /// Resolves accurate display name for a gaze style key.
+    /// Market styles must be looked up from `lightLibrary` first because the car's `gaze.label` falls back to "锋芒" for non-builtin keys.
+    public static func resolveDisplayLabel(
+        styleKey rawStyle: String?,
+        in library: [LightLibraryItem],
+        fallbackGazeLabel: String?
+    ) -> String? {
+        let key = normalizeStyleKey(rawStyle)
+        if !key.isEmpty {
+            if let catalogMatch = library.first(where: { $0.isGazeStyle && $0.key == key }) {
+                return catalogMatch.label
+            }
+            if let builtinMatch = builtinDefaults.first(where: { $0.id == key }) {
+                return builtinMatch.label
+            }
+            // Non-builtin key not yet in catalog: show key rather than trusting misleading "锋芒" fallback
+            let fb = (fallbackGazeLabel ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if !fb.isEmpty && fb != "锋芒" {
+                return fb
+            }
+            return key
+        }
+        let fb = (fallbackGazeLabel ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return fb.isEmpty ? nil : fb
+    }
+
+    /// Combines the 7 built-in gaze styles with any installed market/import/AI `type == "gaze"` items from `lightLibrary`.
+    public static func mergedOptions(
+        from library: [LightLibraryItem],
+        currentStyle: String?
+    ) -> [GazeStyleOption] {
+        var result = builtinDefaults
+        var seenKeys = Set(result.map(\.id))
+
+        for item in library where item.isGazeStyle {
+            let key = normalizeStyleKey(item.key)
+            guard !key.isEmpty, seenKeys.insert(key).inserted else { continue }
+            result.append(GazeStyleOption(id: key, label: item.label, sourceTag: item.sourceLabel))
+        }
+
+        let currentKey = normalizeStyleKey(currentStyle)
+        if !currentKey.isEmpty && seenKeys.insert(currentKey).inserted {
+            result.append(GazeStyleOption(id: currentKey, label: "\(currentKey)（当前车机）", sourceTag: "已安装"))
+        }
+        return result
+    }
 }
 
 public struct LightSceneSlotState: Equatable, Sendable {
@@ -748,8 +846,15 @@ public struct LightGazeState: Equatable, Sendable {
     }
 
     public var displaySummary: String {
-        let name = (label?.trimmingCharacters(in: .whitespacesAndNewlines)).flatMap { $0.isEmpty ? nil : $0 }
-            ?? (style?.trimmingCharacters(in: .whitespacesAndNewlines)).flatMap { $0.isEmpty ? nil : $0 }
+        formattedSummary(using: [])
+    }
+
+    public func formattedSummary(using library: [LightLibraryItem]) -> String {
+        let name = GazeStyleOption.resolveDisplayLabel(
+            styleKey: style,
+            in: library,
+            fallbackGazeLabel: label
+        )
         var triggers: [String] = []
         if park { triggers.append("P 挡") }
         if autohold { triggers.append("AUTO HOLD") }
@@ -786,9 +891,9 @@ public struct LightScenesSnapshot: Equatable, Sendable {
         slots[slot] ?? LightSceneSlotState(slot: slot, configured: false, label: nil, frontLabel: nil, rearLabel: nil)
     }
 
-    public func subtitle(for slot: LightSceneSlot) -> String {
+    public func subtitle(for slot: LightSceneSlot, library: [LightLibraryItem] = []) -> String {
         if slot == .gaze {
-            return gaze.displaySummary
+            return gaze.formattedSummary(using: library)
         }
         return state(for: slot).displaySummary
     }
@@ -990,7 +1095,13 @@ public enum ControlProtocolCodec {
         case "CONFIRM_REQUIRED":
             return "该清除操作需要二次确认，请重新操作。"
         case "UNSUPPORTED":
-            return "当前场景不支持该内置灯效，请从车机灯语库中选择播放。"
+            return trimmedMsg.isEmpty
+                ? "当前场景或样式不受车机版本支持。"
+                : trimmedMsg
+        case "EXECUTION_FAILED":
+            return trimmedMsg.isEmpty
+                ? "配置已写入，但车机灯语服务未能启动，已保持暂停。"
+                : trimmedMsg
         case "REVISION_CONFLICT", "STALE_REVISION":
             return "车机灯语配置已更新，正在为您同步最新状态，请稍后再试。"
         default:

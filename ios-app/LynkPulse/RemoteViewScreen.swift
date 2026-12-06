@@ -29,7 +29,7 @@ struct RemoteViewScreen: View {
                     AuroraEmptyState(
                         icon: "video.slash",
                         title: "尚未绑定车辆",
-                        message: "请先在「首页」扫描车机 LIGHTBOX MAX 中的绑定二维码，完成车辆绑定后即可使用远程查看与喊话。"
+                        message: "请先在「首页」扫描车机端绑定二维码，完成车辆绑定后即可使用远程查看与喊话。"
                     )
                     .auroraCard(cornerRadius: AuroraMetrics.radiusXL)
                 }
@@ -153,7 +153,7 @@ struct RemoteViewScreen: View {
                 )
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(vehicle.vehicleName)
+                    Text(store.displayVehicleName)
                         .font(.headline.weight(.bold))
                         .foregroundStyle(.primary)
                         .lineLimit(1)

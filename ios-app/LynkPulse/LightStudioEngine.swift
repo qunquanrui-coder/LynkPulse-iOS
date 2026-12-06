@@ -328,7 +328,7 @@ final class LightStudioDraftStore: ObservableObject {
     @Published var duration: Double = 5.0
     @Published var editingSide = 0
     @Published var frontConfig = LightStudioSideConfig(mode: .text, text: "LYNK & CO 900", colorPresetId: "cyan", motion: .still, rearLayout: .fullStrip)
-    @Published var rearConfig = LightStudioSideConfig(mode: .text, text: "LIGHTBOX", colorPresetId: "red", motion: .still, rearLayout: .sameBothSides)
+    @Published var rearConfig = LightStudioSideConfig(mode: .text, text: "LYNK 900", colorPresetId: "red", motion: .still, rearLayout: .sameBothSides)
     @Published var savedWorks: [LightStudioSavedWork] = LightStudioSavedWorkStore.load()
     @Published var readyPackage: ReadyLightStudioPackage?
     @Published var exportStatus: String?

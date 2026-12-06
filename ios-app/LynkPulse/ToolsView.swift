@@ -20,17 +20,14 @@ struct ToolsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 24) {
+                VStack(spacing: 20) {
                     summaryHero
-                    appearanceSection
                     diagnosticsSection
                     qrSection
                     apkFingerprintSection
                     rsaKeySection
                 }
-                .padding(.horizontal, AuroraMetrics.pagePadding)
-                .padding(.top, 10)
-                .padding(.bottom, 28)
+                .auroraPageContainer(topPadding: 10, bottomPadding: 28)
             }
             .background(AuroraBackdrop())
             .auroraAccent(AuroraColor.brand)

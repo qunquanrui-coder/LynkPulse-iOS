@@ -101,7 +101,16 @@ final class AppSessionStore: ObservableObject {
     @Published var dashcamSavedRevision: Int = 0
 
     // Phase 2: Vehicle Binding & Remote Hub state
-    @Published var boundVehicle: BoundVehicle?
+    @Published var boundVehicle: BoundVehicle? {
+        didSet {
+            if let v = boundVehicle {
+                customVehicleNickname = UserDefaults.standard.string(forKey: "vehicle_nickname_\(v.bindingId)") ?? ""
+            } else {
+                customVehicleNickname = ""
+            }
+        }
+    }
+    @Published var customVehicleNickname: String = ""
     @Published var boundVehicles: [BoundVehicle] = []
     @Published var isSyncingVehicle = false
     @Published var vehicleBindingStatus: String?
@@ -154,11 +163,30 @@ final class AppSessionStore: ObservableObject {
         self.localWiFiIP = DeviceDiscovery.currentWiFiIPv4()
         self.boundVehicle = MobileSecureKeychain.shared.loadBoundVehicle()
         if let v = self.boundVehicle {
+            self.customVehicleNickname = UserDefaults.standard.string(forKey: "vehicle_nickname_\(v.bindingId)") ?? ""
             self.boundVehicles = [v]
             self.vehicleControl.loadCachedTelemetry(for: v.bindingId)
         }
         LocalInspection.ensureDocumentsFolderVisible()
         reloadCachedOfficialAPKs()
+    }
+
+    var displayVehicleName: String {
+        let alias = customVehicleNickname.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !alias.isEmpty { return alias }
+        return boundVehicle?.displayName ?? "尚未绑定车辆"
+    }
+
+    func saveCustomVehicleNickname(_ name: String) {
+        guard let v = boundVehicle else { return }
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        customVehicleNickname = trimmed
+        let key = "vehicle_nickname_\(v.bindingId)"
+        if trimmed.isEmpty {
+            UserDefaults.standard.removeObject(forKey: key)
+        } else {
+            UserDefaults.standard.set(trimmed, forKey: key)
+        }
     }
 
     func importCustomAPK(from url: URL) {
@@ -877,7 +905,7 @@ final class AppSessionStore: ObservableObject {
 
     func handleDashcamQRCode(_ rawCode: String) {
         guard let endpoint = DashcamLanEndpoint.parse(qrString: rawCode) else {
-            dashcamError = "这不是行车记录仪连接二维码，请扫描车机 LIGHTBOX MAX → 手车互联 → 行车记录仪中显示的二维码。"
+            dashcamError = "这不是行车记录仪连接二维码，请扫描车机端「手车互联 → 行车记录仪」中显示的二维码。"
             dashcamStatus = dashcamError
             appendLog("记录仪扫码失败：非有效记录仪二维码。", isError: true)
             return

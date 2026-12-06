@@ -35,7 +35,7 @@ final class CarMarketClient {
                 lastError = error
             }
         }
-        throw lastError ?? NSError(domain: "CarMarket", code: -1, userInfo: [NSLocalizedDescriptionKey: "无法读取学玩车机应用市场目录"])
+        throw lastError ?? NSError(domain: "CarMarket", code: -1, userInfo: [NSLocalizedDescriptionKey: "无法读取车机应用市场目录"])
     }
 
     func resolvePackageDownload(packageId: Int) async throws -> (url: URL, isDirectAPK: Bool) {
@@ -258,7 +258,7 @@ struct CarMarketView: View {
 
                 appsSection
 
-                Text("目录来自学玩官方车机应用市场（app.xuewan.uk）。下载直链 APK 后自动校验 SHA-256 并载入待装区，连接车机热点即可一键推送。")
+                Text("下载直链 APK 后会自动校验 SHA-256 并载入待装区，连接车机热点即可一键推送到目标屏幕。")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 4)

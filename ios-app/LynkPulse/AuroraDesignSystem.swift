@@ -389,6 +389,16 @@ extension View {
     func auroraField() -> some View {
         modifier(AuroraFieldModifier())
     }
+
+    /// 适配标准 iPhone 与 iPhone Duo 外屏（含外屏右侧状态轨、顶部无安全距场景）的统一滚动容器内边距与最大列宽
+    func auroraPageContainer(topPadding: CGFloat = 14, bottomPadding: CGFloat = 24) -> some View {
+        self
+            .padding(.horizontal, AuroraMetrics.pagePadding)
+            .padding(.top, topPadding)
+            .padding(.bottom, bottomPadding)
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity)
+    }
 }
 
 struct AuroraFieldModifier: ViewModifier {
@@ -920,7 +930,7 @@ struct AuroraMetricChip: View {
     }
 }
 
-// MARK: - Warm Luxury Bottom Tab Bar (5-Tab)
+// MARK: - Warm Luxury Bottom Tab Bar (5-Tab · iPhone & iPhone Duo Cover Safe)
 
 struct AuroraTabBar: View {
     @Binding var selection: AppDestination
@@ -933,6 +943,7 @@ struct AuroraTabBar: View {
             Rectangle()
                 .fill(AuroraColor.separator)
                 .frame(height: 0.6)
+                .ignoresSafeArea(edges: .horizontal)
 
             HStack(spacing: 0) {
                 ForEach(items, id: \.destination) { item in
@@ -943,18 +954,18 @@ struct AuroraTabBar: View {
                             selection = item.destination
                         }
                     } label: {
-                        VStack(spacing: 4) {
+                        VStack(spacing: 3) {
                             ZStack {
                                 if active {
                                     Capsule()
                                         .fill(AuroraColor.brandTint)
-                                        .frame(width: 44, height: 28)
+                                        .frame(width: 42, height: 26)
                                 }
                                 Image(systemName: item.icon)
-                                    .font(.system(size: 18, weight: active ? .semibold : .regular))
+                                    .font(.system(size: 17, weight: active ? .semibold : .regular))
                                     .foregroundStyle(active ? AuroraColor.brand : Color.secondary)
                             }
-                            .frame(height: 28)
+                            .frame(height: 26)
 
                             Text(item.title)
                                 .font(.system(size: 10, weight: active ? .semibold : .medium))
@@ -962,7 +973,7 @@ struct AuroraTabBar: View {
                                 .lineLimit(1)
                         }
                         .frame(maxWidth: .infinity)
-                        .padding(.top, 6)
+                        .padding(.top, 5)
                         .padding(.bottom, 4)
                         .contentShape(Rectangle())
                     }
@@ -970,8 +981,13 @@ struct AuroraTabBar: View {
                 }
             }
             .padding(.horizontal, 8)
-            .background(AuroraSurface.card(scheme).ignoresSafeArea(edges: .bottom))
+            .frame(maxWidth: 540)
+            .frame(maxWidth: .infinity)
         }
+        .background(
+            AuroraSurface.card(scheme)
+                .ignoresSafeArea(edges: [.bottom, .horizontal])
+        )
     }
 }
 

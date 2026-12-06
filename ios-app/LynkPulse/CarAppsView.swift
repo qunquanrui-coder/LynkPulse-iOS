@@ -110,7 +110,7 @@ struct CarAppsView: View {
             }
         }
         .confirmationDialog(
-            "确认安全开启 LIGHTBOX HUD 通知无障碍？",
+            "确认安全开启车机 HUD 通知无障碍？",
             isPresented: $showHudEnableConfirm,
             titleVisibility: .visible
         ) {
@@ -119,7 +119,7 @@ struct CarAppsView: View {
             }
             Button("取消", role: .cancel) {}
         } message: {
-            Text("该操作会先读取车机当前已启用的无障碍服务列表，仅增量追加 LIGHTBOX HUD 服务并回读校验，不会覆盖原有无障碍设置。")
+            Text("该操作会先读取车机当前已启用的无障碍服务列表，仅增量追加车机 HUD 服务并回读校验，不会覆盖原有无障碍设置。")
         }
     }
 
@@ -236,7 +236,7 @@ struct CarAppsView: View {
 
         VStack(alignment: .leading, spacing: 12) {
             AuroraSectionHeader(
-                title: "LIGHTBOX 套件体检",
+                title: "车机互联套件体检",
                 subtitle: "user \(status.userId)"
             )
 
@@ -244,7 +244,7 @@ struct CarAppsView: View {
                 SuiteStatusRow(
                     icon: "lightbulb.fill",
                     colors: AuroraFeature.lights.badge,
-                    title: "LIGHTBOX MAX",
+                    title: "车机主程序（中控）",
                     installed: status.lightboxInstalled,
                     version: maxVersionText
                 )
@@ -252,7 +252,7 @@ struct CarAppsView: View {
                 SuiteStatusRow(
                     icon: "rectangle.topthird.inset.filled",
                     colors: AuroraFeature.remote.badge,
-                    title: "LIGHTBOX 吸顶屏",
+                    title: "后排吸顶屏服务",
                     installed: status.rearInstalled,
                     version: status.rearVersionName.map { "v\($0)" }
                 )
@@ -260,7 +260,7 @@ struct CarAppsView: View {
                 SuiteStatusRow(
                     icon: "photo.fill",
                     colors: AuroraFeature.install.badge,
-                    title: "LIGHTBOX 壁纸",
+                    title: "动态壁纸组件",
                     installed: status.wallpaperInstalled,
                     version: status.wallpaperVersionName.map { "v\($0)" }
                 )

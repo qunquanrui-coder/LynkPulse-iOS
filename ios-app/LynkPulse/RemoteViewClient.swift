@@ -509,7 +509,7 @@ final class RemoteViewClient: ObservableObject {
                 statusDetail = "车机在线，正在请求摄像头列表与视频流…"
             } else {
                 phase = .waitingCar
-                statusDetail = "车机当前不在线，请确认车机已启动 LIGHTBOX MAX。"
+                statusDetail = "车机当前不在线，请确认车机已唤醒并启动互联服务。"
             }
 
         case "authok":

@@ -17,12 +17,16 @@ struct LightShowView: View {
         return control.phase.isReady && control.connectedBindingId == vehicle.bindingId
     }
 
+    private var playableLibrary: [LightLibraryItem] {
+        control.lightLibrary.filter { !$0.isGazeStyle }
+    }
+
     private var filteredLibrary: [LightLibraryItem] {
-        control.lightLibrary.filter { item in
+        playableLibrary.filter { item in
             let matchesSource: Bool
             switch selectedSourceFilter {
             case "all": matchesSource = true
-            case "factory": matchesSource = item.isFactory
+            case "factory": matchesSource = item.isFactory || item.source == "factory"
             default: matchesSource = !item.isFactory && item.source == selectedSourceFilter
             }
             guard matchesSource else { return false }
@@ -36,23 +40,21 @@ struct LightShowView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                if let vehicle = store.boundVehicle {
-                    statusControlCard(vehicle: vehicle)
+            VStack(alignment: .leading, spacing: 18) {
+                if store.boundVehicle != nil {
+                    statusControlCard
                     tenScenesSection
                     carLibrarySection
                 } else {
                     AuroraEmptyState(
                         icon: "bolt.slash",
                         title: "尚未绑定车辆",
-                        message: "请先在「首页」扫描车机 LIGHTBOX MAX 中的绑定二维码，绑定后即可查看与配置全部 10 项灯语场景。"
+                        message: "请先在「首页」扫描车机端绑定二维码，绑定后即可查看与配置全部 10 项灯语场景。"
                     )
                     .auroraCard(cornerRadius: AuroraMetrics.radiusXL)
                 }
             }
-            .padding(.horizontal, AuroraMetrics.pagePadding)
-            .padding(.top, 8)
-            .padding(.bottom, 28)
+            .auroraPageContainer(topPadding: 10, bottomPadding: 28)
         }
         .background(AuroraBackdrop())
         .auroraAccent(AuroraColor.brand)
@@ -85,7 +87,7 @@ struct LightShowView: View {
 
     // MARK: - Top Status & Quick Action Bar
 
-    private func statusControlCard(vehicle: BoundVehicle) -> some View {
+    private var statusControlCard: some View {
         let scenes = control.lightScenes
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center, spacing: 12) {
@@ -96,7 +98,7 @@ struct LightShowView: View {
                 )
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(scenes.activeLabel ?? vehicle.vehicleName)
+                    Text(scenes.activeLabel ?? store.displayVehicleName)
                         .font(.headline.weight(.bold))
                         .foregroundStyle(.primary)
                         .lineLimit(1)
@@ -188,11 +190,6 @@ struct LightShowView: View {
                                 control.stopAllLights()
                             }
                         }
-                        if control.capabilities.supports(capability: "find_car", action: "announce") {
-                            quickActionChip("寻车播报", icon: "paperplane.fill", tint: AuroraColor.brand) {
-                                control.announceFindCar()
-                            }
-                        }
                     }
                     .disabled(control.pendingCommandLabel != nil)
                 }
@@ -220,7 +217,7 @@ struct LightShowView: View {
     // MARK: - 10 Light Scene Slots
 
     private var tenScenesSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 Text("选择场景后查看或修改配置")
                     .font(.footnote)
@@ -241,7 +238,7 @@ struct LightShowView: View {
     }
 
     private func sceneRowCard(slot: LightSceneSlot) -> some View {
-        let subtitle = control.lightScenes.subtitle(for: slot)
+        let subtitle = control.lightScenes.subtitle(for: slot, library: control.lightLibrary)
         let isActiveScene = control.lightScenes.activeSceneKey?.lowercased() == slot.rawValue
 
         return Button {
@@ -252,7 +249,7 @@ struct LightShowView: View {
                 WarmIconTile(
                     systemImage: slot.systemImage,
                     tint: AuroraColor.brand,
-                    size: 44
+                    size: 42
                 )
 
                 VStack(alignment: .leading, spacing: 4) {
@@ -284,7 +281,7 @@ struct LightShowView: View {
                     .foregroundStyle(Color(.tertiaryLabel))
             }
             .padding(.horizontal, 14)
-            .padding(.vertical, 14)
+            .padding(.vertical, 13)
             .auroraCard(
                 cornerRadius: AuroraMetrics.radiusLG,
                 accent: isActiveScene ? AuroraColor.brand : nil
@@ -309,7 +306,7 @@ struct LightShowView: View {
                         Text("车机灯语库")
                             .font(.headline.weight(.bold))
                             .foregroundStyle(.primary)
-                        Text("共 \(control.lightLibrary.count) 项 · 支持直接点播（含倒车 / 紧急安全灯语）")
+                        Text("共 \(playableLibrary.count) 项可点播灯语（注视样式已归入「注视灯语」）")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -367,8 +364,8 @@ struct LightShowView: View {
                     if filteredLibrary.isEmpty {
                         AuroraEmptyState(
                             icon: "sparkles",
-                            title: control.lightLibrary.isEmpty ? "暂无车机灯语库" : "无匹配灯语",
-                            message: control.lightLibrary.isEmpty ? "连接车辆后会自动同步车机灯语库目录。" : "试试换个关键词或来源筛选。",
+                            title: playableLibrary.isEmpty ? "暂无车机灯语库" : "无匹配灯语",
+                            message: playableLibrary.isEmpty ? "连接车辆后会自动同步车机灯语库目录。" : "试试换个关键词或来源筛选。",
                             compact: true
                         )
                         .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
@@ -445,7 +442,7 @@ struct LightShowView: View {
     }
 }
 
-// MARK: - Single Scene Configuration Sheet (10 Scenes + 24-Item Whitelist + Nested Gaze + Library Play + Confirm Clear)
+// MARK: - Single Scene Configuration Sheet
 
 private struct LightSceneEditorSheet: View {
     let slot: LightSceneSlot
@@ -459,7 +456,7 @@ private struct LightSceneEditorSheet: View {
     @State private var selectedSide: LightDisplaySide = .both
     @State private var gazePark: Bool = false
     @State private var gazeAutoHold: Bool = false
-    @State private var gazeStyle: String = "blade"
+    @State private var gazeStyle: String = "gaze_blade"
     @State private var libraryQuery: String = ""
     @State private var showClearConfirm: Bool = false
 
@@ -468,20 +465,17 @@ private struct LightSceneEditorSheet: View {
     }
 
     private var availableGazeStyles: [GazeStyleOption] {
-        var options = GazeStyleOption.builtinDefaults
-        if let current = control.lightScenes.gaze.style?.trimmingCharacters(in: .whitespacesAndNewlines),
-           !current.isEmpty,
-           !options.contains(where: { $0.id == current }) {
-            let label = control.lightScenes.gaze.label ?? current
-            options.insert(GazeStyleOption(id: current, label: "\(label)（当前车机）"), at: 0)
-        }
-        return options
+        GazeStyleOption.mergedOptions(
+            from: control.lightLibrary,
+            currentStyle: control.lightScenes.gaze.style
+        )
     }
 
     private var matchedLibraryItems: [LightLibraryItem] {
+        let base = control.lightLibrary.filter { !$0.isGazeStyle }
         let q = libraryQuery.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !q.isEmpty else { return control.lightLibrary }
-        return control.lightLibrary.filter {
+        guard !q.isEmpty else { return base }
+        return base.filter {
             $0.label.localizedCaseInsensitiveContains(q) || $0.key.localizedCaseInsensitiveContains(q)
         }
     }
@@ -496,7 +490,7 @@ private struct LightSceneEditorSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 16) {
                     currentStatusCard
 
                     if let feedback = control.lastFeedback {
@@ -549,7 +543,7 @@ private struct LightSceneEditorSheet: View {
                         .disabled(!isMatchedReady || control.pendingCommandLabel != nil)
                     }
                 }
-                .padding(AuroraMetrics.pagePadding)
+                .auroraPageContainer(topPadding: 12, bottomPadding: 28)
             }
             .background(AuroraBackdrop())
             .auroraAccent(AuroraColor.brand)
@@ -564,9 +558,8 @@ private struct LightSceneEditorSheet: View {
                 if slot.isGaze {
                     gazePark = control.lightScenes.gaze.park
                     gazeAutoHold = control.lightScenes.gaze.autohold
-                    if let currentStyle = control.lightScenes.gaze.style, !currentStyle.isEmpty {
-                        gazeStyle = currentStyle
-                    }
+                    let normalized = GazeStyleOption.normalizeStyleKey(control.lightScenes.gaze.style)
+                    gazeStyle = normalized.isEmpty ? "gaze_blade" : normalized
                 }
             }
             .confirmationDialog(
@@ -579,7 +572,7 @@ private struct LightSceneEditorSheet: View {
                 }
                 Button("取消", role: .cancel) {}
             } message: {
-                Text("将向车机发送确认清除指令（confirm=true），恢复该场景为未配置状态。")
+                Text("确认后将清除车机端该场景的已保存配置。")
             }
         }
     }
@@ -604,10 +597,10 @@ private struct LightSceneEditorSheet: View {
             AuroraRowDivider()
 
             if slot.isGaze {
-                AuroraInfoRow(label: "当前状态", value: control.lightScenes.gaze.displaySummary)
+                AuroraInfoRow(label: "当前状态", value: control.lightScenes.gaze.formattedSummary(using: control.lightLibrary))
                 if let style = control.lightScenes.gaze.style, !style.isEmpty {
                     AuroraRowDivider()
-                    AuroraInfoRow(label: "当前样式标识", value: style)
+                    AuroraInfoRow(label: "样式标识", value: GazeStyleOption.normalizeStyleKey(style))
                 }
             } else {
                 AuroraInfoRow(label: "当前配置", value: slotState.displaySummary)
@@ -625,7 +618,7 @@ private struct LightSceneEditorSheet: View {
         .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
     }
 
-    // MARK: - Built-in 24-Item Whitelist Editor (7 Scenes)
+    // MARK: - Built-in Editor (7 Scenes)
 
     private var builtinEditorSection: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -650,7 +643,7 @@ private struct LightSceneEditorSheet: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.primary)
                     Spacer()
-                    Text("车机白名单 · \(slot.builtinWhitelistKeys.count) 项")
+                    Text("\(slot.builtinWhitelistKeys.count) 项")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -667,12 +660,12 @@ private struct LightSceneEditorSheet: View {
                                     Text(title)
                                         .font(.subheadline.weight(.semibold))
                                         .foregroundStyle(.primary)
-                                    Text("\(key) · \(selectedSide.title)")
-                                        .font(.caption2.monospaced())
+                                    Text("\(selectedSide.title)")
+                                        .font(.caption2)
                                         .foregroundStyle(.secondary)
                                 }
                                 Spacer()
-                                Text("应用")
+                                Text("立即应用")
                                     .font(.caption.weight(.semibold))
                                     .foregroundStyle(AuroraColor.brand)
                                     .padding(.horizontal, 12)
@@ -688,9 +681,10 @@ private struct LightSceneEditorSheet: View {
                     }
                 }
 
-                Text("提示：更换或启动灯语需保持车辆停稳并挂入 P 挡（车速 ≤ 0.5 km/h）。")
+                Text("提示：点击应用会立即写入并切换播放当前灯效（若正在播放其他灯语将被替换）；更换时请保持车辆停稳并挂入 P 挡。")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 2)
             }
             .padding(16)
@@ -698,10 +692,11 @@ private struct LightSceneEditorSheet: View {
         }
     }
 
-    // MARK: - Nested Gaze Editor (`park` / `autohold` + `style`)
+    // MARK: - Nested Gaze Editor (7 Built-ins + Installed Market Gaze Styles)
 
     private var gazeEditorSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        let bothDisabled = !gazePark && !gazeAutoHold
+        return VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 12) {
                 Text("触发时机（可分别启用）")
                     .font(.subheadline.weight(.semibold))
@@ -712,14 +707,41 @@ private struct LightSceneEditorSheet: View {
                 AuroraRowDivider()
                 Toggle("AUTO HOLD 时启用", isOn: $gazeAutoHold)
                     .font(.subheadline)
+
+                if bothDisabled {
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.caption)
+                            .foregroundStyle(AuroraColor.warning)
+                            .padding(.top, 1)
+                        Text("两个触发时机均已关闭，保存后将立即停用正在播放的注视灯语。")
+                            .font(.caption)
+                            .foregroundStyle(AuroraColor.warning)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(10)
+                    .background(AuroraColor.warningTint, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
             }
             .padding(16)
             .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
 
             VStack(alignment: .leading, spacing: 12) {
-                Text("注视灯语样式")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
+                HStack {
+                    Text("注视灯语样式")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Spacer()
+                    if isMatchedReady && control.capabilities.supports(capability: "lights.library", action: "catalog") {
+                        Button {
+                            control.refreshLightLibrary()
+                        } label: {
+                            Label("同步市场样式", systemImage: "arrow.clockwise")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(AuroraColor.brand)
+                        }
+                    }
+                }
 
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
                     ForEach(availableGazeStyles) { opt in
@@ -728,12 +750,18 @@ private struct LightSceneEditorSheet: View {
                             UIImpactFeedbackGenerator(style: .light).impactOccurred()
                             gazeStyle = opt.id
                         } label: {
-                            HStack {
-                                Text(opt.label)
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(selected ? AuroraColor.brand : Color.primary)
-                                    .lineLimit(1)
-                                Spacer(minLength: 4)
+                            HStack(spacing: 6) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(opt.label)
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(selected ? AuroraColor.brand : Color.primary)
+                                        .lineLimit(1)
+                                    Text(opt.sourceTag)
+                                        .font(.system(size: 10))
+                                        .foregroundStyle(.secondary)
+                                        .lineLimit(1)
+                                }
+                                Spacer(minLength: 2)
                                 if selected {
                                     Image(systemName: "checkmark.circle.fill")
                                         .font(.caption)
@@ -755,16 +783,9 @@ private struct LightSceneEditorSheet: View {
                     }
                 }
 
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("自定义样式标识（可选）")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    TextField("如 bm_xxx 或车机已安装样式 ID", text: $gazeStyle)
-                        .font(.subheadline.monospaced())
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .auroraField()
-                }
+                Text("包含 7 款原厂内置注视样式与车机已安装的市场注视样式。")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
             }
             .padding(16)
             .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
@@ -773,9 +794,9 @@ private struct LightSceneEditorSheet: View {
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                 control.setGazeScene(park: gazePark, autohold: gazeAutoHold, style: gazeStyle)
             } label: {
-                Text("保存注视灯语设置")
+                Text(bothDisabled ? "保存并停用注视灯语" : "保存注视灯语设置")
             }
-            .buttonStyle(AuroraButtonStyle(kind: .primary))
+            .buttonStyle(AuroraButtonStyle(kind: bothDisabled ? .danger : .primary))
             .disabled(!isMatchedReady || control.pendingCommandLabel != nil)
         }
     }
@@ -789,7 +810,7 @@ private struct LightSceneEditorSheet: View {
                     .foregroundStyle(AuroraColor.brand)
                     .font(.caption)
                     .padding(.top, 2)
-                Text("「\(slot.title)」属于安全优先场景，不支持内置预设覆盖，请直接从车机灯语库中选择条目触发播放。")
+                Text("「\(slot.title)」属于安全优先场景，请直接从下方车机灯语库中选择条目播放。")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

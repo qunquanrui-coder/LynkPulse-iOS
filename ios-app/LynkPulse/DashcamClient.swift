@@ -13,7 +13,7 @@ enum DashcamClientError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidEndpoint:
-            return "记录仪地址无效，请扫描车机 LIGHTBOX MAX → 手车互联 → 行车记录仪中的二维码。"
+            return "记录仪地址无效，请扫描车机端「手车互联 → 行车记录仪」中的二维码。"
         case .invalidURL:
             return "无法构造记录仪视频地址。"
         case .httpError(let code):

@@ -97,7 +97,7 @@ public enum CarAppParser {
     public static func friendlyAppName(for packageName: String) -> String {
         switch packageName {
         case "uk.xuewan.lightbox":
-            return "LIGHTBOX MAX（中控主程序）"
+            return "车机主程序（中控屏）"
         case "uk.xuewan.lightbox.rear":
             return "LIGHTBOX 吸顶屏（后排）"
         case "uk.xuewan.lightbox.wallpaper":

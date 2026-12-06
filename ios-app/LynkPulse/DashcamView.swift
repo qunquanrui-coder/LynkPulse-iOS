@@ -102,7 +102,7 @@ struct DashcamView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 20) {
+                VStack(spacing: 18) {
                     connectionHeroCard
 
                     if let downloadingId = store.dashcamDownloadingId {
@@ -111,15 +111,6 @@ struct DashcamView: View {
 
                     if store.dashcamEndpoint != nil {
                         gallerySection
-                    } else if store.dashcamDownloadingId == nil {
-                        AuroraEmptyState(
-                            icon: "video.badge.waveform",
-                            title: "尚未连接行车记录仪",
-                            message: "车机 LIGHTBOX MAX → 手车互联 → 行车记录仪 → 显示二维码。无需账号、车辆绑定、密码或访问令牌。",
-                            actionTitle: "扫码连接",
-                            action: { showScanner = true }
-                        )
-                        .auroraCard(cornerRadius: AuroraMetrics.radiusXL)
                     }
 
                     Text("录像通过车机热点直接传输到手机，不经过云端后台或互联网。")
@@ -128,9 +119,10 @@ struct DashcamView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 4)
                 }
-                .padding(.horizontal, AuroraMetrics.pagePadding)
-                .padding(.top, 8)
-                .padding(.bottom, (isSelectionMode && !selectedVideos.isEmpty) ? 96 : 28)
+                .auroraPageContainer(
+                    topPadding: 10,
+                    bottomPadding: (isSelectionMode && !selectedVideos.isEmpty) ? 96 : 28
+                )
             }
             .background(AuroraBackdrop())
             .auroraAccent(AuroraColor.brand)

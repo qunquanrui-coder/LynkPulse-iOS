@@ -9,9 +9,9 @@ enum OfficialCarPackageKind: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .lightboxMax: return "LIGHTBOX MAX（中控主程序）"
-        case .lightboxRear: return "LIGHTBOX 后排吸顶屏"
-        case .lightboxWallpaper: return "LIGHTBOX 壁纸组件"
+        case .lightboxMax: return "车机主程序（中控屏）"
+        case .lightboxRear: return "后排吸顶屏版本"
+        case .lightboxWallpaper: return "车机动态壁纸组件"
         }
     }
 
@@ -19,7 +19,7 @@ enum OfficialCarPackageKind: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .lightboxMax: return "默认安装到中控空间（user 12），安装后可自动补开悬浮窗权限"
         case .lightboxRear: return "适用于领克 900 后排娱乐屏（user 100）"
-        case .lightboxWallpaper: return "配合 LIGHTBOX MAX 使用的壁纸组件（user 12）"
+        case .lightboxWallpaper: return "配合中控车机端使用的动态壁纸服务（user 12）"
         }
     }
 

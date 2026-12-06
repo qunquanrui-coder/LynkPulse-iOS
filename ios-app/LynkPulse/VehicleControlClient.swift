@@ -37,6 +37,7 @@ final class VehicleControlClient: ObservableObject {
     @Published var telemetryHistory: [VehicleTelemetryDailyRecord] = []
     @Published var lightScenes: LightScenesSnapshot = .empty
     @Published var wallpaperStatus: WallpaperStatusSnapshot = .empty
+    @Published var wallpaperStatusSupported: Bool = true
     @Published var alertThresholds: VehicleAlertThresholds = VehicleAlertThresholds.load() {
         didSet { alertThresholds.save() }
     }
@@ -79,6 +80,8 @@ final class VehicleControlClient: ObservableObject {
         telemetryHistory = []
         lightScenes = .empty
         wallpaperStatus = .empty
+        wallpaperStatusSupported = true
+        hasRefreshedWallpaperInSession = false
         lastVehicleInfoUpdatedAt = nil
         isShowingCachedTelemetry = false
         lastFeedback = nil
@@ -209,20 +212,26 @@ final class VehicleControlClient: ObservableObject {
     }
 
     func setGazeScene(park: Bool, autohold: Bool, style: String) {
-        let trimmedStyle = style.trimmingCharacters(in: .whitespacesAndNewlines)
-        var args: [String: Any] = [
+        // Car validates `style` BEFORE checking `park`/`autohold`, so an empty style fails even when turning gaze off.
+        let explicitKey = GazeStyleOption.normalizeStyleKey(style)
+        let currentKey = GazeStyleOption.normalizeStyleKey(lightScenes.gaze.style)
+        let resolvedStyle = !explicitKey.isEmpty ? explicitKey : (!currentKey.isEmpty ? currentKey : "gaze_blade")
+        let args: [String: Any] = [
             "park": park,
-            "autohold": autohold
+            "autohold": autohold,
+            "style": resolvedStyle
         ]
-        if !trimmedStyle.isEmpty {
-            args["style"] = trimmedStyle
-        }
         sendControl(
             capability: "lights.scene",
             action: "set_gaze",
             args: args,
-            label: (park || autohold) ? "更新注视灯语配置" : "关闭注视灯语"
+            label: (park || autohold) ? "更新注视灯语配置" : "停用注视灯语"
         )
+    }
+
+    var canQueryWallpaperStatus: Bool {
+        capabilities.supports(capability: "wallpaper", action: "status")
+            || (wallpaperStatusSupported && !capabilities.supported.isEmpty)
     }
 
     func refreshWallpaperStatus() {
@@ -278,7 +287,9 @@ final class VehicleControlClient: ObservableObject {
             lastFeedbackIsError = true
             return
         }
-        guard capabilities.supports(capability: capability, action: action) else {
+        let isSupportedCapability = capabilities.supports(capability: capability, action: action)
+            || (capability == "wallpaper" && action == "status" && canQueryWallpaperStatus)
+        guard isSupportedCapability else {
             lastFeedback = "当前车机版本未声明支持「\(label)」。"
             lastFeedbackIsError = true
             return
@@ -438,7 +449,7 @@ final class VehicleControlClient: ObservableObject {
                 }
             } else {
                 phase = .waitingCar
-                statusDetail = "车机当前不在线，请确认车机已启动 LIGHTBOX MAX。"
+                statusDetail = "车机当前不在线，请确认车机已唤醒并启动互联服务。"
             }
 
         case "authok":
@@ -509,10 +520,26 @@ final class VehicleControlClient: ObservableObject {
             pendingCommandLabel = nil
             let ok = (json["ok"] as? Bool) ?? false
             let stateObj = json["state"] ?? json["status"]
-            if let stateDict = stateObj as? [String: Any], let libObj = stateDict["lightLibrary"] {
-                let parsed = LightLibraryItem.parseLibrary(from: libObj)
-                libraryRevision = parsed.revision
-                lightLibrary = parsed.items
+            if let stateDict = stateObj as? [String: Any] {
+                if let libObj = stateDict["lightLibrary"] ?? stateDict["library"] {
+                    let parsed = LightLibraryItem.parseLibrary(from: libObj)
+                    if !parsed.items.isEmpty {
+                        libraryRevision = parsed.revision
+                        lightLibrary = parsed.items
+                    }
+                } else {
+                    let parsed = LightLibraryItem.parseLibrary(from: stateDict)
+                    if !parsed.items.isEmpty {
+                        libraryRevision = parsed.revision
+                        lightLibrary = parsed.items
+                    }
+                }
+            } else if let topLib = json["lightLibrary"] ?? json["library"] {
+                let parsed = LightLibraryItem.parseLibrary(from: topLib)
+                if !parsed.items.isEmpty {
+                    libraryRevision = parsed.revision
+                    lightLibrary = parsed.items
+                }
             }
             let flat = ControlProtocolCodec.flattenState(stateObj)
             if !flat.isEmpty {
@@ -528,6 +555,12 @@ final class VehicleControlClient: ObservableObject {
                 handleControlAckChaining(capability: ackCapability, action: ackAction, ok: true, latestFlat: flat)
             } else {
                 let normCode = (code ?? "").trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+                if ackCapability == "wallpaper" && (normCode == "UNSUPPORTED" || normCode == "INVALID_CONTROL") {
+                    wallpaperStatusSupported = false
+                    onLog?("当前车机版本未开放壁纸状态查询，已自动静默降级。", false)
+                    handleControlAckChaining(capability: ackCapability, action: ackAction, ok: false, latestFlat: flat)
+                    return
+                }
                 lastRejectionCode = normCode.isEmpty ? nil : normCode
                 lastFeedback = ControlProtocolCodec.friendlyControlRejection(code: code, message: msg, label: label)
                 lastFeedbackIsError = true
@@ -699,7 +732,7 @@ final class VehicleControlClient: ObservableObject {
                 scheduleFollowUp(delayNs: 120_000_000, attemptId: attemptId) { [weak self] in
                     self?.requestVehicleInfoStatus()
                 }
-            } else if ok && capabilities.supports(capability: "wallpaper", action: "status") {
+            } else if ok && canQueryWallpaperStatus {
                 scheduleFollowUp(delayNs: 120_000_000, attemptId: attemptId) { [weak self] in
                     self?.refreshWallpaperStatus()
                 }
@@ -713,7 +746,7 @@ final class VehicleControlClient: ObservableObject {
                 || vehicleTelemetry.fuelLevel != nil
             if ok && totalCount >= 3 && hasCoreDrivingOrRange {
                 vehicleInfoRetryCount = 0
-                if !hasRefreshedWallpaperInSession && capabilities.supports(capability: "wallpaper", action: "status") {
+                if !hasRefreshedWallpaperInSession && canQueryWallpaperStatus {
                     hasRefreshedWallpaperInSession = true
                     scheduleFollowUp(delayNs: 150_000_000, attemptId: attemptId) { [weak self] in
                         self?.refreshWallpaperStatus()

@@ -892,7 +892,7 @@ struct LightStudioView: View {
             .padding(16)
             .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
 
-            Text("请连接车机热点后，在车机 LIGHTBOX MAX → 灯语创作中打开「接收手机剪辑」二维码，再点击上方扫码发送；动态/静态使用权限仍由车机端校验。")
+            Text("请连接车机热点后，在车机端「灯语创作」中打开「接收手机剪辑」二维码，再点击上方扫码发送；动态/静态使用权限仍由车机端校验。")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 4)

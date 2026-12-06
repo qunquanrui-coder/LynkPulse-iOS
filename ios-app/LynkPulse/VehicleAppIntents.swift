@@ -46,11 +46,12 @@ struct CheckVehicleStatusIntent: AppIntent {
             return .result(dialog: "尚未绑定车辆，请先打开「领驭 900」扫码绑定爱车。")
         }
 
+        let displayName = vehicle.displayName
         let cacheKey = "cached_vehicle_state_v1_\(vehicle.bindingId)"
         guard let data = UserDefaults.standard.data(forKey: cacheKey),
               let flat = try? JSONDecoder().decode([String: String].self, from: data),
               !flat.isEmpty else {
-            return .result(dialog: "\(vehicle.vehicleName) 暂无本地缓存车况，请打开「领驭 900」刷新一次车辆信息。")
+            return .result(dialog: "\(displayName) 暂无本地缓存车况，请打开「领驭 900」刷新一次车辆信息。")
         }
 
         let snap = VehicleTelemetrySnapshot.parse(from: flat)
@@ -69,9 +70,9 @@ struct CheckVehicleStatusIntent: AppIntent {
 
         var summary: String
         if parts.isEmpty {
-            summary = "\(vehicle.vehicleName) 已缓存车况，请打开 App 查看详细数据。"
+            summary = "\(displayName) 已缓存车况，请打开 App 查看详细数据。"
         } else {
-            summary = "\(vehicle.vehicleName) 当前：" + parts.joined(separator: "，") + "。"
+            summary = "\(displayName) 当前：" + parts.joined(separator: "，") + "。"
         }
 
         if let firstAlert = alerts.first {

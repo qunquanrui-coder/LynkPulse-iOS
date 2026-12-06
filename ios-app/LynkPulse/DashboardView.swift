@@ -10,7 +10,6 @@ struct DashboardView: View {
     @Environment(\.colorScheme) private var scheme
 
     @State private var showScanner = false
-    @State private var showUnbindConfirm = false
 
     init(store: AppSessionStore, onNavigate: @escaping (AppDestination) -> Void) {
         self.store = store
@@ -25,15 +24,13 @@ struct DashboardView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: 18) {
                     topBrandHeader
                     vehicleHeroCard
                     quickControlSection
                     moreCapabilitiesSection
                 }
-                .padding(.horizontal, AuroraMetrics.pagePadding)
-                .padding(.top, 8)
-                .padding(.bottom, 28)
+                .auroraPageContainer(topPadding: 16, bottomPadding: 24)
             }
             .background(AuroraBackdrop())
             .navigationBarHidden(true)
@@ -41,8 +38,8 @@ struct DashboardView: View {
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 if store.boundVehicle != nil {
                     store.syncBoundVehicleStatus()
-                    if store.vehicleControl.phase.isReady {
-                        store.vehicleControl.requestVehicleInfoStatus()
+                    if control.phase.isReady {
+                        control.requestVehicleInfoStatus()
                     } else {
                         store.connectVehicleControl()
                     }
@@ -51,7 +48,7 @@ struct DashboardView: View {
             }
             .onAppear {
                 if let vehicle = store.boundVehicle {
-                    store.vehicleControl.loadCachedTelemetry(for: vehicle.bindingId)
+                    control.loadCachedTelemetry(for: vehicle.bindingId)
                 }
             }
             .sheet(isPresented: $showScanner) {
@@ -59,30 +56,17 @@ struct DashboardView: View {
                     store.handleUniversalQRCode(code, onNavigate: onNavigate)
                 }
             }
-            .confirmationDialog(
-                "确认解除本机与该车辆的绑定？",
-                isPresented: $showUnbindConfirm,
-                titleVisibility: .visible
-            ) {
-                Button("解除绑定", role: .destructive) {
-                    store.unbindCurrentVehicle()
-                }
-                Button("取消", role: .cancel) {}
-            } message: {
-                Text("解绑后将断开远程灯语与远程查看，可随时重新扫码绑定。")
-            }
         }
         .auroraAccent(AuroraColor.brand)
     }
 
-    // MARK: - Top Brand Header (LIGHTBOX / 领驭 900 · 你的车辆空间 + Settings)
+    // MARK: - Top Brand Header
 
     private var topBrandHeader: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("LYNK PULSE")
-                    .font(.system(.title3, design: .rounded).weight(.bold))
-                    .tracking(1.4)
+                Text("领驭 900")
+                    .font(.title2.weight(.bold))
                     .foregroundStyle(.primary)
                 Text("你的车辆空间")
                     .font(.caption)
@@ -98,35 +82,21 @@ struct DashboardView: View {
                 Image(systemName: "qrcode.viewfinder")
                     .font(.system(size: 17, weight: .medium))
                     .foregroundStyle(.primary)
-                    .frame(width: 40, height: 40)
+                    .frame(width: 38, height: 38)
                     .background(AuroraSurface.card(scheme), in: Circle())
                     .overlay(Circle().stroke(AuroraColor.cardStroke, lineWidth: 0.7))
             }
             .buttonStyle(AuroraPressStyle(scale: 0.93))
             .accessibilityLabel("扫一扫")
-
-            Button {
-                UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                onNavigate(.profile)
-            } label: {
-                Image(systemName: "gearshape")
-                    .font(.system(size: 17, weight: .medium))
-                    .foregroundStyle(.primary)
-                    .frame(width: 40, height: 40)
-                    .background(AuroraSurface.card(scheme), in: Circle())
-                    .overlay(Circle().stroke(AuroraColor.cardStroke, lineWidth: 0.7))
-            }
-            .buttonStyle(AuroraPressStyle(scale: 0.93))
-            .accessibilityLabel("设置")
         }
     }
 
-    // MARK: - Vehicle Hero Card (Side Wireframe + Online Pill + 3 Metrics)
+    // MARK: - Vehicle Hero Card
 
     private var vehicleHeroCard: some View {
         DashboardVehicleSpaceCard(
             store: store,
-            control: store.vehicleControl,
+            control: control,
             lineArtColor: lineArtColor,
             onOpenVehicle: {
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -142,7 +112,7 @@ struct DashboardView: View {
     // MARK: - Quick Controls (2 Large Cards)
 
     private var quickControlSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             AuroraSectionHeader(
                 title: "快捷控制",
                 trailing: store.boundVehicle != nil ? "车辆在线时可用" : "绑定后启用"
@@ -185,14 +155,14 @@ struct DashboardView: View {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             action()
         } label: {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 16) {
                 WarmIconTile(
                     systemImage: icon,
                     tint: AuroraColor.brand,
-                    size: 44
+                    size: 42
                 )
 
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 3) {
                     Text(title)
                         .font(.headline.weight(.bold))
                         .foregroundStyle(.primary)
@@ -219,7 +189,7 @@ struct DashboardView: View {
         .buttonStyle(AuroraPressStyle(scale: 0.97))
     }
 
-    // MARK: - More Capabilities (2-Column Grid)
+    // MARK: - More Capabilities (Symmetrical 2x2 Grid, No Duplicates)
 
     private var moreCapabilitiesSection: some View {
         let columns = [
@@ -227,7 +197,7 @@ struct DashboardView: View {
             GridItem(.flexible(), spacing: 12)
         ]
 
-        return VStack(alignment: .leading, spacing: 12) {
+        return VStack(alignment: .leading, spacing: 10) {
             AuroraSectionHeader(title: "更多能力")
                 .padding(.horizontal, 2)
 
@@ -251,7 +221,7 @@ struct DashboardView: View {
 
                 capabilityCard(
                     title: "动态壁纸",
-                    subtitle: "状态查看与扫码传 MP4",
+                    subtitle: "预览与扫码上传 MP4",
                     icon: "photo.on.rectangle"
                 ) {
                     onNavigate(.wallpaper)
@@ -263,22 +233,6 @@ struct DashboardView: View {
                     icon: "wand.and.stars"
                 ) {
                     onNavigate(.lightStudio)
-                }
-
-                capabilityCard(
-                    title: "应用市场",
-                    subtitle: "精选车机软件一键装",
-                    icon: "bag"
-                ) {
-                    onNavigate(.carMarket)
-                }
-
-                capabilityCard(
-                    title: "应用管理",
-                    subtitle: "中控 / 副驾 / 吸顶屏",
-                    icon: "square.grid.2x2"
-                ) {
-                    onNavigate(.carApps)
                 }
             }
         }
@@ -369,22 +323,21 @@ private struct DashboardVehicleSpaceCard: View {
     }
 
     var body: some View {
-        if let vehicle = store.boundVehicle {
+        if store.boundVehicle != nil {
             Button(action: onOpenVehicle) {
                 VStack(alignment: .leading, spacing: 14) {
                     ZStack(alignment: .topLeading) {
-                        // Subtle warm circular spotlight behind side line art
                         HStack {
                             Spacer()
                             ZStack {
                                 Circle()
-                                    .fill(AuroraSurface.warmTint(scheme).opacity(0.65))
-                                    .frame(width: 150, height: 150)
-                                    .offset(x: 24, y: -12)
+                                    .fill(AuroraSurface.warmTint(scheme).opacity(0.55))
+                                    .frame(width: 142, height: 142)
+                                    .offset(x: 18, y: -10)
 
                                 Lynk900SideLineArtView(colorChoice: lineArtColor)
-                                    .frame(width: 178)
-                                    .padding(.top, 10)
+                                    .frame(width: 172)
+                                    .padding(.top, 8)
                             }
                         }
 
@@ -395,10 +348,10 @@ private struct DashboardVehicleSpaceCard: View {
                                 pulsing: isVehicleOnline
                             )
 
-                            Spacer(minLength: 48)
+                            Spacer(minLength: 42)
 
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(vehicle.vehicleName)
+                                Text(store.displayVehicleName)
                                     .font(.title2.weight(.bold))
                                     .foregroundStyle(.primary)
                                     .lineLimit(1)
@@ -438,14 +391,14 @@ private struct DashboardVehicleSpaceCard: View {
                     AuroraStatusPill(text: "待扫码绑定", tint: AuroraColor.warning)
                     Spacer()
                     Lynk900SideLineArtView(colorChoice: lineArtColor)
-                        .frame(width: 150)
+                        .frame(width: 148)
                 }
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text("领驭 900 · 尚未绑定车辆")
                         .font(.title3.weight(.bold))
                         .foregroundStyle(.primary)
-                    Text("在车机 LIGHTBOX MAX 打开绑定二维码，扫码即可建立端到端安全车辆连接。")
+                    Text("在车机端打开车辆绑定二维码，扫码即可建立端到端安全连接。")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

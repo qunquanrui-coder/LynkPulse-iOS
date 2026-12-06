@@ -795,7 +795,7 @@ final class Phase3ProtocolTests: XCTestCase {
                         "label": "锋芒",
                         "park": true,
                         "autohold": false,
-                        "style": "bm_blade"
+                        "style": "pk_fox_pro"
                     ]
                 ]
             ],
@@ -807,6 +807,41 @@ final class Phase3ProtocolTests: XCTestCase {
                 "authorized": true
             ]
         ]
+        let catalogPayload: [String: Any] = [
+            "lightLibrary": [
+                [
+                    "id": "gaze:factory:gaze_cat",
+                    "key": "gaze_cat",
+                    "label": "探头小猫",
+                    "type": "gaze",
+                    "source": "factory",
+                    "factory": true
+                ],
+                [
+                    "id": "gaze:market:pk_fox_pro",
+                    "key": "pk_fox_pro",
+                    "label": "雪原灵狐 · 增强版",
+                    "type": "gaze",
+                    "source": "market",
+                    "factory": false
+                ]
+            ]
+        ]
+        let parsedLib = LightLibraryItem.parseLibrary(from: catalogPayload)
+        XCTAssertEqual(parsedLib.items.count, 2)
+        XCTAssertTrue(parsedLib.items[0].isGazeStyle)
+        XCTAssertEqual(parsedLib.items[0].sourceLabel, "原厂")
+
+        // Verify exact 7 built-in gaze styles + merged market gaze options (bare key, never composite id)
+        XCTAssertEqual(GazeStyleOption.builtinDefaults.count, 7)
+        XCTAssertEqual(GazeStyleOption.builtinDefaults.map(\.id), [
+            "gaze_blade", "gaze_cat", "gaze_fox", "gaze_wisp", "gaze_ufo", "gaze_seal", "gaze_owl"
+        ])
+        let mergedGaze = GazeStyleOption.mergedOptions(from: parsedLib.items, currentStyle: "pk_fox_pro")
+        XCTAssertEqual(mergedGaze.count, 8)
+        XCTAssertEqual(mergedGaze.last?.id, "pk_fox_pro")
+        XCTAssertEqual(GazeStyleOption.normalizeStyleKey("gaze:factory:gaze_cat"), "gaze_cat")
+
         let flat = ControlProtocolCodec.flattenState(rawLights)
         let snapshot = LightScenesSnapshot.parse(from: flat)
         XCTAssertTrue(snapshot.configured)
@@ -816,8 +851,13 @@ final class Phase3ProtocolTests: XCTestCase {
         XCTAssertEqual(snapshot.subtitle(for: .autohold), "前屏 · 璀璨星河 · 经典闪烁 / 后屏 · 恶魔之眼 · 动态宽距版")
         XCTAssertTrue(snapshot.gaze.park)
         XCTAssertFalse(snapshot.gaze.autohold)
-        XCTAssertEqual(snapshot.gaze.style, "bm_blade")
-        XCTAssertEqual(snapshot.subtitle(for: .gaze), "锋芒 · P 挡已启用")
+        XCTAssertEqual(snapshot.gaze.style, "pk_fox_pro")
+        // Market gaze style must ignore misleading "锋芒" fallback and resolve catalog label
+        XCTAssertEqual(snapshot.subtitle(for: .gaze, library: parsedLib.items), "雪原灵狐 · 增强版 · P 挡已启用")
+
+        // Verify BoundVehicle brand name sanitization
+        XCTAssertEqual(BoundVehicle.sanitizeVehicleName("LIGHTBOX · L946"), "领驭 900 · L946")
+        XCTAssertEqual(BoundVehicle.sanitizeVehicleName("我的 LIGHTBOX"), "领驭 900")
 
         let wp = WallpaperStatusSnapshot.parse(from: flat)
         XCTAssertEqual(wp.selected, "星海流光.mp4")
@@ -826,10 +866,12 @@ final class Phase3ProtocolTests: XCTestCase {
         XCTAssertEqual(wp.authorized, true)
         XCTAssertEqual(wp.friendlyType, "动态视频壁纸")
 
-        // Verify parking safety error translation
+        // Verify parking safety & execution error translation
         let notParked = ControlProtocolCodec.friendlyControlRejection(code: "VEHICLE_NOT_PARKED", message: nil, label: "设置双闪灯语")
         XCTAssertTrue(notParked.contains("仍在移动"))
         let speedUnknown = ControlProtocolCodec.friendlyControlRejection(code: "VEHICLE_STATE_UNKNOWN", message: nil, label: "设置双闪灯语")
         XCTAssertTrue(speedUnknown.contains("2 秒"))
+        let execFailed = ControlProtocolCodec.friendlyControlRejection(code: "EXECUTION_FAILED", message: nil, label: "设置基础灯语")
+        XCTAssertTrue(execFailed.contains("保持暂停"))
     }
 }
