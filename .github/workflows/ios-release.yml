@@ -108,6 +108,7 @@ jobs:
             echo "Release ${TAG} already exists; skipping duplicate upload to keep SHA-256 immutable."
           else
             sha_val="$(awk '{print $1}' "$RUNNER_TEMP/LynkPulse-unsigned.ipa.sha256")"
+            git fetch --depth=1 origin "refs/tags/${TAG}:refs/tags/${TAG}" --force >/dev/null 2>&1 || true
             tag_msg="$(git tag -l --format='%(contents)' "$TAG" | sed '/^[[:space:]]*$/d' || true)"
             if [ -z "$tag_msg" ]; then
               tag_msg="$(git log -1 --pretty=%B)"
