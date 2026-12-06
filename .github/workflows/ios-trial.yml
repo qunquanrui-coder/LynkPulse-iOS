@@ -1,0 +1,218 @@
+name: iOS Trial
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: bash
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Verify the Xcode and iOS SDK versions
+        run: |
+          xcodebuild -version
+          test "$(xcrun --sdk iphoneos --show-sdk-version)" = 27.2
+      - name: Test the Swift protocol core
+        run: swift test --package-path ios-app/Core
+      - name: Build for the iOS Simulator
+        run: |
+          xcodebuild -quiet -project ios-app/LightboxTrial.xcodeproj -scheme LightboxTrial \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
+            -derivedDataPath "$RUNNER_TEMP/simulator" ONLY_ACTIVE_ARCH=YES build
+          /usr/bin/ditto -c -k --keepParent \
+            "$RUNNER_TEMP/simulator/Build/Products/Debug-iphonesimulator/LightboxTrial.app" \
+            "$RUNNER_TEMP/LightboxTrial-simulator.zip"
+      - name: Build an unsigned device IPA
+        run: |
+          xcodebuild -quiet -project ios-app/LightboxTrial.xcodeproj -scheme LightboxTrial \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
+            -derivedDataPath "$RUNNER_TEMP/device" CODE_SIGNING_ALLOWED=NO build
+          app="$RUNNER_TEMP/device/Build/Products/Release-iphoneos/LightboxTrial.app"
+          /usr/bin/plutil -lint "$app/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print MinimumOSVersion' "$app/Info.plist")" = 16.0
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            expected_ver="${GITHUB_REF_NAME#v}"
+            actual_ver="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Info.plist")"
+            test "$actual_ver" = "$expected_ver" || {
+              echo "::error::Tag ${GITHUB_REF_NAME} does not match CFBundleShortVersionString=${actual_ver}"
+              exit 1
+            }
+          fi
+          xcrun lipo -verify_arch arm64 "$app/LightboxTrial"
+          xcrun vtool -show-build "$app/LightboxTrial"
+          if [ -d "$app/Frameworks/WebRTC.framework" ]; then
+            echo "Verified embedded WebRTC.framework"
+            xcrun lipo -verify_arch arm64 "$app/Frameworks/WebRTC.framework/WebRTC"
+            xcrun otool -l "$app/LightboxTrial" | grep -A 2 LC_RPATH
+            xcrun otool -l "$app/LightboxTrial" | grep -q "@executable_path/Frameworks" || {
+              echo "::error::Missing @executable_path/Frameworks in LC_RPATH (would crash on launch loading WebRTC.framework)"
+              exit 1
+            }
+          else
+            echo "::error::Expected WebRTC.framework to be embedded in LightboxTrial.app/Frameworks"
+            ls -la "$app"
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/package/Payload"
+          /usr/bin/ditto "$app" "$RUNNER_TEMP/package/Payload/LightboxTrial.app"
+          /usr/bin/ditto -c -k --keepParent "$RUNNER_TEMP/package/Payload" "$RUNNER_TEMP/LightboxTrial-unsigned.ipa"
+          /usr/bin/unzip -tq "$RUNNER_TEMP/LightboxTrial-unsigned.ipa"
+          cd "$RUNNER_TEMP"
+          /usr/bin/shasum -a 256 LightboxTrial-unsigned.ipa > LightboxTrial-unsigned.ipa.sha256
+          cat LightboxTrial-unsigned.ipa.sha256
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: LightboxTrial-unsigned
+          path: |
+            ${{ runner.temp }}/LightboxTrial-unsigned.ipa
+            ${{ runner.temp }}/LightboxTrial-unsigned.ipa.sha256
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: LightboxTrial-simulator
+          path: ${{ runner.temp }}/LightboxTrial-simulator.zip
+          if-no-files-found: error
+          retention-days: 1
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          app="$RUNNER_TEMP/device/Build/Products/Release-iphoneos/LightboxTrial.app"
+          build_num="$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Info.plist")"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release ${TAG} already exists; skipping duplicate upload to keep SHA-256 immutable."
+          else
+            gh release create "$TAG" \
+              "$RUNNER_TEMP/LightboxTrial-unsigned.ipa" \
+              "$RUNNER_TEMP/LightboxTrial-unsigned.ipa.sha256" \
+              --title "领驭 900（LynkPulse）${TAG} (Build ${build_num})" \
+              --notes ""
+          fi
+          for old_tag in $(gh release list --limit 100 --json tagName --jq '.[].tagName'); do
+            if [ "$old_tag" != "$TAG" ]; then
+              echo "Deleting previous release: $old_tag"
+              gh release delete "$old_tag" --yes --cleanup-tag || true
+            fi
+          done
+
+  simulator-smoke:
+    needs: build
+    runs-on: xcode-27
+    timeout-minutes: 10
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        model:
+          - iPhone 17
+          - iPhone Duo
+    defaults:
+      run:
+        shell: bash
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: LightboxTrial-simulator
+          path: ${{ runner.temp }}/sim-artifact
+      - name: Launch on ${{ matrix.model }} simulator
+        run: |
+          /usr/bin/ditto -x -k "$RUNNER_TEMP/sim-artifact/LightboxTrial-simulator.zip" "$RUNNER_TEMP/sim-app"
+          app="$RUNNER_TEMP/sim-app/LightboxTrial.app"
+          bundle_id=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
+          python3 - "$app" "$bundle_id" "${{ matrix.model }}" <<'PY'
+          import json, subprocess, sys
+
+          app, bundle_id, model = sys.argv[1], sys.argv[2], sys.argv[3]
+
+          def run_step(label, cmd, timeout_sec, allow_fail=False, capture=False):
+              print(f"==> {label}: {' '.join(cmd)}", flush=True)
+              try:
+                  res = subprocess.run(
+                      cmd,
+                      timeout=timeout_sec,
+                      check=False,
+                      text=True,
+                      capture_output=capture,
+                  )
+              except subprocess.TimeoutExpired:
+                  msg = f"{label} timed out after {timeout_sec}s"
+                  print(f"::warning::{msg}", flush=True)
+                  if not allow_fail:
+                      sys.exit(1)
+                  return None
+              if capture and res.stdout:
+                  print(res.stdout.strip(), flush=True)
+              if capture and res.stderr:
+                  print(res.stderr.strip(), flush=True)
+              if res.returncode != 0 and not allow_fail:
+                  msg = f"{label} failed with exit code {res.returncode}"
+                  print(f"::warning::{msg}", flush=True)
+                  sys.exit(res.returncode)
+              return res
+
+          devices_by_runtime = json.loads(
+              subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "--json"])
+          )["devices"]
+
+          udid = runtime_name = None
+          for runtime in sorted(devices_by_runtime, reverse=True):
+              if not runtime.startswith("com.apple.CoreSimulator.SimRuntime.iOS-27-"):
+                  continue
+              for device in devices_by_runtime[runtime]:
+                  if device["name"] == model and device["isAvailable"]:
+                      udid = device["udid"]
+                      runtime_name = runtime.rsplit(".", 1)[-1]
+                      break
+              if udid:
+                  break
+          if not udid:
+              print(f"::warning::Missing iOS 27 simulator: {model}", flush=True)
+              sys.exit(1)
+
+          print(f"Testing {model} ({udid}) on {runtime_name}", flush=True)
+          run_step(f"{model} bootstatus", ["xcrun", "simctl", "bootstatus", udid, "-b"], 180)
+          run_step(f"{model} install", ["xcrun", "simctl", "install", udid, app], 120)
+          launched = run_step(f"{model} launch", ["xcrun", "simctl", "launch", udid, bundle_id], 90, capture=True)
+          pid_line = (launched.stdout.strip() if launched and launched.stdout else "launched")
+          print(f"::notice::{model} ({runtime_name}) launched: {pid_line}", flush=True)
+          import os, time
+          time.sleep(3)
+          if ":" in pid_line:
+              pid = pid_line.split(":")[-1].strip()
+              if pid.isdigit():
+                  try:
+                      os.kill(int(pid), 0)
+                      print(f"::notice::{model} app still running after 3s (pid={pid})", flush=True)
+                  except OSError:
+                      print(f"::warning::{model} app exited within 3s (pid={pid})", flush=True)
+                      sys.exit(1)
+          run_step(f"{model} terminate", ["xcrun", "simctl", "terminate", udid, bundle_id], 30, allow_fail=True)
+          run_step(f"{model} shutdown", ["xcrun", "simctl", "shutdown", udid], 60, allow_fail=True)
+          PY

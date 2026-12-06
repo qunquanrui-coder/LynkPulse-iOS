@@ -1,0 +1,206 @@
+import SwiftUI
+import UIKit
+
+struct DiagnosticsView: View {
+    @ObservedObject var store: AppSessionStore
+
+    private var appVersionLabel: String {
+        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.4.1"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
+        return build.isEmpty ? "v\(ver)" : "v\(ver) (Build \(build))"
+    }
+
+    private var errorCount: Int {
+        store.logs.filter { $0.isError }.count
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 20) {
+                summaryHero
+
+                VStack(alignment: .leading, spacing: 10) {
+                    AuroraSectionHeader(
+                        title: "核心能力清单",
+                        subtitle: "领驭 900（LynkPulse）· \(appVersionLabel)"
+                    )
+                    .padding(.horizontal, 4)
+
+                    AuroraGroupedCard {
+                        capabilityRow(
+                            "多彩苹果原生视觉与外观主题切换（跟随系统 / 深色模式 / 浅色模式）",
+                            icon: "paintpalette.fill", feature: .tools, done: true
+                        )
+                        AuroraInsetDivider()
+                        capabilityRow(
+                            "车辆信息自定义座舱看板：油电续航条、矢量四轮胎压、触控趋势图（含每日里程）与一键分享海报",
+                            icon: "car.fill", feature: .vehicle, done: true
+                        )
+                        AuroraInsetDivider()
+                        capabilityRow(
+                            "远程查看 WebRTC 多镜头、全屏 4x 缩放、帧级高清抓拍、远程喊话与内嵌行人停留预警",
+                            icon: "video.fill", feature: .remote, done: true
+                        )
+                        AuroraInsetDivider()
+                        capabilityRow(
+                            "远程灯语视觉网格、悬浮快捷控灯坞、车机内置灯效、凝视开关与寻车播报",
+                            icon: "sparkles", feature: .lights, done: true
+                        )
+                        AuroraInsetDivider()
+                        capabilityRow(
+                            "灯语创作工作室：自定义 TTF/OTF 字体（≤10MB）、字号/速度滑块、实车 LED 点阵预览与 GIF/视频导入",
+                            icon: "textformat", feature: .lights, done: true
+                        )
+                        AuroraInsetDivider()
+                        capabilityRow(
+                            "行车记录仪热点直连：HTTP Range 断点续传、按日期分组双列画廊与多选批量保存到相册",
+                            icon: "video.badge.waveform", feature: .dashcam, done: true
+                        )
+                        AuroraInsetDivider()
+                        capabilityRow(
+                            "原生 Swift ADB TCP / RSA-2048 认证、三步极光安装引导与多屏空间（user 12 / 13 / 100）维护",
+                            icon: "terminal.fill", feature: .install, done: true
+                        )
+                        AuroraInsetDivider()
+                        capabilityRow(
+                            "车机应用市场、自定义 APK 推送、清除数据与悬浮窗/无障碍权限体检",
+                            icon: "bag.fill", feature: .market, done: true
+                        )
+                        AuroraInsetDivider()
+                        capabilityRow(
+                            "iOS 16+ 原生 Siri 快捷指令（AppIntents）、深链唤起与 iPhone Duo 折叠屏分栏自适应",
+                            icon: "square.grid.2x2.fill", feature: .apps, done: true
+                        )
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 10) {
+                    AuroraSectionHeader(title: "运行日志", subtitle: "最新在前")
+                        .padding(.horizontal, 4)
+
+                    logCard
+                }
+            }
+            .padding(.horizontal, AuroraMetrics.pagePadding)
+            .padding(.top, 10)
+            .padding(.bottom, 28)
+        }
+        .background(AuroraBackdrop())
+        .auroraAccent(AuroraFeature.tools.color)
+        .navigationTitle("状态与日志")
+        .toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Button {
+                    UIPasteboard.general.string = store.formattedLogs
+                } label: {
+                    Image(systemName: "doc.on.doc")
+                }
+                .disabled(store.logs.isEmpty)
+
+                Button(role: .destructive) {
+                    store.clearLogs()
+                } label: {
+                    Image(systemName: "trash")
+                }
+                .disabled(store.logs.isEmpty)
+            }
+        }
+    }
+
+    // MARK: - Summary
+
+    private var summaryHero: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 12) {
+                AuroraIconBadge(
+                    systemImage: "waveform.path.ecg.rectangle.fill",
+                    colors: AuroraFeature.tools.badge,
+                    size: 48
+                )
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("运行状态")
+                        .font(.title3.weight(.semibold))
+                    Text("领驭 900（LynkPulse）\(appVersionLabel)")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+
+            HStack(spacing: 10) {
+                AuroraMetricChip(icon: "list.bullet.rectangle", label: "日志条数", value: "\(store.logs.count)", tint: AuroraFeature.install.color)
+                AuroraMetricChip(
+                    icon: errorCount == 0 ? "checkmark.circle.fill" : "exclamationmark.triangle.fill",
+                    label: "错误",
+                    value: "\(errorCount)",
+                    tint: errorCount == 0 ? AuroraColor.success : AuroraColor.danger
+                )
+                AuroraMetricChip(icon: "checkmark.seal.fill", label: "能力", value: "9 / 9", tint: AuroraColor.success)
+            }
+        }
+        .padding(18)
+        .auroraHeroCard()
+    }
+
+    // MARK: - Log card
+
+    @ViewBuilder
+    private var logCard: some View {
+        if store.logs.isEmpty {
+            AuroraEmptyState(
+                icon: "text.append",
+                title: "暂无日志记录",
+                message: "连接车机或执行操作后，运行日志会显示在这里。",
+                compact: true
+            )
+            .auroraCard()
+        } else {
+            let entries = Array(store.logs.reversed())
+            LazyVStack(spacing: 0) {
+                ForEach(entries) { entry in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 6) {
+                            Circle()
+                                .fill(entry.isError ? AuroraColor.danger : AuroraColor.success)
+                                .frame(width: 6, height: 6)
+                            Text(entry.timestamp)
+                                .font(.caption2.monospaced())
+                                .foregroundStyle(.secondary)
+                        }
+                        Text(entry.message)
+                            .font(.caption.monospaced())
+                            .foregroundStyle(entry.isError ? AuroraColor.danger : Color.primary)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+
+                    if entry.id != entries.last?.id {
+                        AuroraRowDivider()
+                            .padding(.leading, 14)
+                    }
+                }
+            }
+            .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
+        }
+    }
+
+    // MARK: - Rows
+
+    private func capabilityRow(_ title: String, icon: String, feature: AuroraFeature, done: Bool) -> some View {
+        HStack(alignment: .center, spacing: 12) {
+            AuroraIconBadge(systemImage: icon, colors: feature.badge, size: 34)
+            Text(title)
+                .font(.subheadline)
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Image(systemName: done ? "checkmark.circle.fill" : "clock.fill")
+                .font(.body)
+                .foregroundStyle(done ? AuroraColor.success : AuroraColor.warning)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 11)
+    }
+}

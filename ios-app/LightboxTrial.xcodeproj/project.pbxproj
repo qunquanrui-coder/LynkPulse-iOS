@@ -1,0 +1,350 @@
+// !$*UTF8*$!
+{
+    archiveVersion = 1;
+    classes = {};
+    objectVersion = 56;
+    objects = {
+/* Begin PBXBuildFile section */
+        A10000000000000000000001 /* LightboxTrialApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000101; };
+        A10000000000000000000002 /* ConnectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000102; };
+        A10000000000000000000003 /* ProbeClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000103; };
+        A10000000000000000000004 /* ToolsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000104; };
+        A10000000000000000000005 /* LocalInspection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000105; };
+        A10000000000000000000006 /* ADBHandshake.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000106; };
+        A10000000000000000000007 /* LocalEndpoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000107; };
+        A10000000000000000000008 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000108; };
+        A10000000000000000000011 /* ADBKeyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000111; };
+        A10000000000000000000012 /* ADBClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000112; };
+        A10000000000000000000013 /* DeviceDiscovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000113; };
+        A10000000000000000000014 /* AppSessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000114; };
+        A10000000000000000000015 /* QRScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000115; };
+        A10000000000000000000016 /* DiagnosticsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000116; };
+        A10000000000000000000017 /* OfficialOTAClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000117; };
+        A10000000000000000000018 /* DocumentAPKPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000118; };
+        A10000000000000000000021 /* ADBMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000121; };
+        A10000000000000000000022 /* ADBRSAPublicKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000122; };
+        A10000000000000000000023 /* ADBSyncProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000123; };
+        A10000000000000000000024 /* QRPayloadParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000124; };
+        A10000000000000000000025 /* OTAPackageModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000125; };
+        A10000000000000000000026 /* DashcamModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000126; };
+        A10000000000000000000027 /* MobileV2Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000127; };
+        A10000000000000000000028 /* CarAppModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000128; };
+        A10000000000000000000029 /* CommunityAndVehicleModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000129; };
+        A10000000000000000000030 /* LightStudioModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000130; };
+        A10000000000000000000031 /* DashcamClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000131; };
+        A10000000000000000000032 /* MobileAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000132; };
+        A10000000000000000000033 /* VehicleControlClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000133; };
+        A10000000000000000000034 /* RemoteViewClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000134; };
+        A10000000000000000000035 /* DashcamView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000135; };
+        A10000000000000000000036 /* LightShowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000136; };
+        A10000000000000000000037 /* RemoteViewScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000137; };
+        A10000000000000000000038 /* CarAppsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000138; };
+        A10000000000000000000039 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000139; };
+        A10000000000000000000040 /* RemoteHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000140; };
+        A10000000000000000000041 /* AuroraDesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000141; };
+        A10000000000000000000042 /* LightStudioEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000142; };
+        A10000000000000000000043 /* LightStudioView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000143; };
+        A10000000000000000000091 /* WebRTC in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000802 /* WebRTC */; };
+        A10000000000000000000044 /* VehicleTelemetryModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000144; };
+        A10000000000000000000045 /* VehicleInfoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000145; };
+        A10000000000000000000046 /* CarMarketModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000146; };
+        A10000000000000000000047 /* CarMarketView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000147; };
+        A10000000000000000000048 /* VehicleTelemetryAnalytics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000148; };
+        A10000000000000000000049 /* VehicleAppIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000149; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+        A10000000000000000000101 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LightboxTrialApp.swift; sourceTree = "<group>"; };
+        A10000000000000000000102 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionView.swift; sourceTree = "<group>"; };
+        A10000000000000000000103 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProbeClient.swift; sourceTree = "<group>"; };
+        A10000000000000000000104 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolsView.swift; sourceTree = "<group>"; };
+        A10000000000000000000105 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalInspection.swift; sourceTree = "<group>"; };
+        A10000000000000000000106 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ADBHandshake.swift; sourceTree = "<group>"; };
+        A10000000000000000000107 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalEndpoint.swift; sourceTree = "<group>"; };
+        A10000000000000000000108 = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+        A10000000000000000000109 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+        A10000000000000000000110 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LightboxTrial.app; sourceTree = BUILT_PRODUCTS_DIR; };
+        A10000000000000000000111 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ADBKeyStore.swift; sourceTree = "<group>"; };
+        A10000000000000000000112 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ADBClient.swift; sourceTree = "<group>"; };
+        A10000000000000000000113 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceDiscovery.swift; sourceTree = "<group>"; };
+        A10000000000000000000114 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSessionStore.swift; sourceTree = "<group>"; };
+        A10000000000000000000115 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QRScannerView.swift; sourceTree = "<group>"; };
+        A10000000000000000000116 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticsView.swift; sourceTree = "<group>"; };
+        A10000000000000000000117 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfficialOTAClient.swift; sourceTree = "<group>"; };
+        A10000000000000000000118 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentAPKPicker.swift; sourceTree = "<group>"; };
+        A10000000000000000000121 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ADBMessage.swift; sourceTree = "<group>"; };
+        A10000000000000000000122 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ADBRSAPublicKey.swift; sourceTree = "<group>"; };
+        A10000000000000000000123 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ADBSyncProtocol.swift; sourceTree = "<group>"; };
+        A10000000000000000000124 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QRPayloadParser.swift; sourceTree = "<group>"; };
+        A10000000000000000000125 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OTAPackageModels.swift; sourceTree = "<group>"; };
+        A10000000000000000000126 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashcamModels.swift; sourceTree = "<group>"; };
+        A10000000000000000000127 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileV2Models.swift; sourceTree = "<group>"; };
+        A10000000000000000000128 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarAppModels.swift; sourceTree = "<group>"; };
+        A10000000000000000000129 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommunityAndVehicleModels.swift; sourceTree = "<group>"; };
+        A10000000000000000000130 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LightStudioModels.swift; sourceTree = "<group>"; };
+        A10000000000000000000131 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashcamClient.swift; sourceTree = "<group>"; };
+        A10000000000000000000132 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileAPIClient.swift; sourceTree = "<group>"; };
+        A10000000000000000000133 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleControlClient.swift; sourceTree = "<group>"; };
+        A10000000000000000000134 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteViewClient.swift; sourceTree = "<group>"; };
+        A10000000000000000000135 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashcamView.swift; sourceTree = "<group>"; };
+        A10000000000000000000136 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LightShowView.swift; sourceTree = "<group>"; };
+        A10000000000000000000137 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteViewScreen.swift; sourceTree = "<group>"; };
+        A10000000000000000000138 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarAppsView.swift; sourceTree = "<group>"; };
+        A10000000000000000000139 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
+        A10000000000000000000140 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteHubView.swift; sourceTree = "<group>"; };
+        A10000000000000000000141 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuroraDesignSystem.swift; sourceTree = "<group>"; };
+        A10000000000000000000142 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LightStudioEngine.swift; sourceTree = "<group>"; };
+        A10000000000000000000143 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LightStudioView.swift; sourceTree = "<group>"; };
+        A10000000000000000000144 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleTelemetryModels.swift; sourceTree = "<group>"; };
+        A10000000000000000000145 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleInfoView.swift; sourceTree = "<group>"; };
+        A10000000000000000000146 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarMarketModels.swift; sourceTree = "<group>"; };
+        A10000000000000000000147 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarMarketView.swift; sourceTree = "<group>"; };
+        A10000000000000000000148 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleTelemetryAnalytics.swift; sourceTree = "<group>"; };
+        A10000000000000000000149 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleAppIntents.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+        A10000000000000000000200 = {
+            isa = PBXGroup;
+            children = (A10000000000000000000201, A10000000000000000000202, A10000000000000000000203);
+            sourceTree = "<group>";
+        };
+        A10000000000000000000201 = {
+            isa = PBXGroup;
+            children = (
+                A10000000000000000000101, A10000000000000000000102, A10000000000000000000103,
+                A10000000000000000000104, A10000000000000000000105, A10000000000000000000111,
+                A10000000000000000000112, A10000000000000000000113, A10000000000000000000114,
+                A10000000000000000000115, A10000000000000000000116, A10000000000000000000117,
+                A10000000000000000000118, A10000000000000000000131, A10000000000000000000132,
+                A10000000000000000000133, A10000000000000000000134, A10000000000000000000135,
+                A10000000000000000000136, A10000000000000000000137, A10000000000000000000138,
+                A10000000000000000000139, A10000000000000000000140, A10000000000000000000141,
+                A10000000000000000000142, A10000000000000000000143,
+        A10000000000000000000145,
+        A10000000000000000000147, A10000000000000000000149, A10000000000000000000108,
+                A10000000000000000000109,
+            );
+            path = LightboxTrial;
+            sourceTree = "<group>";
+        };
+        A10000000000000000000202 = {
+            isa = PBXGroup;
+            children = (
+                A10000000000000000000106, A10000000000000000000107,
+                A10000000000000000000121, A10000000000000000000122,
+                A10000000000000000000123, A10000000000000000000124,
+                A10000000000000000000125, A10000000000000000000126,
+                A10000000000000000000127, A10000000000000000000128,
+                A10000000000000000000129, A10000000000000000000130,
+        A10000000000000000000144,
+        A10000000000000000000146,
+        A10000000000000000000148,
+            );
+            name = LightboxProtocol;
+            path = Core/Sources/LightboxProtocol;
+            sourceTree = "<group>";
+        };
+        A10000000000000000000203 = {
+            isa = PBXGroup;
+            children = (A10000000000000000000110);
+            name = Products;
+            sourceTree = "<group>";
+        };
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+        A10000000000000000000300 /* LightboxTrial */ = {
+            isa = PBXNativeTarget;
+            buildConfigurationList = A10000000000000000000701;
+            buildPhases = (A10000000000000000000400, A10000000000000000000401, A10000000000000000000402);
+            buildRules = ();
+            dependencies = ();
+            name = LightboxTrial;
+            packageProductDependencies = (
+                A10000000000000000000802 /* WebRTC */,
+            );
+            productName = LightboxTrial;
+            productReference = A10000000000000000000110;
+            productType = "com.apple.product-type.application";
+        };
+/* End PBXNativeTarget section */
+
+/* Begin PBXSourcesBuildPhase section */
+        A10000000000000000000400 = {
+            isa = PBXSourcesBuildPhase;
+            buildActionMask = 2147483647;
+            files = (
+                A10000000000000000000001, A10000000000000000000002, A10000000000000000000003,
+                A10000000000000000000004, A10000000000000000000005, A10000000000000000000006,
+                A10000000000000000000007, A10000000000000000000011, A10000000000000000000012,
+                A10000000000000000000013, A10000000000000000000014, A10000000000000000000015,
+                A10000000000000000000016, A10000000000000000000017, A10000000000000000000018,
+                A10000000000000000000021, A10000000000000000000022, A10000000000000000000023,
+                A10000000000000000000024, A10000000000000000000025, A10000000000000000000026,
+                A10000000000000000000027, A10000000000000000000028, A10000000000000000000029,
+                A10000000000000000000030, A10000000000000000000031, A10000000000000000000032,
+                A10000000000000000000033, A10000000000000000000034, A10000000000000000000035,
+                A10000000000000000000036, A10000000000000000000037, A10000000000000000000038,
+                A10000000000000000000039, A10000000000000000000040, A10000000000000000000041,
+                A10000000000000000000042, A10000000000000000000043,
+        A10000000000000000000044,
+        A10000000000000000000045,
+        A10000000000000000000046,
+        A10000000000000000000047,
+        A10000000000000000000048,
+        A10000000000000000000049,
+            );
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXFrameworksBuildPhase section */
+        A10000000000000000000401 = {
+            isa = PBXFrameworksBuildPhase;
+            buildActionMask = 2147483647;
+            files = (
+                A10000000000000000000091 /* WebRTC in Frameworks */,
+            );
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXResourcesBuildPhase section */
+        A10000000000000000000402 = {
+            isa = PBXResourcesBuildPhase;
+            buildActionMask = 2147483647;
+            files = (A10000000000000000000008);
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXProject section */
+        A10000000000000000000500 = {
+            isa = PBXProject;
+            attributes = {
+                BuildIndependentTargetsInParallel = YES;
+                LastSwiftUpdateCheck = 1600;
+                LastUpgradeCheck = 1600;
+                TargetAttributes = { A10000000000000000000300 = { CreatedOnToolsVersion = 16.0; }; };
+            };
+            buildConfigurationList = A10000000000000000000700;
+            compatibilityVersion = "Xcode 14.0";
+            developmentRegion = "zh-Hans";
+            hasScannedForEncodings = 0;
+            knownRegions = ("zh-Hans", en, Base);
+            mainGroup = A10000000000000000000200;
+            packageReferences = (
+                A10000000000000000000801 /* XCRemoteSwiftPackageReference "WebRTC" */,
+            );
+            productRefGroup = A10000000000000000000203;
+            projectDirPath = "";
+            projectRoot = "";
+            targets = (A10000000000000000000300);
+        };
+/* End PBXProject section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+        A10000000000000000000801 /* XCRemoteSwiftPackageReference "WebRTC" */ = {
+            isa = XCRemoteSwiftPackageReference;
+            repositoryURL = "https://github.com/stasel/WebRTC.git";
+            requirement = {
+                kind = exactVersion;
+                version = 158.0.0;
+            };
+        };
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+        A10000000000000000000802 /* WebRTC */ = {
+            isa = XCSwiftPackageProductDependency;
+            package = A10000000000000000000801 /* XCRemoteSwiftPackageReference "WebRTC" */;
+            productName = WebRTC;
+        };
+/* End XCSwiftPackageProductDependency section */
+
+/* Begin XCBuildConfiguration section */
+        A10000000000000000000600 = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                CLANG_ENABLE_MODULES = YES;
+                IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+                SDKROOT = iphoneos;
+                SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+                SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+                SWIFT_VERSION = 5.0;
+            };
+            name = Debug;
+        };
+        A10000000000000000000601 = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                CLANG_ENABLE_MODULES = YES;
+                IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+                SDKROOT = iphoneos;
+                SWIFT_COMPILATION_MODE = wholemodule;
+                SWIFT_VERSION = 5.0;
+            };
+            name = Release;
+        };
+        A10000000000000000000602 = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+                CODE_SIGN_STYLE = Automatic;
+                CURRENT_PROJECT_VERSION = 32;
+                GENERATE_INFOPLIST_FILE = NO;
+                INFOPLIST_FILE = LightboxTrial/Info.plist;
+                LD_RUNPATH_SEARCH_PATHS = (
+                    "$(inherited)",
+                    "@executable_path/Frameworks",
+                );
+                MARKETING_VERSION = 1.4.1;
+                PRODUCT_BUNDLE_IDENTIFIER = com.qunquanrui.xuewantrial;
+                PRODUCT_NAME = "$(TARGET_NAME)";
+                SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+                SUPPORTS_MACCATALYST = NO;
+                TARGETED_DEVICE_FAMILY = "1,2";
+            };
+            name = Debug;
+        };
+        A10000000000000000000603 = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+                CODE_SIGN_STYLE = Automatic;
+                CURRENT_PROJECT_VERSION = 32;
+                GENERATE_INFOPLIST_FILE = NO;
+                INFOPLIST_FILE = LightboxTrial/Info.plist;
+                LD_RUNPATH_SEARCH_PATHS = (
+                    "$(inherited)",
+                    "@executable_path/Frameworks",
+                );
+                MARKETING_VERSION = 1.4.1;
+                PRODUCT_BUNDLE_IDENTIFIER = com.qunquanrui.xuewantrial;
+                PRODUCT_NAME = "$(TARGET_NAME)";
+                SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+                SUPPORTS_MACCATALYST = NO;
+                TARGETED_DEVICE_FAMILY = "1,2";
+            };
+            name = Release;
+        };
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+        A10000000000000000000700 = {
+            isa = XCConfigurationList;
+            buildConfigurations = (A10000000000000000000600, A10000000000000000000601);
+            defaultConfigurationIsVisible = 0;
+            defaultConfigurationName = Release;
+        };
+        A10000000000000000000701 = {
+            isa = XCConfigurationList;
+            buildConfigurations = (A10000000000000000000602, A10000000000000000000603);
+            defaultConfigurationIsVisible = 0;
+            defaultConfigurationName = Release;
+        };
+/* End XCConfigurationList section */
+    };
+    rootObject = A10000000000000000000500;
+}

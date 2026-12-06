@@ -1,0 +1,14 @@
+/build/*
+!/build/.gitkeep
+__pycache__/
+.venv/
+.DS_Store
+DerivedData/
+.build/
+*.xcuserstate
+xcuserdata/
+*.xcarchive/
+*.ipa
+*.mobileprovision
+*.p12
+*.p8

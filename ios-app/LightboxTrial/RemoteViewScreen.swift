@@ -1,0 +1,1012 @@
+import SwiftUI
+import UIKit
+
+struct RemoteViewScreen: View {
+    @ObservedObject var store: AppSessionStore
+    @ObservedObject var remote: RemoteViewClient
+
+    @State private var isFullscreen = false
+    @State private var zoomScale: CGFloat = 1.0
+    @State private var lastZoomScale: CGFloat = 1.0
+    @State private var panOffset: CGSize = .zero
+    @State private var lastPanOffset: CGSize = .zero
+    @State private var pedestrianAlertExpanded = false
+
+    private var effectiveCameras: [RemoteCameraInfo] {
+        remote.cameras.isEmpty ? RemoteCameraInfo.lynk900FallbackCameras : remote.cameras
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 20) {
+                if let vehicle = store.boundVehicle {
+                    videoPreviewCard
+                    controlsCard(vehicle: vehicle)
+                    camera360SelectorCard
+                    pedestrianAlertCard
+                    gesturesTipCard
+                } else {
+                    AuroraEmptyState(
+                        icon: "video.slash",
+                        title: "尚未绑定车辆",
+                        message: "请先在「首页」扫描车机 LIGHTBOX MAX 中的绑定二维码，完成车辆绑定后即可使用远程查看与喊话。"
+                    )
+                    .auroraCard(cornerRadius: AuroraMetrics.radiusXL)
+                }
+            }
+            .padding(.horizontal, AuroraMetrics.pagePadding)
+            .padding(.top, 8)
+            .padding(.bottom, 28)
+        }
+        .background(AuroraBackdrop())
+        .auroraAccent(AuroraFeature.remote.color)
+        .fullScreenCover(isPresented: $isFullscreen) {
+            RemoteFullscreenOverlay(store: store, remote: remote, isPresented: $isFullscreen)
+        }
+        .onDisappear {
+            // Do not tear down the stream while presenting the fullscreen viewer cover
+            if !isFullscreen && remote.phase != .idle {
+                remote.stop(reason: "USER_EXIT")
+            }
+        }
+    }
+
+    // MARK: - Live Video Preview Card (HomeKit Camera Viewport)
+
+    private var videoPreviewCard: some View {
+        let shape = RoundedRectangle(cornerRadius: AuroraMetrics.radiusXL, style: .continuous)
+
+        return ZStack {
+            shape
+                .fill(Color(red: 0.08, green: 0.09, blue: 0.11))
+                .aspectRatio(16.0 / 9.0, contentMode: .fit)
+                .overlay(
+                    shape.stroke(AuroraColor.cardStroke, lineWidth: 0.5)
+                )
+                .shadow(color: Color.black.opacity(0.10), radius: 12, x: 0, y: 5)
+
+            #if canImport(WebRTC)
+            if let track = remote.remoteVideoTrack, !isFullscreen {
+                let unmirror: CGFloat = RemoteCameraInfo.requiresHorizontalUnmirror(cameraId: remote.activeCameraId) ? -1 : 1
+                WebRTCVideoViewRepresentable(videoTrack: track)
+                    .aspectRatio(16.0 / 9.0, contentMode: .fit)
+                    .scaleEffect(x: unmirror * zoomScale, y: zoomScale)
+                    .offset(panOffset)
+                    .clipShape(shape)
+                    .contentShape(Rectangle())
+                    .gesture(zoomGesture.simultaneously(with: panGesture))
+                    .onTapGesture(count: 2) {
+                        withAnimation(.spring(response: 0.28, dampingFraction: 0.8)) {
+                            resetZoom()
+                        }
+                    }
+            } else {
+                placeholderOverlay
+            }
+            #else
+            placeholderOverlay
+            #endif
+
+            if remote.phase == .streaming {
+                VStack {
+                    HStack(spacing: 8) {
+                        if let camName = remote.activeCameraDisplayName {
+                            HStack(spacing: 6) {
+                                Circle()
+                                    .fill(AuroraPalette.emerald)
+                                    .frame(width: 7, height: 7)
+                                Text(camName)
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(.white)
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(.ultraThinMaterial, in: Capsule())
+                        }
+
+                        if zoomScale > 1.05 {
+                            Button {
+                                withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) {
+                                    resetZoom()
+                                }
+                            } label: {
+                                Text(String(format: "%.1fx · 复位", zoomScale))
+                                    .font(.caption2.monospacedDigit().weight(.semibold))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 9)
+                                    .padding(.vertical, 5)
+                                    .background(.ultraThinMaterial, in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                        }
+
+                        Spacer()
+
+                        Button {
+                            isFullscreen = true
+                        } label: {
+                            Image(systemName: "arrow.up.left.and.arrow.down.right")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(.white)
+                                .padding(8)
+                                .background(.ultraThinMaterial, in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .environment(\.colorScheme, .dark)
+                    Spacer()
+                }
+                .padding(12)
+            }
+        }
+    }
+
+    // MARK: - Controls & Audio/Snapshot Hero Card
+
+    private func controlsCard(vehicle: BoundVehicle) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center, spacing: 12) {
+                AuroraIconBadge(
+                    systemImage: remote.phase == .streaming ? "video.fill" : "car.front.waves.up",
+                    colors: AuroraFeature.remote.badge,
+                    size: 44
+                )
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(vehicle.vehicleName)
+                        .font(.headline.weight(.bold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                    Text(remote.statusDetail)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
+
+                Spacer(minLength: 4)
+
+                VStack(alignment: .trailing, spacing: 4) {
+                    AuroraStatusPill(
+                        text: remote.phase.title,
+                        tint: phaseColor,
+                        pulsing: remote.phase == .streaming
+                    )
+                    Text("ICE · \(remote.iceStateSummary)")
+                        .font(.caption2.monospaced())
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            if remote.sessionRemainingSec > 0 || remote.dailyRemainingSec > 0 {
+                HStack(spacing: 10) {
+                    AuroraMetricChip(
+                        icon: "timer",
+                        label: "本次剩余",
+                        value: formatSeconds(remote.sessionRemainingSec),
+                        tint: AuroraFeature.remote.color
+                    )
+                    AuroraMetricChip(
+                        icon: "clock",
+                        label: "今日剩余",
+                        value: formatSeconds(remote.dailyRemainingSec),
+                        tint: AuroraFeature.install.color
+                    )
+                }
+            }
+
+            if let snapMsg = remote.snapshotFeedback {
+                HStack(spacing: 8) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.caption)
+                        .foregroundStyle(AuroraColor.success)
+                    Text(snapMsg)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
+                }
+                .padding(10)
+                .background(AuroraColor.successTint, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+            }
+
+            Picker("清晰度", selection: $remote.selectedQuality) {
+                Text("流畅").tag(0)
+                Text("高清").tag(1)
+                Text("超清").tag(2)
+            }
+            .pickerStyle(.segmented)
+            .disabled(remote.phase != .idle && !isErrorPhase)
+
+            if remote.phase == .idle || isErrorPhase {
+                Button {
+                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                    store.startRemoteView()
+                } label: {
+                    Label("开始远程查看", systemImage: "video.fill")
+                }
+                .buttonStyle(AuroraButtonStyle(kind: .primary))
+            } else {
+                Button(role: .destructive) {
+                    resetZoom()
+                    remote.stop(reason: "USER_EXIT")
+                } label: {
+                    Label("结束远程查看", systemImage: "stop.fill")
+                }
+                .buttonStyle(AuroraButtonStyle(kind: .danger))
+            }
+
+            if remote.phase == .streaming {
+                HStack(spacing: 10) {
+                    Button {
+                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                        if remote.isTalking {
+                            remote.stopTalkback()
+                        } else {
+                            remote.startTalkback()
+                        }
+                    } label: {
+                        Label(
+                            remote.isTalking ? "结束喊话（\(remote.talkSecondsRemaining)s）" : "远程喊话",
+                            systemImage: remote.isTalking ? "mic.fill" : "mic"
+                        )
+                    }
+                    .buttonStyle(AuroraButtonStyle(kind: remote.isTalking ? .primary : .secondary, size: .compact))
+
+                    Button {
+                        remote.toggleRemoteAudio()
+                    } label: {
+                        Label(
+                            remote.remoteAudioEnabled ? "车内音" : "已静音",
+                            systemImage: remote.remoteAudioEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill"
+                        )
+                    }
+                    .buttonStyle(AuroraButtonStyle(kind: .secondary, size: .compact, fullWidth: false))
+                }
+
+                HStack(spacing: 10) {
+                    Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        remote.captureSnapshotToPhotos { msg, isErr in
+                            store.appendLog(msg, isError: isErr)
+                        }
+                    } label: {
+                        Label(
+                            remote.isCapturingSnapshot ? "正在抓拍…" : "抓拍存相册",
+                            systemImage: "camera.fill"
+                        )
+                    }
+                    .buttonStyle(AuroraButtonStyle(kind: .secondary, size: .compact))
+                    .disabled(remote.isCapturingSnapshot)
+
+                    Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        isFullscreen = true
+                    } label: {
+                        Label("全屏沉浸", systemImage: "arrow.up.left.and.arrow.down.right")
+                    }
+                    .buttonStyle(AuroraButtonStyle(kind: .secondary, size: .compact))
+                }
+
+                if let talkStatus = remote.talkStatus {
+                    Text(talkStatus)
+                        .font(.caption)
+                        .foregroundStyle(remote.isTalking ? AuroraFeature.remote.color : Color.secondary)
+                }
+            }
+        }
+        .padding(18)
+        .auroraHeroCard()
+    }
+
+    // MARK: - 360° Around-Car Camera Selector Card
+
+    private var camera360SelectorCard: some View {
+        let cams = effectiveCameras
+        let frontCam = cams.first(where: { $0.role == .front })
+        let rearCam = cams.first(where: { $0.role == .rear })
+        let leftCam = cams.first(where: { $0.role == .left })
+        let rightCam = cams.first(where: { $0.role == .right })
+        let cabinAndExtras = cams.filter { ![RemoteCameraRole.front, .rear, .left, .right].contains($0.role) }
+        let activeRole = remote.activeCameraRole
+
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center) {
+                AuroraSectionHeader(
+                    title: "360° 镜头视角",
+                    subtitle: remote.isActive
+                        ? (remote.cameras.isEmpty ? "标准镜头快捷切换" : "已同步 \(remote.cameras.count) 路车机镜头")
+                        : (remote.preferredCameraRole.map { "已预设：\($0.defaultTitle)" } ?? "点击方位预设开播视角")
+                )
+
+                Spacer(minLength: 8)
+
+                if remote.isActive {
+                    Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        remote.requestCameraList()
+                    } label: {
+                        HStack(spacing: 4) {
+                            if remote.isRefreshingCameras {
+                                ProgressView()
+                                    .controlSize(.mini)
+                            } else {
+                                Image(systemName: "arrow.clockwise")
+                            }
+                            Text("刷新")
+                        }
+                    }
+                    .buttonStyle(AuroraButtonStyle(kind: .secondary, size: .compact, fullWidth: false))
+                }
+            }
+
+            HStack {
+                Spacer(minLength: 0)
+                VStack(spacing: 12) {
+                    cameraDirectionButton(role: .front, camera: frontCam, icon: "arrow.up.circle.fill")
+                        .frame(maxWidth: 190)
+
+                    HStack(spacing: 14) {
+                        cameraDirectionButton(role: .left, camera: leftCam, icon: "arrow.left.circle.fill")
+                            .frame(maxWidth: 190)
+
+                        Lynk900MiniCameraStage(activeRole: activeRole, isStreaming: remote.phase == .streaming)
+
+                        cameraDirectionButton(role: .right, camera: rightCam, icon: "arrow.right.circle.fill")
+                            .frame(maxWidth: 190)
+                    }
+
+                    cameraDirectionButton(role: .rear, camera: rearCam, icon: "arrow.down.circle.fill")
+                        .frame(maxWidth: 190)
+                }
+                .frame(maxWidth: 470)
+                Spacer(minLength: 0)
+            }
+            .padding(.vertical, 6)
+
+            if !cabinAndExtras.isEmpty {
+                AuroraRowDivider()
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("车内与其他镜头")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(cabinAndExtras) { cam in
+                                let isSelected = isCameraSelected(role: cam.role, camera: cam)
+                                Button {
+                                    handleSelectCamera(role: cam.role, camera: cam)
+                                } label: {
+                                    HStack(spacing: 5) {
+                                        Image(systemName: cam.role == .cabin1 || cam.role == .cabin2 ? "person.2.fill" : "video.fill")
+                                            .font(.caption2)
+                                        Text(cam.name)
+                                            .font(.caption.weight(.semibold))
+                                        if !cam.isAvailable && !remote.cameras.isEmpty {
+                                            Text("离线")
+                                                .font(.caption2)
+                                        }
+                                    }
+                                    .foregroundStyle(isSelected ? Color.white : Color.primary)
+                                    .padding(.horizontal, 13)
+                                    .padding(.vertical, 8)
+                                    .background(
+                                        (isSelected ? AuroraFeature.remote.color : Color(.tertiarySystemFill)),
+                                        in: Capsule()
+                                    )
+                                }
+                                .buttonStyle(AuroraPressStyle(scale: 0.96))
+                                .disabled(remote.isActive && !remote.cameras.isEmpty && !cam.isAvailable)
+                                .opacity((!remote.cameras.isEmpty && !cam.isAvailable) ? 0.45 : 1.0)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .padding(16)
+        .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
+    }
+
+    private func isCameraSelected(role: RemoteCameraRole, camera: RemoteCameraInfo?) -> Bool {
+        if let activeId = remote.activeCameraId {
+            if let cam = camera, cam.id == activeId { return true }
+            return remote.activeCameraRole == role
+        }
+        return remote.preferredCameraRole == role
+    }
+
+    private func handleSelectCamera(role: RemoteCameraRole, camera: RemoteCameraInfo?) {
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        if remote.isActive {
+            resetZoom()
+            if let cam = camera {
+                remote.switchCamera(cam)
+            } else if let fallbackId = role.fallbackCameraId {
+                remote.switchCameraById(fallbackId, displayName: role.defaultTitle)
+            }
+        } else {
+            remote.preferredCameraRole = role
+        }
+    }
+
+    private func cameraDirectionButton(role: RemoteCameraRole, camera: RemoteCameraInfo?, icon: String) -> some View {
+        let isSelected = isCameraSelected(role: role, camera: camera)
+        let title = camera?.name ?? role.defaultTitle
+        let unavailable = !remote.cameras.isEmpty && (camera == nil || camera?.isAvailable == false)
+
+        return Button {
+            handleSelectCamera(role: role, camera: camera)
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: icon)
+                    .font(.subheadline)
+                Text(title)
+                    .font(.caption.weight(.bold))
+                    .lineLimit(1)
+            }
+            .foregroundStyle(isSelected ? Color.white : Color.primary)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 11)
+            .background(
+                (isSelected ? AuroraFeature.remote.color : Color(.tertiarySystemFill)),
+                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+            )
+        }
+        .buttonStyle(AuroraPressStyle(scale: 0.96))
+        .disabled(remote.isActive && unavailable)
+        .opacity(unavailable ? 0.42 : 1.0)
+    }
+
+    // MARK: - Collapsible Pedestrian Dwell Alert Card
+
+    private var pedestrianAlertCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            DisclosureGroup(isExpanded: $pedestrianAlertExpanded) {
+                VStack(alignment: .leading, spacing: 14) {
+                    AuroraRowDivider()
+                        .padding(.top, 8)
+
+                    HStack {
+                        if store.isLoadingPedestrianAlert {
+                            ProgressView()
+                                .controlSize(.small)
+                            Text("正在同步云端配置…")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        } else if let state = store.pedestrianAlert {
+                            AuroraStatusPill(
+                                text: state.allowed ? (state.enabled ? "哨兵预警已开启" : "预警已关闭") : "暂未开放",
+                                tint: state.allowed ? (state.enabled ? AuroraColor.success : Color.secondary) : AuroraColor.warning
+                            )
+                        } else {
+                            Text("点击右侧按钮从云端同步行人停留预警设置")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button {
+                            store.refreshPedestrianAlert()
+                        } label: {
+                            Label("刷新", systemImage: "arrow.clockwise")
+                        }
+                        .buttonStyle(AuroraButtonStyle(kind: .secondary, size: .compact, fullWidth: false))
+                        .disabled(store.isLoadingPedestrianAlert)
+                    }
+
+                    if let msg = store.pedestrianAlertMessage {
+                        Text(msg)
+                            .font(.caption)
+                            .foregroundStyle(store.pedestrianAlertIsError ? AuroraColor.danger : Color.secondary)
+                    }
+
+                    if let state = store.pedestrianAlert, state.allowed {
+                        if let incident = state.incidentId {
+                            HStack(spacing: 10) {
+                                Label("检测到未确认停留事件（#\(incident.prefix(8))）", systemImage: "figure.stand.line.dotted.figure.stand")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(AuroraColor.warning)
+                                Spacer()
+                                Button("确认已知") {
+                                    store.ackPedestrianIncident()
+                                }
+                                .buttonStyle(AuroraButtonStyle(kind: .primary, size: .compact, fullWidth: false))
+                                .disabled(store.isLoadingPedestrianAlert)
+                            }
+                            .padding(12)
+                            .background(AuroraColor.warningTint, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        }
+
+                        Toggle(
+                            "开启行人停留预警",
+                            isOn: Binding(
+                                get: { store.pedestrianAlert?.enabled ?? false },
+                                set: { store.pedestrianAlert?.enabled = $0 }
+                            )
+                        )
+                        .font(.subheadline)
+
+                        Toggle(
+                            "仅在锁车停放时触发",
+                            isOn: Binding(
+                                get: { store.pedestrianAlert?.lockedOnly ?? true },
+                                set: { store.pedestrianAlert?.lockedOnly = $0 }
+                            )
+                        )
+                        .font(.subheadline)
+
+                        Toggle(
+                            "仅识别制服/特殊目标（高精准）",
+                            isOn: Binding(
+                                get: { store.pedestrianAlert?.policeOnly ?? true },
+                                set: { store.pedestrianAlert?.policeOnly = $0 }
+                            )
+                        )
+                        .font(.subheadline)
+
+                        ForEach(state.numericFields.indices, id: \.self) { idx in
+                            let field = state.numericFields[idx]
+                            Stepper(
+                                value: Binding(
+                                    get: { store.pedestrianAlert?.numericFields[idx].value ?? field.value },
+                                    set: { store.pedestrianAlert?.numericFields[idx].value = $0 }
+                                ),
+                                in: 0...86400,
+                                step: field.stepSize
+                            ) {
+                                HStack {
+                                    Text(field.label)
+                                        .font(.caption)
+                                    Spacer()
+                                    Text("\(field.value)")
+                                        .font(.caption.monospacedDigit().weight(.semibold))
+                                        .foregroundStyle(AuroraFeature.remote.color)
+                                }
+                            }
+                        }
+
+                        HStack(spacing: 8) {
+                            Button {
+                                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                store.savePedestrianAlert()
+                            } label: {
+                                Label("保存预警设置", systemImage: "checkmark.circle.fill")
+                            }
+                            .buttonStyle(AuroraButtonStyle(kind: .primary, size: .compact))
+                            .disabled(store.isLoadingPedestrianAlert)
+
+                            Button("暂停 30 分") {
+                                store.pausePedestrianAlert(minutes: 30)
+                            }
+                            .buttonStyle(AuroraButtonStyle(kind: .secondary, size: .compact, fullWidth: false))
+                            .disabled(store.isLoadingPedestrianAlert)
+
+                            Button("恢复") {
+                                store.pausePedestrianAlert(minutes: 0)
+                            }
+                            .buttonStyle(AuroraButtonStyle(kind: .secondary, size: .compact, fullWidth: false))
+                            .disabled(store.isLoadingPedestrianAlert)
+                        }
+                    }
+                }
+                .padding(.top, 4)
+            } label: {
+                HStack(spacing: 12) {
+                    AuroraIconBadge(
+                        systemImage: "figure.walk.motion",
+                        colors: AuroraFeature.remote.badge,
+                        size: 36
+                    )
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("行人停留预警")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.primary)
+                        Text("与远程监控联动的驻车哨兵提醒配置")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .onChange(of: pedestrianAlertExpanded) { expanded in
+                if expanded && store.pedestrianAlert == nil && !store.isLoadingPedestrianAlert {
+                    store.refreshPedestrianAlert()
+                }
+            }
+        }
+        .padding(16)
+        .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
+    }
+
+    private var gesturesTipCard: some View {
+        Text("画面支持双指缩放（最高 4 倍）、拖动查看细节、双击复位，以及横屏全屏查看与高清抓拍存相册。退出页面、切到后台或锁屏会自动结束查看，避免消耗每日时长。")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 4)
+    }
+
+    // MARK: - Gestures & Helpers
+
+    private var zoomGesture: some Gesture {
+        MagnificationGesture()
+            .onChanged { value in
+                let next = min(4.0, max(1.0, lastZoomScale * value))
+                zoomScale = next
+                if next <= 1.01 {
+                    panOffset = .zero
+                    lastPanOffset = .zero
+                }
+            }
+            .onEnded { _ in
+                lastZoomScale = zoomScale
+            }
+    }
+
+    private var panGesture: some Gesture {
+        DragGesture()
+            .onChanged { value in
+                guard zoomScale > 1.05 else { return }
+                let maxShift = 180.0 * (zoomScale - 1.0)
+                let nx = min(maxShift, max(-maxShift, lastPanOffset.width + value.translation.width))
+                let ny = min(maxShift, max(-maxShift, lastPanOffset.height + value.translation.height))
+                panOffset = CGSize(width: nx, height: ny)
+            }
+            .onEnded { _ in
+                lastPanOffset = panOffset
+            }
+    }
+
+    private func resetZoom() {
+        zoomScale = 1.0
+        lastZoomScale = 1.0
+        panOffset = .zero
+        lastPanOffset = .zero
+    }
+
+    private var placeholderOverlay: some View {
+        VStack(spacing: 10) {
+            if remote.phase == .connecting || remote.phase == .waitingCar || remote.phase == .negotiating {
+                ProgressView()
+                    .tint(.white)
+            } else {
+                Image(systemName: "video.badge.waveform")
+                    .font(.system(size: 32, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.75))
+            }
+            Text(remote.phase == .idle ? "点击下方「开始远程查看」建立加密实时画面" : remote.statusDetail)
+                .font(.caption)
+                .foregroundStyle(.white.opacity(0.82))
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 20)
+        }
+    }
+
+    private var isErrorPhase: Bool {
+        if case .error = remote.phase { return true }
+        return false
+    }
+
+    private var phaseColor: Color {
+        switch remote.phase {
+        case .idle: return Color.secondary
+        case .connecting, .waitingCar, .negotiating: return AuroraColor.warning
+        case .streaming: return AuroraColor.success
+        case .error: return AuroraColor.danger
+        }
+    }
+
+    private func formatSeconds(_ total: Int) -> String {
+        let mins = total / 60
+        let secs = total % 60
+        return String(format: "%02d:%02d", mins, secs)
+    }
+}
+
+// MARK: - Lynk & Co 900 Mini Camera Direction Stage
+
+private struct Lynk900MiniCameraStage: View {
+    let activeRole: RemoteCameraRole?
+    let isStreaming: Bool
+
+    private var coneAngle: Double? {
+        switch activeRole {
+        case .front: return 0
+        case .right: return 90
+        case .rear: return 180
+        case .left: return 270
+        default: return nil
+        }
+    }
+
+    private var beamTint: Color {
+        isStreaming ? AuroraPalette.emerald : AuroraPalette.amber
+    }
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(Color(.tertiarySystemFill))
+                .frame(width: 122, height: 122)
+
+            if let angle = coneAngle {
+                CameraFOVCone()
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                beamTint.opacity(isStreaming ? 0.50 : 0.36),
+                                Color.clear
+                            ],
+                            startPoint: .bottom,
+                            endPoint: .top
+                        )
+                    )
+                    .frame(width: 70, height: 46)
+                    .offset(y: -52)
+                    .rotationEffect(.degrees(angle))
+                    .animation(.spring(response: 0.35, dampingFraction: 0.78), value: angle)
+            } else if activeRole == .cabin1 || activeRole == .cabin2 {
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [beamTint.opacity(0.45), Color.clear],
+                            center: .center,
+                            startRadius: 2,
+                            endRadius: 34
+                        )
+                    )
+                    .frame(width: 70, height: 70)
+            }
+
+            Image("Lynk900TopDown")
+                .resizable()
+                .interpolation(.high)
+                .scaledToFit()
+                .frame(width: 66, height: 126)
+                .shadow(color: .black.opacity(0.20), radius: 5, y: 2)
+        }
+        .frame(width: 132, height: 148)
+    }
+}
+
+private struct CameraFOVCone: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.midX, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.minY))
+        path.addQuadCurve(
+            to: CGPoint(x: rect.maxX, y: rect.minY),
+            control: CGPoint(x: rect.midX, y: rect.minY - 8)
+        )
+        path.closeSubpath()
+        return path
+    }
+}
+
+// MARK: - Fullscreen Immersive WebRTC Viewer
+
+private struct RemoteFullscreenOverlay: View {
+    @ObservedObject var store: AppSessionStore
+    @ObservedObject var remote: RemoteViewClient
+    @Binding var isPresented: Bool
+
+    @State private var showControls = true
+    @State private var zoomScale: CGFloat = 1.0
+    @State private var lastZoomScale: CGFloat = 1.0
+    @State private var panOffset: CGSize = .zero
+    @State private var lastPanOffset: CGSize = .zero
+
+    private var fullscreenCameras: [RemoteCameraInfo] {
+        remote.cameras.isEmpty ? RemoteCameraInfo.lynk900FallbackCameras : remote.cameras
+    }
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+
+            #if canImport(WebRTC)
+            if let track = remote.remoteVideoTrack {
+                let unmirror: CGFloat = RemoteCameraInfo.requiresHorizontalUnmirror(cameraId: remote.activeCameraId) ? -1 : 1
+                WebRTCVideoViewRepresentable(videoTrack: track)
+                    .scaleEffect(x: unmirror * zoomScale, y: zoomScale)
+                    .offset(panOffset)
+                    .ignoresSafeArea()
+                    .contentShape(Rectangle())
+                    .gesture(
+                        MagnificationGesture()
+                            .onChanged { value in
+                                let next = min(4.0, max(1.0, lastZoomScale * value))
+                                zoomScale = next
+                                if next <= 1.01 {
+                                    panOffset = .zero
+                                    lastPanOffset = .zero
+                                }
+                            }
+                            .onEnded { _ in lastZoomScale = zoomScale }
+                            .simultaneously(with: DragGesture()
+                                .onChanged { value in
+                                    guard zoomScale > 1.05 else { return }
+                                    let limit = 260.0 * (zoomScale - 1.0)
+                                    panOffset = CGSize(
+                                        width: min(limit, max(-limit, lastPanOffset.width + value.translation.width)),
+                                        height: min(limit, max(-limit, lastPanOffset.height + value.translation.height))
+                                    )
+                                }
+                                .onEnded { _ in lastPanOffset = panOffset }
+                            )
+                    )
+                    .onTapGesture(count: 2) {
+                        withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) {
+                            zoomScale = 1.0
+                            lastZoomScale = 1.0
+                            panOffset = .zero
+                            lastPanOffset = .zero
+                        }
+                    }
+                    .onTapGesture {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            showControls.toggle()
+                        }
+                    }
+            }
+            #endif
+
+            if showControls {
+                VStack {
+                    HStack(spacing: 12) {
+                        Button {
+                            isPresented = false
+                        } label: {
+                            Label("完成", systemImage: "xmark")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 8)
+                                .background(.ultraThinMaterial, in: Capsule())
+                        }
+
+                        if let camName = remote.activeCameraDisplayName {
+                            HStack(spacing: 6) {
+                                Circle()
+                                    .fill(AuroraPalette.emerald)
+                                    .frame(width: 7, height: 7)
+                                Text(camName)
+                                    .font(.caption.weight(.bold))
+                                    .foregroundStyle(.white)
+                            }
+                            .padding(.horizontal, 11)
+                            .padding(.vertical, 7)
+                            .background(.ultraThinMaterial, in: Capsule())
+                        }
+
+                        Spacer()
+
+                        if zoomScale > 1.05 {
+                            Button {
+                                withAnimation {
+                                    zoomScale = 1.0
+                                    lastZoomScale = 1.0
+                                    panOffset = .zero
+                                    lastPanOffset = .zero
+                                }
+                            } label: {
+                                Text(String(format: "%.1fx 复位", zoomScale))
+                                    .font(.caption.monospacedDigit().weight(.semibold))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 11)
+                                    .padding(.vertical, 7)
+                                    .background(.ultraThinMaterial, in: Capsule())
+                            }
+                        }
+
+                        if remote.sessionRemainingSec > 0 {
+                            Text(String(format: "%02d:%02d", remote.sessionRemainingSec / 60, remote.sessionRemainingSec % 60))
+                                .font(.caption.monospacedDigit().weight(.semibold))
+                                .foregroundStyle(AuroraPalette.amber)
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 7)
+                                .background(.ultraThinMaterial, in: Capsule())
+                        }
+                    }
+                    .padding()
+
+                    Spacer()
+
+                    if let snapMsg = remote.snapshotFeedback {
+                        Text(snapMsg)
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 7)
+                            .background(.ultraThinMaterial, in: Capsule())
+                            .padding(.bottom, 6)
+                    }
+
+                    VStack(spacing: 12) {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(fullscreenCameras) { cam in
+                                    let isActive = remote.activeCameraId == cam.id || (remote.activeCameraId != nil && remote.activeCameraRole == cam.role)
+                                    Button {
+                                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                        zoomScale = 1.0
+                                        lastZoomScale = 1.0
+                                        panOffset = .zero
+                                        lastPanOffset = .zero
+                                        remote.switchCamera(cam)
+                                    } label: {
+                                        Text(cam.name)
+                                            .font(.caption.weight(.semibold))
+                                            .foregroundStyle(.white)
+                                            .padding(.horizontal, 14)
+                                            .padding(.vertical, 8)
+                                            .background {
+                                                if isActive {
+                                                    Capsule().fill(AuroraFeature.remote.color)
+                                                } else {
+                                                    Capsule().fill(.ultraThinMaterial)
+                                                }
+                                            }
+                                    }
+                                    .disabled(!remote.cameras.isEmpty && !cam.isAvailable)
+                                    .opacity((!remote.cameras.isEmpty && !cam.isAvailable) ? 0.45 : 1.0)
+                                }
+                            }
+                            .padding(.horizontal)
+                        }
+
+                        HStack(spacing: 14) {
+                            Button {
+                                remote.captureSnapshotToPhotos { msg, isErr in
+                                    store.appendLog(msg, isError: isErr)
+                                }
+                            } label: {
+                                Label(remote.isCapturingSnapshot ? "抓拍中…" : "抓拍", systemImage: "camera.fill")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 16)
+                                    .padding(.vertical, 10)
+                                    .background(.ultraThinMaterial, in: Capsule())
+                            }
+                            .disabled(remote.isCapturingSnapshot)
+
+                            Button {
+                                if remote.isTalking {
+                                    remote.stopTalkback()
+                                } else {
+                                    remote.startTalkback()
+                                }
+                            } label: {
+                                Label(remote.isTalking ? "结束喊话" : "喊话", systemImage: remote.isTalking ? "mic.fill" : "mic")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 18)
+                                    .padding(.vertical, 10)
+                                    .background(remote.isTalking ? AuroraFeature.remote.color : AuroraFeature.apps.color, in: Capsule())
+                            }
+
+                            Button {
+                                remote.toggleRemoteAudio()
+                            } label: {
+                                Image(systemName: remote.remoteAudioEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.white)
+                                    .padding(11)
+                                    .background(.ultraThinMaterial, in: Circle())
+                            }
+                        }
+                    }
+                    .padding(.bottom, 22)
+                }
+                .environment(\.colorScheme, .dark)
+                .transition(.opacity)
+            }
+        }
+        .auroraAccent(AuroraFeature.remote.color)
+        .statusBarHidden(true)
+        .onChange(of: remote.phase) { newPhase in
+            if newPhase != .streaming {
+                isPresented = false
+            }
+        }
+    }
+}
