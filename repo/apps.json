@@ -12,52 +12,52 @@
       "name": "领驭 900（LynkPulse）",
       "bundleIdentifier": "com.qunquanrui.xuewantrial",
       "developerName": "LynkPulse · 个人非商用版",
-      "subtitle": "暖沙流金座舱 · 10 项灯语场景 · 动态壁纸 · 远程看车 · 多屏装机",
-      "version": "2.0.0",
-      "buildVersion": "34",
-      "versionDate": "2026-12-06T12:42:09Z",
+      "subtitle": "暖沙流金座舱 · 全场景灯语 · 动态壁纸 · 远程看车 · 多屏装机",
+      "version": "2.0.1",
+      "buildVersion": "35",
+      "versionDate": "2026-12-06T13:42:32Z",
       "versionDescription": "",
-      "downloadURL": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/download/v2.0.0/LynkPulse-unsigned.ipa",
-      "localizedDescription": "领驭 900（LynkPulse）—— 面向领克 900 与自研车机生态的 100% 原生 SwiftUI 独立 iOS 客户端（仅限个人学习与自用，禁止商用）：\n• 暖沙流金座舱视觉 & 五维空间（首页 / 车辆 / 互联 / 反馈 / 我的）：支持白天/黑夜/跟随系统外观与领克 900 车辆线图 5 色定制\n• 六维车辆状态看板：今日能量双圆环、俯视线稿四轮胎压、空气悬架、BMS 电池健康、90 天本地趋势图与 3x 车况海报\n• 10 项灯语场景完整控制：支持前/后屏独立配置、24 项内置白名单、注视灯语双开关、倒车/紧急灯语库播放与行车安全校验\n• 动态壁纸：云端壁纸状态查询 + 局域网扫码直传自定义 MP4 壁纸\n• WebRTC 远程看车与喊话、4 步车机多屏无线 ADB 安装、行车记录仪热点画廊、Siri 快捷指令与 iPhone Duo 折叠屏分栏自适应",
+      "downloadURL": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/download/v2.0.1/LynkPulse-unsigned.ipa",
+      "localizedDescription": "领驭 900（LynkPulse）—— 面向领克 900 与自研车机生态的 100% 原生 SwiftUI 独立 iOS 客户端（仅限个人学习与自用，禁止商用）：\n• 暖沙流金座舱视觉 & 五维空间（首页 / 车辆 / 互联 / 反馈 / 我的）：支持白天/黑夜/跟随系统外观、自定义车辆名称与领克 900 车辆线图 5 色定制\n• 六维车辆状态看板：今日能量双圆环、俯视线稿四轮胎压、空气悬架、电池健康、90 天本地趋势图与 3x 车况海报\n• 10 项灯语场景控制：支持前/后屏独立配置、7 款原厂与市场注视样式选择、车机灯语库播放与行车安全提示\n• 动态壁纸：远程壁纸状态查看 + 本地 MP4 宽屏循环预览 + 局域网扫码直传车机\n• WebRTC 远程看车与喊话、4 步车机多屏无线安装、行车记录仪热点画廊、Siri 快捷指令与 iPhone Duo 内外屏自适应",
       "iconURL": "https://cdn.jsdelivr.net/gh/qunquanrui-coder/LynkPulse-iOS@main/ios-app/LynkPulse/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
       "tintColor": "#94692B",
-      "size": 11139600,
+      "size": 11125254,
       "minOSVersion": "16.0",
       "category": "utilities",
       "versions": [
         {
-          "version": "2.0.0",
-          "buildVersion": "34",
-          "date": "2026-12-06T12:42:09Z",
+          "version": "2.0.1",
+          "buildVersion": "35",
+          "date": "2026-12-06T13:42:32Z",
           "localizedDescription": "",
-          "downloadURL": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/download/v2.0.0/LynkPulse-unsigned.ipa",
-          "size": 11139600,
+          "downloadURL": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/download/v2.0.1/LynkPulse-unsigned.ipa",
+          "size": 11125254,
           "minOSVersion": "16.0",
-          "sha256": "4d17ef1f5e2fb80041097f7ce32874c9fe6626b3b31d988e1154b27139427d6f"
+          "sha256": "29ae2fb7f525f826aad134614f16b7dd521b4d94c20b374b6e3906a44d53557f"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {
-          "NSCameraUsageDescription": "使用相机扫描车机绑定二维码、行车记录仪二维码、热点二维码、壁纸上传二维码或 ADB 无线配对二维码。",
+          "NSCameraUsageDescription": "使用相机扫描车机绑定二维码、行车记录仪二维码、热点二维码、壁纸上传二维码或无线调试配对二维码。",
           "NSMicrophoneUsageDescription": "在远程查看车辆实时画面时使用麦克风向车机进行远程语音喊话。",
           "NSPhotoLibraryAddUsageDescription": "将从车机行车记录仪下载的视频或车况海报保存到 iPhone 系统相册。",
-          "NSLocalNetworkUsageDescription": "发现并连接同一热点或局域网内的车机，执行 ADB 认证安装、行车记录仪视频传输、动态壁纸上传与灯语创作作品推送。"
+          "NSLocalNetworkUsageDescription": "发现并连接同一热点或局域网内的车机，执行无线安装、行车记录仪视频传输、动态壁纸上传与灯语创作作品推送。"
         }
       },
-      "sha256": "4d17ef1f5e2fb80041097f7ce32874c9fe6626b3b31d988e1154b27139427d6f"
+      "sha256": "29ae2fb7f525f826aad134614f16b7dd521b4d94c20b374b6e3906a44d53557f"
     }
   ],
   "news": [
     {
-      "title": "v2.0.0 已发布",
-      "identifier": "lynkpulse-ios-v2-0-0",
-      "caption": "领驭 900（LynkPulse）v2.0.0 (Build 34)",
-      "date": "2026-12-06T12:42:09Z",
+      "title": "v2.0.1 已发布",
+      "identifier": "lynkpulse-ios-v2-0-1",
+      "caption": "领驭 900（LynkPulse）v2.0.1 (Build 35)",
+      "date": "2026-12-06T13:42:32Z",
       "tintColor": "#94692B",
       "notify": true,
       "appID": "com.qunquanrui.xuewantrial",
-      "url": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/tag/v2.0.0"
+      "url": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/tag/v2.0.1"
     }
   ]
 }
