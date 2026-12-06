@@ -107,11 +107,28 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Release ${TAG} already exists; skipping duplicate upload to keep SHA-256 immutable."
           else
+            sha_val="$(awk '{print $1}' "$RUNNER_TEMP/LynkPulse-unsigned.ipa.sha256")"
+            tag_msg="$(git tag -l --format='%(contents)' "$TAG" | sed '/^[[:space:]]*$/d' || true)"
+            if [ -z "$tag_msg" ]; then
+              tag_msg="$(git log -1 --pretty=%B)"
+            fi
+            cat > "$RUNNER_TEMP/release-notes.md" <<EOF
+### 版本更新说明
+
+${tag_msg}
+
+---
+
+### 安装与校验
+- **安装包**：\`LynkPulse-unsigned.ipa\`（保持 \`com.qunquanrui.xuewantrial\`，同证书可直接覆盖更新）
+- **SHA-256**：\`${sha_val}\`
+- **全能签 / SideStore 订阅源（国内加速）**：\`https://cdn.jsdelivr.net/gh/qunquanrui-coder/LynkPulse-iOS@main/repo/apps.json\`
+EOF
             gh release create "$TAG" \
               "$RUNNER_TEMP/LynkPulse-unsigned.ipa" \
               "$RUNNER_TEMP/LynkPulse-unsigned.ipa.sha256" \
               --title "领驭 900（LynkPulse）${TAG} (Build ${build_num})" \
-              --notes ""
+              --notes-file "$RUNNER_TEMP/release-notes.md"
           fi
           for old_tag in $(gh release list --limit 100 --json tagName --jq '.[].tagName'); do
             if [ "$old_tag" != "$TAG" ]; then
