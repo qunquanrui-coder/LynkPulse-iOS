@@ -3,11 +3,16 @@ import SwiftUI
 enum AppDestination: String, CaseIterable, Identifiable, Hashable {
     case dashboard
     case vehicleInfo
+    case connect
+    case feedback
+    case profile
+    case remote
+    case lightShow
     case installer
+    case dashcam
+    case wallpaper
     case carMarket
     case carApps
-    case dashcam
-    case remote
     case lightStudio
     case tools
 
@@ -16,12 +21,17 @@ enum AppDestination: String, CaseIterable, Identifiable, Hashable {
     var title: String {
         switch self {
         case .dashboard: return "首页"
-        case .vehicleInfo: return "车辆信息"
+        case .vehicleInfo: return "车辆"
+        case .connect: return "互联"
+        case .feedback: return "反馈"
+        case .profile: return "我的"
+        case .remote: return "车外实况"
+        case .lightShow: return "灯语控制"
         case .installer: return "车机安装"
+        case .dashcam: return "行车记录仪"
+        case .wallpaper: return "动态壁纸"
         case .carMarket: return "应用市场"
         case .carApps: return "应用管理"
-        case .dashcam: return "行车记录仪"
-        case .remote: return "灯语与远程"
         case .lightStudio: return "灯语创作"
         case .tools: return "工具与日志"
         }
@@ -29,15 +39,29 @@ enum AppDestination: String, CaseIterable, Identifiable, Hashable {
 
     var systemImage: String {
         switch self {
-        case .dashboard: return "car.fill"
-        case .vehicleInfo: return "gauge"
-        case .installer: return "arrow.down.app.fill"
-        case .carMarket: return "bag.fill"
-        case .carApps: return "square.grid.2x2.fill"
+        case .dashboard: return "house"
+        case .vehicleInfo: return "car"
+        case .connect: return "arrow.left.arrow.right"
+        case .feedback: return "envelope"
+        case .profile: return "person.circle"
+        case .remote: return "video"
+        case .lightShow: return "bolt.fill"
+        case .installer: return "arrow.down.square"
         case .dashcam: return "video.badge.waveform"
-        case .remote: return "sparkles"
+        case .wallpaper: return "photo.on.rectangle"
+        case .carMarket: return "bag"
+        case .carApps: return "square.grid.2x2"
         case .lightStudio: return "wand.and.stars"
         case .tools: return "wrench.and.screwdriver"
+        }
+    }
+
+    var isPrimaryTab: Bool {
+        switch self {
+        case .dashboard, .vehicleInfo, .connect, .feedback, .profile:
+            return true
+        default:
+            return false
         }
     }
 }
@@ -45,7 +69,7 @@ enum AppDestination: String, CaseIterable, Identifiable, Hashable {
 @main
 struct LynkPulseApp: App {
     @StateObject private var store = AppSessionStore()
-    // 默认跟随系统外观（0 = 跟随系统，1 = 深色，2 = 浅色），用户可在「工具与日志」中修改
+    // 0 = 跟随系统，1 = 黑夜（深色沉浸），2 = 白天（明亮清晰）
     @AppStorage("app_appearance_mode") private var appearanceMode: Int = 0
 
     init() {
@@ -69,7 +93,6 @@ struct LynkPulseApp: App {
     }
 }
 
-/// 侧边栏行：每个功能一枚彩色图标徽章（与首页、标签栏的功能色一致），选中项加粗。
 private struct AuroraSidebarRow: View {
     let destination: AppDestination
     let isSelected: Bool
@@ -99,120 +122,107 @@ private struct AdaptiveRootView: View {
 
     @State private var selectedDestination: AppDestination? = .dashboard
     @State private var compactTab: AppDestination = .dashboard
-    @State private var showVehicleInfoSheet = false
-    @State private var showLightStudioSheet = false
-    @State private var showCarAppsSheet = false
-    @State private var showCarMarketSheet = false
+    @State private var activeModalDestination: AppDestination?
+
+    private static let sidebarPrimary: [AppDestination] = [
+        .dashboard, .vehicleInfo, .connect, .feedback, .profile
+    ]
+
+    private static let sidebarUtilities: [AppDestination] = [
+        .remote, .lightShow, .dashcam, .installer, .wallpaper, .lightStudio, .carMarket, .carApps, .tools
+    ]
 
     var body: some View {
         Group {
             if horizontalSizeClass == .regular {
-                // Unfolded iPhone Duo / iPad adaptive split workspace
+                // iPhone Duo 展开屏 / iPad 宽屏自适应分栏
                 NavigationSplitView {
-                    List(AppDestination.allCases, selection: $selectedDestination) { dest in
-                        NavigationLink(value: dest) {
-                            AuroraSidebarRow(
-                                destination: dest,
-                                isSelected: selectedDestination == dest
-                            )
+                    List(selection: $selectedDestination) {
+                        Section("主空间") {
+                            ForEach(Self.sidebarPrimary) { dest in
+                                NavigationLink(value: dest) {
+                                    AuroraSidebarRow(destination: dest, isSelected: selectedDestination == dest)
+                                }
+                                .listRowBackground(
+                                    selectedDestination == dest
+                                        ? AuroraColor.brandTint
+                                        : Color.clear
+                                )
+                            }
                         }
-                        .listRowBackground(
-                            selectedDestination == dest
-                                ? AuroraFeature.color(for: dest).opacity(0.14)
-                                : Color.clear
-                        )
+
+                        Section("车控与工具") {
+                            ForEach(Self.sidebarUtilities) { dest in
+                                NavigationLink(value: dest) {
+                                    AuroraSidebarRow(destination: dest, isSelected: selectedDestination == dest)
+                                }
+                                .listRowBackground(
+                                    selectedDestination == dest
+                                        ? AuroraColor.brandTint
+                                        : Color.clear
+                                )
+                            }
+                        }
                     }
                     .listStyle(.sidebar)
                     .tint(AuroraColor.brand)
                     .navigationTitle("领驭 900")
-                    // v3：收窄侧栏宽度（v2 在内屏占比约 30%，内容区被挤）
-                    .navigationSplitViewColumnWidth(min: 196, ideal: 216, max: 250)
+                    .navigationSplitViewColumnWidth(min: 200, ideal: 224, max: 256)
                 } detail: {
                     destinationView(selectedDestination ?? .dashboard)
                 }
             } else {
-                // Standard iPhone / folded iPhone Duo compact 5-tab bar
+                // iPhone 竖屏 / iPhone Duo 折叠屏 5-Tab 架构
                 TabView(selection: $compactTab) {
                     DashboardView(store: store) { dest in
                         navigateCompact(to: dest)
                     }
                     .toolbar(.hidden, for: .tabBar)
-                    .tabItem { Label("首页", systemImage: "car.fill") }
+                    .tabItem { Label("首页", systemImage: "house") }
                     .tag(AppDestination.dashboard)
 
-                    ConnectionView(store: store)
-                        .toolbar(.hidden, for: .tabBar)
-                        .tabItem { Label("安装", systemImage: "arrow.down.app.fill") }
-                        .tag(AppDestination.installer)
+                    NavigationStack {
+                        VehicleInfoView(store: store, control: store.vehicleControl) { dest in
+                            navigateCompact(to: dest)
+                        }
+                    }
+                    .toolbar(.hidden, for: .tabBar)
+                    .tabItem { Label("车辆", systemImage: "car") }
+                    .tag(AppDestination.vehicleInfo)
 
-                    DashcamView(store: store)
-                        .toolbar(.hidden, for: .tabBar)
-                        .tabItem { Label("记录仪", systemImage: "video.badge.waveform") }
-                        .tag(AppDestination.dashcam)
-
-                    RemoteHubView(store: store)
-                        .toolbar(.hidden, for: .tabBar)
-                        .tabItem { Label("灯语远程", systemImage: "sparkles") }
-                        .tag(AppDestination.remote)
-
-                    ToolsView(store: store) { dest in
+                    ConnectHubView(store: store) { dest in
                         navigateCompact(to: dest)
                     }
                     .toolbar(.hidden, for: .tabBar)
-                    .tabItem { Label("工具日志", systemImage: "wrench.and.screwdriver") }
-                    .tag(AppDestination.tools)
+                    .tabItem { Label("互联", systemImage: "arrow.left.arrow.right") }
+                    .tag(AppDestination.connect)
+
+                    FeedbackView(store: store)
+                        .toolbar(.hidden, for: .tabBar)
+                        .tabItem { Label("反馈", systemImage: "envelope") }
+                        .tag(AppDestination.feedback)
+
+                    ProfileSettingsView(store: store) { dest in
+                        navigateCompact(to: dest)
+                    }
+                    .toolbar(.hidden, for: .tabBar)
+                    .tabItem { Label("我的", systemImage: "person.circle") }
+                    .tag(AppDestination.profile)
                 }
                 .safeAreaInset(edge: .bottom) {
                     AuroraTabBar(
                         selection: $compactTab,
                         items: [
-                            (.dashboard, "首页", "car.fill"),
-                            (.installer, "安装", "arrow.down.app.fill"),
-                            (.dashcam, "记录仪", "video.badge.waveform"),
-                            (.remote, "灯语远程", "sparkles"),
-                            (.tools, "工具日志", "wrench.and.screwdriver")
+                            (.dashboard, "首页", "house"),
+                            (.vehicleInfo, "车辆", "car"),
+                            (.connect, "互联", "arrow.left.arrow.right"),
+                            (.feedback, "反馈", "envelope"),
+                            (.profile, "我的", "person.circle")
                         ]
                     )
                 }
-                .sheet(isPresented: $showVehicleInfoSheet) {
-                    NavigationStack {
-                        VehicleInfoView(store: store, control: store.vehicleControl)
-                            .toolbar {
-                                ToolbarItem(placement: .cancellationAction) {
-                                    Button("关闭") { showVehicleInfoSheet = false }
-                                }
-                            }
-                    }
-                }
-                .sheet(isPresented: $showLightStudioSheet) {
-                    NavigationStack {
-                        LightStudioView(store: store)
-                            .toolbar {
-                                ToolbarItem(placement: .cancellationAction) {
-                                    Button("关闭") { showLightStudioSheet = false }
-                                }
-                            }
-                    }
-                }
-                .sheet(isPresented: $showCarAppsSheet) {
-                    NavigationStack {
-                        CarAppsView(store: store)
-                            .toolbar {
-                                ToolbarItem(placement: .cancellationAction) {
-                                    Button("关闭") { showCarAppsSheet = false }
-                                }
-                            }
-                    }
-                }
-                .sheet(isPresented: $showCarMarketSheet) {
-                    NavigationStack {
-                        CarMarketView(store: store)
-                            .toolbar {
-                                ToolbarItem(placement: .cancellationAction) {
-                                    Button("关闭") { showCarMarketSheet = false }
-                                }
-                            }
-                    }
+                .sheet(item: $activeModalDestination) { dest in
+                    modalSheetView(for: dest)
                 }
             }
         }
@@ -236,23 +246,19 @@ private struct AdaptiveRootView: View {
         }
         .onChange(of: horizontalSizeClass) { newSizeClass in
             if newSizeClass == .regular {
-                if showVehicleInfoSheet {
-                    showVehicleInfoSheet = false
-                    selectedDestination = .vehicleInfo
-                } else if showLightStudioSheet {
-                    showLightStudioSheet = false
-                    selectedDestination = .lightStudio
-                } else if showCarAppsSheet {
-                    showCarAppsSheet = false
-                    selectedDestination = .carApps
-                } else if showCarMarketSheet {
-                    showCarMarketSheet = false
-                    selectedDestination = .carMarket
+                if let modal = activeModalDestination {
+                    activeModalDestination = nil
+                    selectedDestination = modal
                 } else {
                     selectedDestination = compactTab
                 }
-            } else if let current = selectedDestination {
-                navigateCompact(to: current)
+            } else if let dest = selectedDestination {
+                if dest.isPrimaryTab {
+                    compactTab = dest
+                } else {
+                    compactTab = .connect
+                    activeModalDestination = dest
+                }
             }
         }
         .onChange(of: scenePhase) { newPhase in
@@ -261,6 +267,9 @@ private struct AdaptiveRootView: View {
                 store.handleAppBackgrounded()
             case .active:
                 store.handleAppBecameActive()
+                if let pending = AppIntentNavigationBridge.consumePendingTarget() {
+                    handleAppIntentRoute(pending)
+                }
             default:
                 break
             }
@@ -278,7 +287,7 @@ private struct AdaptiveRootView: View {
             navigate(to: .lightStudio)
         case .lightShow:
             store.remoteHubTab = 0
-            navigate(to: .remote)
+            navigate(to: .lightShow)
         }
     }
 
@@ -291,21 +300,87 @@ private struct AdaptiveRootView: View {
     }
 
     private func navigateCompact(to destination: AppDestination) {
-        showVehicleInfoSheet = false
-        showLightStudioSheet = false
-        showCarAppsSheet = false
-        showCarMarketSheet = false
-        switch destination {
-        case .vehicleInfo:
-            showVehicleInfoSheet = true
-        case .lightStudio:
-            showLightStudioSheet = true
-        case .carApps:
-            showCarAppsSheet = true
-        case .carMarket:
-            showCarMarketSheet = true
-        default:
+        if destination.isPrimaryTab {
+            activeModalDestination = nil
             compactTab = destination
+        } else {
+            activeModalDestination = destination
+        }
+    }
+
+    @ViewBuilder
+    private func modalSheetView(for dest: AppDestination) -> some View {
+        switch dest {
+        case .remote:
+            NavigationStack {
+                RemoteViewScreen(store: store, remote: store.remoteView)
+                    .navigationTitle("车外实况")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("关闭") { activeModalDestination = nil }
+                        }
+                    }
+            }
+        case .lightShow:
+            NavigationStack {
+                LightShowView(store: store, control: store.vehicleControl)
+                    .navigationTitle("灯语控制")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("关闭") { activeModalDestination = nil }
+                        }
+                    }
+            }
+        case .installer:
+            ConnectionView(store: store, onDismiss: { activeModalDestination = nil })
+        case .dashcam:
+            DashcamView(store: store, onDismiss: { activeModalDestination = nil })
+        case .wallpaper:
+            NavigationStack {
+                WallpaperView(store: store, control: store.vehicleControl) { nextDest in
+                    navigateCompact(to: nextDest)
+                }
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("关闭") { activeModalDestination = nil }
+                    }
+                }
+            }
+        case .carMarket:
+            NavigationStack {
+                CarMarketView(store: store)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("关闭") { activeModalDestination = nil }
+                        }
+                    }
+            }
+        case .carApps:
+            NavigationStack {
+                CarAppsView(store: store)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("关闭") { activeModalDestination = nil }
+                        }
+                    }
+            }
+        case .lightStudio:
+            NavigationStack {
+                LightStudioView(store: store)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("关闭") { activeModalDestination = nil }
+                        }
+                    }
+            }
+        case .tools:
+            ToolsView(store: store, onNavigate: { nextDest in
+                navigateCompact(to: nextDest)
+            }, onDismiss: { activeModalDestination = nil })
+        default:
+            EmptyView()
         }
     }
 
@@ -314,14 +389,44 @@ private struct AdaptiveRootView: View {
         switch destination {
         case .dashboard:
             DashboardView(store: store) { dest in
-                selectedDestination = dest
+                navigate(to: dest)
             }
         case .vehicleInfo:
             NavigationStack {
-                VehicleInfoView(store: store, control: store.vehicleControl)
+                VehicleInfoView(store: store, control: store.vehicleControl) { dest in
+                    navigate(to: dest)
+                }
+            }
+        case .connect:
+            ConnectHubView(store: store) { dest in
+                navigate(to: dest)
+            }
+        case .feedback:
+            FeedbackView(store: store)
+        case .profile:
+            ProfileSettingsView(store: store) { dest in
+                navigate(to: dest)
+            }
+        case .remote:
+            NavigationStack {
+                RemoteViewScreen(store: store, remote: store.remoteView)
+                    .navigationTitle("车外实况")
+            }
+        case .lightShow:
+            NavigationStack {
+                LightShowView(store: store, control: store.vehicleControl)
+                    .navigationTitle("灯语控制")
             }
         case .installer:
             ConnectionView(store: store)
+        case .dashcam:
+            DashcamView(store: store)
+        case .wallpaper:
+            NavigationStack {
+                WallpaperView(store: store, control: store.vehicleControl) { dest in
+                    navigate(to: dest)
+                }
+            }
         case .carMarket:
             NavigationStack {
                 CarMarketView(store: store)
@@ -330,17 +435,13 @@ private struct AdaptiveRootView: View {
             NavigationStack {
                 CarAppsView(store: store)
             }
-        case .dashcam:
-            DashcamView(store: store)
-        case .remote:
-            RemoteHubView(store: store)
         case .lightStudio:
             NavigationStack {
                 LightStudioView(store: store)
             }
         case .tools:
             ToolsView(store: store) { dest in
-                selectedDestination = dest
+                navigate(to: dest)
             }
         }
     }

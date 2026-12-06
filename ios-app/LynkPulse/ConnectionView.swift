@@ -5,6 +5,8 @@ import UniformTypeIdentifiers
 
 struct ConnectionView: View {
     @ObservedObject var store: AppSessionStore
+    var onDismiss: (() -> Void)? = nil
+    @Environment(\.colorScheme) private var scheme
     @FocusState private var editing: Field?
     @State private var pickingAPK = false
     @State private var documentsFiles: [URL] = []
@@ -19,8 +21,10 @@ struct ConnectionView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 24) {
-                    connectionHeroCard
+                VStack(spacing: 22) {
+                    official4StepCardsSection
+                    otherAppsQuickSection
+                    preFlightSafetyCard
                     step1DiscoverySection
                     if let info = store.connectedDeviceInfo {
                         deviceInfoSection(info)
@@ -33,9 +37,15 @@ struct ConnectionView: View {
                 .padding(.bottom, 28)
             }
             .background(AuroraBackdrop())
-            .auroraAccent(AuroraFeature.install.color)
-            .navigationTitle("车机连接与安装")
+            .auroraAccent(AuroraColor.brand)
+            .navigationTitle("车机安装")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                if let onDismiss {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("关闭") { onDismiss() }
+                    }
+                }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
                     Button("完成") { editing = nil }
@@ -75,6 +85,245 @@ struct ConnectionView: View {
             } message: {
                 Text("将从所有车机用户空间（user 0 / 12 / 13 / 100）及全局包记录中卸载该应用，解决签名不一致（INSTALL_FAILED_UPDATE_INCOMPATIBLE）问题。")
             }
+        }
+    }
+
+    // MARK: - 4-Step Official Install Cards (MAX / 吸顶屏 / 第三方应用 / 使用前确认)
+
+    private var official4StepCardsSection: some View {
+        VStack(spacing: 16) {
+            // Card 1: LIGHTBOX MAX
+            let maxCached = store.cachedOfficialAPKs[.lightboxMax]
+            let maxMeta = store.otaMetadata[.lightboxMax]
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("LIGHTBOX MAX")
+                            .font(.title3.weight(.bold))
+                            .foregroundStyle(.primary)
+                        Text("自动获取适配当前车机的正式版本，并保留原有设置")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 8)
+                    if let meta = maxMeta {
+                        Text("v\(meta.versionName) (\(meta.versionCode))")
+                            .font(.caption.monospacedDigit().weight(.semibold))
+                            .foregroundStyle(AuroraColor.brand)
+                    }
+                }
+
+                Button {
+                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                    if maxCached != nil && isConnected {
+                        store.selectedUserId = 12
+                        store.installOfficialPackage(.lightboxMax)
+                    } else {
+                        store.downloadOfficialPackage(.lightboxMax)
+                    }
+                } label: {
+                    Text(maxCached != nil && isConnected ? "安装或更新 LIGHTBOX MAX" : (maxCached != nil ? "已缓存 · 连接车机后安装" : "下载并校验 LIGHTBOX MAX"))
+                }
+                .buttonStyle(AuroraButtonStyle(kind: .primary))
+                .disabled(store.downloadingKind != nil || store.isInstalling)
+
+                fourStepIndicator(kind: .lightboxMax)
+            }
+            .padding(18)
+            .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
+
+            // Card 2: 后排娱乐屏（LIGHTBOX 吸顶屏版本）
+            let rearCached = store.cachedOfficialAPKs[.lightboxRear]
+            let rearMeta = store.otaMetadata[.lightboxRear]
+            VStack(alignment: .leading, spacing: 14) {
+                Text("后排娱乐屏")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AuroraColor.success)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("LIGHTBOX 吸顶屏版本")
+                        .font(.title3.weight(.bold))
+                        .foregroundStyle(.primary)
+                    Text("连接后排娱乐屏热点，安装或更新吸顶屏版本")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                HStack {
+                    Text("最新版本")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Text(rearMeta != nil ? "\(rearMeta!.versionName) (\(rearMeta!.versionCode))" : (rearCached != nil ? "已缓存 v\(rearCached!.versionName)" : "点击检查版本"))
+                        .font(.subheadline.monospacedDigit().weight(.semibold))
+                        .foregroundStyle(.primary)
+                }
+
+                Button {
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    store.selectedUserId = 100
+                    store.refreshOfficialCatalog()
+                    if isConnected {
+                        store.refreshCarAppsAndHealth()
+                    }
+                } label: {
+                    Text("读取后屏版本")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                        .background(AuroraColor.softSecondaryPill, in: Capsule())
+                }
+                .buttonStyle(AuroraPressStyle(scale: 0.96))
+
+                Button {
+                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                    if rearCached != nil && isConnected {
+                        store.selectedUserId = 100
+                        store.installOfficialPackage(.lightboxRear)
+                    } else {
+                        store.downloadOfficialPackage(.lightboxRear)
+                    }
+                } label: {
+                    Text(rearCached != nil && isConnected ? "安装或更新 LIGHTBOX 吸顶屏版本" : (rearCached != nil ? "已缓存 · 连接后屏后安装" : "下载并校验 LIGHTBOX 吸顶屏版本"))
+                }
+                .buttonStyle(AuroraButtonStyle(kind: .primary))
+                .disabled(store.downloadingKind != nil || store.isInstalling)
+
+                fourStepIndicator(kind: .lightboxRear)
+            }
+            .padding(18)
+            .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
+        }
+    }
+
+    private func fourStepIndicator(kind: OfficialCarPackageKind) -> some View {
+        let hasCached = store.cachedOfficialAPKs[kind] != nil
+        let isDownloading = store.downloadingKind == kind
+        let step1Done = isConnected
+        let step2Done = hasCached
+        let step3Done = hasCached
+        let step4Active = store.isInstalling
+
+        return HStack(spacing: 6) {
+            fourStepDot(num: "1", title: "连接车机", done: step1Done, active: !step1Done)
+            fourStepDot(num: "2", title: "下载文件", done: step2Done, active: isDownloading)
+            fourStepDot(num: "3", title: "校验文件", done: step3Done, active: false)
+            fourStepDot(num: "4", title: "车机安装", done: false, active: step4Active)
+        }
+        .padding(.top, 2)
+    }
+
+    private func fourStepDot(num: String, title: String, done: Bool, active: Bool) -> some View {
+        VStack(spacing: 5) {
+            ZStack {
+                Circle()
+                    .fill(done ? AuroraColor.successTint : (active ? AuroraColor.brandTint : AuroraSurface.warmTint(scheme)))
+                    .frame(width: 24, height: 24)
+                if done {
+                    Image(systemName: "checkmark")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(AuroraColor.success)
+                } else {
+                    Text(num)
+                        .font(.caption2.monospacedDigit().weight(.semibold))
+                        .foregroundStyle(active ? AuroraColor.brand : Color.secondary)
+                }
+            }
+            Text(title)
+                .font(.caption2)
+                .foregroundStyle(done || active ? Color.primary : Color.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var otherAppsQuickSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            AuroraSectionHeader(
+                title: "安装其他软件",
+                subtitle: "支持中控、副驾和后排娱乐屏"
+            )
+            .padding(.horizontal, 2)
+
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("第三方应用")
+                        .font(.headline.weight(.bold))
+                        .foregroundStyle(.primary)
+                    Text("从手机选择安装包，安装到指定的车机屏幕")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                HStack(spacing: 12) {
+                    Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        pickingAPK = true
+                    } label: {
+                        VStack(alignment: .leading, spacing: 14) {
+                            WarmIconTile(systemImage: "plus", tint: AuroraColor.brand, size: 38)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("选择安装包")
+                                    .font(.subheadline.weight(.bold))
+                                    .foregroundStyle(.primary)
+                                Text("安装或覆盖更新")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(14)
+                        .auroraCard(cornerRadius: AuroraMetrics.radiusMD)
+                    }
+                    .buttonStyle(AuroraPressStyle(scale: 0.97))
+
+                    NavigationLink {
+                        CarAppsView(store: store)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 14) {
+                            WarmIconTile(systemImage: "square.grid.3x3", tint: AuroraColor.brand, size: 38)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("应用管理")
+                                    .font(.subheadline.weight(.bold))
+                                    .foregroundStyle(.primary)
+                                Text("查看已安装软件")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(14)
+                        .auroraCard(cornerRadius: AuroraMetrics.radiusMD)
+                    }
+                    .buttonStyle(AuroraPressStyle(scale: 0.97))
+                }
+            }
+            .padding(16)
+            .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
+        }
+    }
+
+    private var preFlightSafetyCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            AuroraSectionHeader(
+                title: "使用前确认",
+                subtitle: "车辆停稳并挂 P 挡，保持中控屏幕唤醒"
+            )
+            .padding(.horizontal, 2)
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("操作中控或副驾时连接车机热点；操作后排娱乐屏时连接后排娱乐屏热点。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Text("安装期间不要切换网络。当前本机局域网 IP：\(store.localWiFiIP ?? "未检测到")")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
         }
     }
 

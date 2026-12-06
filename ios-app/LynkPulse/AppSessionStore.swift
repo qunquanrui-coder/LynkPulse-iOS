@@ -108,6 +108,8 @@ final class AppSessionStore: ObservableObject {
     @Published var vehicleBindingError = false
     @Published var remoteHubTab: Int = 0
     @Published var pendingLightStudioEndpoint: LightStudioReceiveEndpoint?
+    @Published var pendingWallpaperUploadURL: URL?
+    @Published var lastWallpaperUploadURL: URL?
 
     // Phase 2: Car ADB App Manager & Maintenance state
     @Published var carThirdPartyApps: [CarInstalledApp] = []
@@ -812,10 +814,30 @@ final class AppSessionStore: ObservableObject {
             onNavigate?(.lightStudio)
             return
         }
+        if let lanURL = Self.parsePrivateLANHTTPURL(from: rawCode) {
+            pendingWallpaperUploadURL = lanURL
+            lastWallpaperUploadURL = lanURL
+            appendLog("识别到车机局域网上传链接：\(lanURL.host ?? ""):\(lanURL.port ?? 80)")
+            onNavigate?(.wallpaper)
+            return
+        }
         let parsed = QRPayload.parse(rawCode)
         lastQRPayload = parsed
         appendLog("扫码识别到\(parsed.redactedLogSummary)")
         onNavigate?(.tools)
+    }
+
+    static func parsePrivateLANHTTPURL(from raw: String) -> URL? {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = URL(string: trimmed),
+              let scheme = url.scheme?.lowercased(),
+              (scheme == "http" || scheme == "https"),
+              let host = url.host,
+              LocalEndpoint(address: host, port: String(url.port ?? (scheme == "https" ? 443 : 80))) != nil
+        else {
+            return nil
+        }
+        return url
     }
 
     // MARK: - App Lifecycle (scenePhase)

@@ -760,4 +760,76 @@ final class Phase3ProtocolTests: XCTestCase {
         XCTAssertFalse(parsed[5].isAvailable)
         XCTAssertEqual(RemoteCameraInfo.parseCurrentCameraId(from: payload), "6")
     }
+
+    func testTenLightScenesWhitelistNestedGazeAndWallpaperStatus() {
+        // Verify exact 24-item scene-scoped whitelist
+        let totalWhitelistCount = LightSceneSlot.allCases.reduce(0) { $0 + $1.builtinWhitelistKeys.count }
+        XCTAssertEqual(totalWhitelistCount, 24)
+        XCTAssertTrue(LightSceneSlot.base.supportsBuiltinKey("ecg"))
+        XCTAssertTrue(LightSceneSlot.hazard.supportsBuiltinKey("hazard_slow"))
+        XCTAssertFalse(LightSceneSlot.hazard.supportsBuiltinKey("ecg"))
+        XCTAssertTrue(LightSceneSlot.reverse.usesLibraryPlaybackOnly)
+        XCTAssertTrue(LightSceneSlot.emergency.usesLibraryPlaybackOnly)
+        XCTAssertFalse(LightSceneSlot.reverse.supportsBuiltinApply)
+        XCTAssertFalse(LightSceneSlot.emergency.supportsBuiltinApply)
+
+        // Verify nested lights.scenes parsing including frontLabel/rearLabel & nested gaze
+        let rawLights: [String: Any] = [
+            "lights": [
+                "configured": true,
+                "paused": false,
+                "active": true,
+                "scene": "hazard",
+                "label": "双闪慢闪",
+                "origin": "mobile",
+                "scenes": [
+                    "hazard": ["configured": true, "label": "双闪慢闪"],
+                    "autohold": [
+                        "configured": true,
+                        "label": "璀璨星河 · 经典闪烁",
+                        "frontLabel": "璀璨星河 · 经典闪烁",
+                        "rearLabel": "恶魔之眼 · 动态宽距版"
+                    ],
+                    "gaze": [
+                        "configured": true,
+                        "label": "锋芒",
+                        "park": true,
+                        "autohold": false,
+                        "style": "bm_blade"
+                    ]
+                ]
+            ],
+            "wallpaper": [
+                "selected": "星海流光.mp4",
+                "enabled": true,
+                "active": true,
+                "type": "video",
+                "authorized": true
+            ]
+        ]
+        let flat = ControlProtocolCodec.flattenState(rawLights)
+        let snapshot = LightScenesSnapshot.parse(from: flat)
+        XCTAssertTrue(snapshot.configured)
+        XCTAssertTrue(snapshot.active)
+        XCTAssertEqual(snapshot.activeSceneKey, "hazard")
+        XCTAssertEqual(snapshot.subtitle(for: .hazard), "双闪慢闪")
+        XCTAssertEqual(snapshot.subtitle(for: .autohold), "前屏 · 璀璨星河 · 经典闪烁 / 后屏 · 恶魔之眼 · 动态宽距版")
+        XCTAssertTrue(snapshot.gaze.park)
+        XCTAssertFalse(snapshot.gaze.autohold)
+        XCTAssertEqual(snapshot.gaze.style, "bm_blade")
+        XCTAssertEqual(snapshot.subtitle(for: .gaze), "锋芒 · P 挡已启用")
+
+        let wp = WallpaperStatusSnapshot.parse(from: flat)
+        XCTAssertEqual(wp.selected, "星海流光.mp4")
+        XCTAssertEqual(wp.enabled, true)
+        XCTAssertEqual(wp.active, true)
+        XCTAssertEqual(wp.authorized, true)
+        XCTAssertEqual(wp.friendlyType, "动态视频壁纸")
+
+        // Verify parking safety error translation
+        let notParked = ControlProtocolCodec.friendlyControlRejection(code: "VEHICLE_NOT_PARKED", message: nil, label: "设置双闪灯语")
+        XCTAssertTrue(notParked.contains("仍在移动"))
+        let speedUnknown = ControlProtocolCodec.friendlyControlRejection(code: "VEHICLE_STATE_UNKNOWN", message: nil, label: "设置双闪灯语")
+        XCTAssertTrue(speedUnknown.contains("2 秒"))
+    }
 }

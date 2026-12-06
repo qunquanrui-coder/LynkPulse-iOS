@@ -35,6 +35,8 @@ final class VehicleControlClient: ObservableObject {
     @Published var vehicleTelemetry: VehicleTelemetrySnapshot = .empty
     @Published var telemetryMetrics: VehicleTelemetryNumericMetrics = .empty
     @Published var telemetryHistory: [VehicleTelemetryDailyRecord] = []
+    @Published var lightScenes: LightScenesSnapshot = .empty
+    @Published var wallpaperStatus: WallpaperStatusSnapshot = .empty
     @Published var alertThresholds: VehicleAlertThresholds = VehicleAlertThresholds.load() {
         didSet { alertThresholds.save() }
     }
@@ -43,6 +45,7 @@ final class VehicleControlClient: ObservableObject {
     @Published var pendingCommandLabel: String?
     @Published var lastFeedback: String?
     @Published var lastFeedbackIsError = false
+    @Published var lastRejectionCode: String?
 
     private var webSocketTask: URLSessionWebSocketTask?
     private var urlSession: URLSession?
@@ -74,10 +77,13 @@ final class VehicleControlClient: ObservableObject {
         vehicleTelemetry = .empty
         telemetryMetrics = .empty
         telemetryHistory = []
+        lightScenes = .empty
+        wallpaperStatus = .empty
         lastVehicleInfoUpdatedAt = nil
         isShowingCachedTelemetry = false
         lastFeedback = nil
         lastFeedbackIsError = false
+        lastRejectionCode = nil
     }
 
     func connect(bindingId: String, onLog: ((String, Bool) -> Void)? = nil) {
@@ -166,20 +172,56 @@ final class VehicleControlClient: ObservableObject {
         sendControl(capability: "lights", action: "resume", args: [:], label: "恢复灯语播放")
     }
 
-    func applyBuiltinLight(key: String, label: String) {
-        sendControl(capability: "lights", action: "apply_builtin", args: ["key": key], label: "应用内置灯语「\(label)」")
+    func applyBuiltinLight(
+        scene: LightSceneSlot = .base,
+        key: String,
+        side: LightDisplaySide = .both,
+        label: String
+    ) {
+        guard scene.supportsBuiltinKey(key) else {
+            lastRejectionCode = "UNSUPPORTED"
+            lastFeedback = "「\(scene.title)」不支持此内置灯效，请改用灯语库播放或选择该场景支持的预设。"
+            lastFeedbackIsError = true
+            return
+        }
+        sendControl(
+            capability: "lights",
+            action: "apply_builtin",
+            args: [
+                "scene": scene.rawValue,
+                "key": key,
+                "side": side.rawValue
+            ],
+            label: "设置\(scene.title)「\(label)」"
+        )
     }
 
-    func clearLightScene() {
-        sendControl(capability: "lights.scene", action: "clear", args: [:], label: "清除灯语场景")
+    func clearLightScene(scene: LightSceneSlot) {
+        sendControl(
+            capability: "lights.scene",
+            action: "clear",
+            args: [
+                "scene": scene.rawValue,
+                "confirm": true
+            ],
+            label: "清除\(scene.title)"
+        )
     }
 
-    func setGazeScene(enabled: Bool) {
+    func setGazeScene(park: Bool, autohold: Bool, style: String) {
+        let trimmedStyle = style.trimmingCharacters(in: .whitespacesAndNewlines)
+        var args: [String: Any] = [
+            "park": park,
+            "autohold": autohold
+        ]
+        if !trimmedStyle.isEmpty {
+            args["style"] = trimmedStyle
+        }
         sendControl(
             capability: "lights.scene",
             action: "set_gaze",
-            args: ["enabled": enabled],
-            label: enabled ? "开启凝视场景" : "关闭凝视场景"
+            args: args,
+            label: (park || autohold) ? "更新注视灯语配置" : "关闭注视灯语"
         )
     }
 
@@ -477,17 +519,28 @@ final class VehicleControlClient: ObservableObject {
                 mergeVehicleState(flat)
             }
             let msg = (json["message"] as? String) ?? (json["msg"] as? String) ?? (json["reason"] as? String) ?? ""
+            let code = (json["code"] as? String) ?? (json["error"] as? String)
             if ok {
+                lastRejectionCode = nil
                 lastFeedback = msg.isEmpty ? "\(label)已确认执行。" : msg
                 lastFeedbackIsError = false
                 onLog?("车机回执成功：\(lastFeedback ?? "")", false)
                 handleControlAckChaining(capability: ackCapability, action: ackAction, ok: true, latestFlat: flat)
             } else {
-                lastFeedback = msg.isEmpty ? "\(label)被车机拒绝（请检查授权、P 挡与车速）。" : msg
+                let normCode = (code ?? "").trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+                lastRejectionCode = normCode.isEmpty ? nil : normCode
+                lastFeedback = ControlProtocolCodec.friendlyControlRejection(code: code, message: msg, label: label)
                 lastFeedbackIsError = true
-                onLog?("车机拒绝指令：\(lastFeedback ?? "")", true)
-                // Even if lights.status or wallpaper.status is declined, never block fetching vehicle_info.status.
-                handleControlAckChaining(capability: ackCapability, action: ackAction, ok: false, latestFlat: flat)
+                onLog?("车机拒绝指令（\(normCode.isEmpty ? "UNKNOWN" : normCode)）：\(lastFeedback ?? "")", true)
+                if normCode == "REVISION_CONFLICT" || normCode == "STALE_REVISION" {
+                    let attemptId = activeAttemptId
+                    scheduleFollowUp(delayNs: 180_000_000, attemptId: attemptId) { [weak self] in
+                        self?.syncVehicleStatus()
+                    }
+                } else {
+                    // Even if lights.status or wallpaper.status is declined, never block fetching vehicle_info.status.
+                    handleControlAckChaining(capability: ackCapability, action: ackAction, ok: false, latestFlat: flat)
+                }
             }
 
         case "authfail":
@@ -564,6 +617,8 @@ final class VehicleControlClient: ObservableObject {
         vehicleState = cached
         vehicleTelemetry = VehicleTelemetrySnapshot.parse(from: cached)
         telemetryMetrics = VehicleTelemetryNumericMetrics.parse(from: cached)
+        lightScenes = LightScenesSnapshot.parse(from: cached)
+        wallpaperStatus = WallpaperStatusSnapshot.parse(from: cached)
         let ts = UserDefaults.standard.double(forKey: Self.telemetryCacheTimestampKey(for: bindingId))
         if ts > 0 {
             lastVehicleInfoUpdatedAt = Date(timeIntervalSince1970: ts)
@@ -571,11 +626,32 @@ final class VehicleControlClient: ObservableObject {
         isShowingCachedTelemetry = true
     }
 
+    var isParkingSafetyRejection: Bool {
+        lastRejectionCode == "VEHICLE_NOT_PARKED" || lastRejectionCode == "VEHICLE_STATE_UNKNOWN"
+    }
+
     private func mergeVehicleState(_ flat: [String: String]) {
         guard !flat.isEmpty else { return }
+        // Prune stale scene / wallpaper keys before merging fresh snapshots so cleared slots never linger.
+        let hasSceneSnapshot = flat.keys.contains { key in
+            let lower = key.lowercased()
+            return lower.hasPrefix("lights.scenes.") || lower.hasPrefix("scenes.")
+        }
+        if hasSceneSnapshot {
+            vehicleState = vehicleState.filter { key, _ in
+                let lower = key.lowercased()
+                return !lower.hasPrefix("lights.scenes.") && !lower.hasPrefix("scenes.")
+            }
+        }
+        let hasWallpaperSnapshot = flat.keys.contains { $0.lowercased().hasPrefix("wallpaper.") }
+        if hasWallpaperSnapshot {
+            vehicleState = vehicleState.filter { !$0.key.lowercased().hasPrefix("wallpaper.") }
+        }
         vehicleState.merge(flat) { _, new in new }
         vehicleTelemetry = VehicleTelemetrySnapshot.parse(from: vehicleState)
         telemetryMetrics = VehicleTelemetryNumericMetrics.parse(from: vehicleState)
+        lightScenes = LightScenesSnapshot.parse(from: vehicleState)
+        wallpaperStatus = WallpaperStatusSnapshot.parse(from: vehicleState)
         let now = Date()
         lastVehicleInfoUpdatedAt = now
         isShowingCachedTelemetry = false

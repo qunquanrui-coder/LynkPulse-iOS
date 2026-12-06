@@ -4,6 +4,7 @@ import UIKit
 
 struct DashcamView: View {
     @ObservedObject var store: AppSessionStore
+    var onDismiss: (() -> Void)? = nil
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     @State private var showScanner = false
@@ -114,20 +115,27 @@ struct DashcamView: View {
                         AuroraEmptyState(
                             icon: "video.badge.waveform",
                             title: "尚未连接行车记录仪",
-                            message: "连上车机热点后，扫描 LIGHTBOX MAX → 手车互联 → 行车记录仪二维码，即可浏览、预览与批量保存录像到相册。",
+                            message: "车机 LIGHTBOX MAX → 手车互联 → 行车记录仪 → 显示二维码。无需账号、车辆绑定、密码或访问令牌。",
                             actionTitle: "扫码连接",
                             action: { showScanner = true }
                         )
                         .auroraCard(cornerRadius: AuroraMetrics.radiusXL)
                     }
+
+                    Text("录像通过车机热点直接传输到手机，不经过云端后台或互联网。")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 4)
                 }
                 .padding(.horizontal, AuroraMetrics.pagePadding)
                 .padding(.top, 8)
                 .padding(.bottom, (isSelectionMode && !selectedVideos.isEmpty) ? 96 : 28)
             }
             .background(AuroraBackdrop())
-            .auroraAccent(AuroraFeature.dashcam.color)
+            .auroraAccent(AuroraColor.brand)
             .navigationTitle("行车记录仪")
+            .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchText, prompt: "搜索录像文件名、分类或视角")
             .refreshable {
                 if store.dashcamEndpoint != nil {
@@ -135,6 +143,11 @@ struct DashcamView: View {
                 }
             }
             .toolbar {
+                if let onDismiss {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("关闭") { onDismiss() }
+                    }
+                }
                 if store.dashcamEndpoint != nil && !filteredVideos.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button(isSelectionMode ? "完成" : "选择") {

@@ -527,6 +527,431 @@ public struct BuiltinLightPreset: Identifiable, Equatable, Hashable, Sendable {
     }
 }
 
+// MARK: - 10 Light Scene Slots, 24-Item Built-in Whitelist, Nested Gaze & Wallpaper Status
+
+public enum LightDisplaySide: String, CaseIterable, Identifiable, Equatable, Hashable, Sendable {
+    case both = "both"
+    case front = "front"
+    case rear = "rear"
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .both: return "前后屏同步"
+        case .front: return "仅前屏"
+        case .rear: return "仅后屏"
+        }
+    }
+}
+
+public enum LightSceneSlot: String, CaseIterable, Identifiable, Equatable, Hashable, Sendable {
+    case base
+    case hazard
+    case turn
+    case pilot
+    case park
+    case autohold
+    case gaze
+    case drive
+    case reverse
+    case emergency
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .base: return "随速 / 基础灯语"
+        case .hazard: return "双闪灯语"
+        case .turn: return "转向灯语"
+        case .pilot: return "智驾灯语"
+        case .park: return "驻车灯语"
+        case .autohold: return "AUTO HOLD"
+        case .gaze: return "注视灯语"
+        case .drive: return "行车灯语"
+        case .reverse: return "倒车灯语"
+        case .emergency: return "紧急灯语"
+        }
+    }
+
+    public var defaultSubtitle: String {
+        switch self {
+        case .base: return "日常行驶与基础常驻灯语"
+        case .hazard: return "双闪开启时自动响应"
+        case .turn: return "打转向灯时自动响应"
+        case .pilot: return "跟随 NOA / ICC 智驾状态触发"
+        case .park: return "驻车与哨兵场景"
+        case .autohold: return "制动保持场景"
+        case .gaze: return "仅在 P 挡与 AUTO HOLD 生效，可分别启用"
+        case .drive: return "行车时播放配置的灯语"
+        case .reverse: return "倒车场景自动响应"
+        case .emergency: return "高优先级安全场景"
+        }
+    }
+
+    public var systemImage: String {
+        switch self {
+        case .base: return "sun.max"
+        case .hazard: return "exclamationmark.triangle"
+        case .turn: return "arrow.up.right"
+        case .pilot: return "circle.circle"
+        case .park: return "p.square"
+        case .autohold: return "a.square"
+        case .gaze: return "eye.circle"
+        case .drive: return "waveform.path"
+        case .reverse: return "r.square"
+        case .emergency: return "exclamationmark"
+        }
+    }
+
+    /// Strict 24-item scene-scoped built-in whitelist enforced by the car head unit.
+    public var builtinWhitelistKeys: [String] {
+        switch self {
+        case .base: return ["ecg", "flame", "warp", "pulse", "storm"]
+        case .drive: return ["ecg", "flame", "warp", "pulse", "storm"]
+        case .turn: return ["turn_meteor", "turn_lightning", "turn_rocket", "turn_glitch"]
+        case .hazard: return ["hazard_slow"]
+        case .pilot: return ["pilot_lane", "pilot_lidar", "pilot_route"]
+        case .park: return ["park_breathe", "park_stars", "park_shield"]
+        case .autohold: return ["park_breathe", "park_stars", "park_shield"]
+        case .gaze, .reverse, .emergency: return []
+        }
+    }
+
+    public var supportsBuiltinApply: Bool {
+        !builtinWhitelistKeys.isEmpty
+    }
+
+    /// Reverse and emergency are not in the built-in apply whitelist and play from the car light library.
+    public var usesLibraryPlaybackOnly: Bool {
+        self == .reverse || self == .emergency
+    }
+
+    public var isGaze: Bool {
+        self == .gaze
+    }
+
+    public func supportsBuiltinKey(_ key: String) -> Bool {
+        builtinWhitelistKeys.contains(key)
+    }
+
+    public static func defaultBuiltinLabel(for key: String) -> String {
+        switch key {
+        case "ecg": return "心跳律动"
+        case "flame": return "烈焰流光"
+        case "warp": return "星际跃迁"
+        case "pulse": return "脉冲星环"
+        case "storm": return "雷霆风暴"
+        case "turn_meteor": return "流星风暴"
+        case "turn_lightning": return "闪电转向"
+        case "turn_rocket": return "火箭推进"
+        case "turn_glitch": return "故障赛博"
+        case "hazard_slow": return "双闪慢闪"
+        case "pilot_lane": return "车道领航"
+        case "pilot_lidar": return "雷达智驾"
+        case "pilot_route": return "路径巡航"
+        case "park_breathe": return "呼吸驻车"
+        case "park_stars": return "星河驻车"
+        case "park_shield": return "守护之盾"
+        default: return key
+        }
+    }
+}
+
+public struct GazeStyleOption: Identifiable, Equatable, Hashable, Sendable {
+    public let id: String
+    public let label: String
+
+    public init(id: String, label: String) {
+        self.id = id
+        self.label = label
+    }
+
+    public static let builtinDefaults: [GazeStyleOption] = [
+        GazeStyleOption(id: "blade", label: "锋芒"),
+        GazeStyleOption(id: "aurora", label: "极光"),
+        GazeStyleOption(id: "starlight", label: "星芒"),
+        GazeStyleOption(id: "radar", label: "雷达"),
+        GazeStyleOption(id: "pulse", label: "脉冲"),
+        GazeStyleOption(id: "cyber", label: "赛博"),
+        GazeStyleOption(id: "ember", label: "炽焰")
+    ]
+}
+
+public struct LightSceneSlotState: Equatable, Sendable {
+    public let slot: LightSceneSlot
+    public let configured: Bool
+    public let label: String?
+    public let frontLabel: String?
+    public let rearLabel: String?
+
+    public init(
+        slot: LightSceneSlot,
+        configured: Bool,
+        label: String?,
+        frontLabel: String?,
+        rearLabel: String?
+    ) {
+        self.slot = slot
+        self.configured = configured
+        self.label = label
+        self.frontLabel = frontLabel
+        self.rearLabel = rearLabel
+    }
+
+    public var displaySummary: String {
+        let f = frontLabel?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let r = rearLabel?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let l = label?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !f.isEmpty && !r.isEmpty && f != r {
+            return "前屏 · \(f) / 后屏 · \(r)"
+        }
+        if !l.isEmpty {
+            return l
+        }
+        if !f.isEmpty {
+            return "前屏 · \(f)"
+        }
+        if !r.isEmpty {
+            return "后屏 · \(r)"
+        }
+        return configured ? "已配置" : slot.defaultSubtitle
+    }
+
+    public var hasCustomValue: Bool {
+        let f = frontLabel?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let r = rearLabel?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let l = label?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return configured || !l.isEmpty || !f.isEmpty || !r.isEmpty
+    }
+}
+
+public struct LightGazeState: Equatable, Sendable {
+    public let configured: Bool
+    public let label: String?
+    public let park: Bool
+    public let autohold: Bool
+    public let style: String?
+
+    public static let empty = LightGazeState(configured: false, label: nil, park: false, autohold: false, style: nil)
+
+    public init(configured: Bool, label: String?, park: Bool, autohold: Bool, style: String?) {
+        self.configured = configured
+        self.label = label
+        self.park = park
+        self.autohold = autohold
+        self.style = style
+    }
+
+    public var isEnabled: Bool {
+        park || autohold
+    }
+
+    public var displaySummary: String {
+        let name = (label?.trimmingCharacters(in: .whitespacesAndNewlines)).flatMap { $0.isEmpty ? nil : $0 }
+            ?? (style?.trimmingCharacters(in: .whitespacesAndNewlines)).flatMap { $0.isEmpty ? nil : $0 }
+        var triggers: [String] = []
+        if park { triggers.append("P 挡") }
+        if autohold { triggers.append("AUTO HOLD") }
+        let statusText = triggers.isEmpty ? "未启用" : "\(triggers.joined(separator: " / "))已启用"
+        if let name {
+            return "\(name) · \(statusText)"
+        }
+        return configured ? statusText : LightSceneSlot.gaze.defaultSubtitle
+    }
+}
+
+public struct LightScenesSnapshot: Equatable, Sendable {
+    public let configured: Bool
+    public let paused: Bool
+    public let active: Bool
+    public let activeSceneKey: String?
+    public let activeLabel: String?
+    public let origin: String?
+    public let slots: [LightSceneSlot: LightSceneSlotState]
+    public let gaze: LightGazeState
+
+    public static let empty = LightScenesSnapshot(
+        configured: false,
+        paused: false,
+        active: false,
+        activeSceneKey: nil,
+        activeLabel: nil,
+        origin: nil,
+        slots: [:],
+        gaze: .empty
+    )
+
+    public func state(for slot: LightSceneSlot) -> LightSceneSlotState {
+        slots[slot] ?? LightSceneSlotState(slot: slot, configured: false, label: nil, frontLabel: nil, rearLabel: nil)
+    }
+
+    public func subtitle(for slot: LightSceneSlot) -> String {
+        if slot == .gaze {
+            return gaze.displaySummary
+        }
+        return state(for: slot).displaySummary
+    }
+
+    public var configuredCount: Int {
+        var count = 0
+        for slot in LightSceneSlot.allCases {
+            if slot == .gaze {
+                if gaze.configured || gaze.isEnabled { count += 1 }
+            } else if state(for: slot).hasCustomValue {
+                count += 1
+            }
+        }
+        return count
+    }
+
+    public static func parse(from flatState: [String: String]) -> LightScenesSnapshot {
+        guard !flatState.isEmpty else { return .empty }
+        let lowerMap = Dictionary(
+            flatState.map { ($0.key.lowercased(), $0.value.trimmingCharacters(in: .whitespacesAndNewlines)) },
+            uniquingKeysWith: { _, new in new }
+        )
+
+        func boolVal(_ keys: [String]) -> Bool {
+            for k in keys {
+                if let raw = lowerMap[k.lowercased()] {
+                    let norm = raw.lowercased()
+                    if norm == "true" || norm == "1" || norm == "yes" { return true }
+                    if norm == "false" || norm == "0" || norm == "no" { return false }
+                }
+            }
+            return false
+        }
+
+        func strVal(_ keys: [String]) -> String? {
+            for k in keys {
+                if let raw = lowerMap[k.lowercased()], !raw.isEmpty, raw != "null", raw != "<null>" {
+                    return raw
+                }
+            }
+            return nil
+        }
+
+        var parsedSlots: [LightSceneSlot: LightSceneSlotState] = [:]
+        for slot in LightSceneSlot.allCases where slot != .gaze {
+            let key = slot.rawValue
+            let p1 = "lights.scenes.\(key)."
+            let p2 = "scenes.\(key)."
+            let configured = boolVal(["\(p1)configured", "\(p2)configured"])
+            let label = strVal(["\(p1)label", "\(p2)label"])
+            let frontLabel = strVal(["\(p1)frontlabel", "\(p2)frontlabel", "\(p1)front_label", "\(p2)front_label"])
+            let rearLabel = strVal(["\(p1)rearlabel", "\(p2)rearlabel", "\(p1)rear_label", "\(p2)rear_label"])
+            parsedSlots[slot] = LightSceneSlotState(
+                slot: slot,
+                configured: configured,
+                label: label,
+                frontLabel: frontLabel,
+                rearLabel: rearLabel
+            )
+        }
+
+        let g1 = "lights.scenes.gaze."
+        let g2 = "scenes.gaze."
+        let gaze = LightGazeState(
+            configured: boolVal(["\(g1)configured", "\(g2)configured"]),
+            label: strVal(["\(g1)label", "\(g2)label"]),
+            park: boolVal(["\(g1)park", "\(g2)park"]),
+            autohold: boolVal(["\(g1)autohold", "\(g2)autohold", "\(g1)auto_hold", "\(g2)auto_hold"]),
+            style: strVal(["\(g1)style", "\(g2)style"])
+        )
+
+        return LightScenesSnapshot(
+            configured: boolVal(["lights.configured", "configured"]),
+            paused: boolVal(["lights.paused", "paused"]),
+            active: boolVal(["lights.active", "active"]),
+            activeSceneKey: strVal(["lights.scene", "scene"]),
+            activeLabel: strVal(["lights.label", "label"]),
+            origin: strVal(["lights.origin", "origin"]),
+            slots: parsedSlots,
+            gaze: gaze
+        )
+    }
+}
+
+public struct WallpaperStatusSnapshot: Equatable, Sendable {
+    public let selected: String?
+    public let enabled: Bool?
+    public let active: Bool?
+    public let type: String?
+    public let authorized: Bool?
+
+    public static let empty = WallpaperStatusSnapshot(
+        selected: nil,
+        enabled: nil,
+        active: nil,
+        type: nil,
+        authorized: nil
+    )
+
+    public var hasData: Bool {
+        selected != nil || enabled != nil || active != nil || type != nil || authorized != nil
+    }
+
+    public var friendlyType: String {
+        guard let t = type?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty else { return "未知" }
+        switch t.lowercased() {
+        case "video", "mp4", "dynamic": return "动态视频壁纸"
+        case "image", "static", "photo": return "静态壁纸"
+        case "builtin", "system": return "内置壁纸"
+        case "custom", "local", "user": return "自定义壁纸"
+        default: return t
+        }
+    }
+
+    public var summaryText: String {
+        guard hasData else { return "暂未同步壁纸状态" }
+        if let selected, !selected.isEmpty {
+            if active == true { return "\(selected) · 运行中" }
+            if enabled == true { return "\(selected) · 已启用" }
+            return selected
+        }
+        if active == true { return "动态壁纸运行中" }
+        if enabled == true { return "壁纸服务已启用" }
+        if enabled == false { return "壁纸服务未启用" }
+        return "已获取车机壁纸信息"
+    }
+
+    public static func parse(from flatState: [String: String]) -> WallpaperStatusSnapshot {
+        guard !flatState.isEmpty else { return .empty }
+        let lowerMap = Dictionary(
+            flatState.map { ($0.key.lowercased(), $0.value.trimmingCharacters(in: .whitespacesAndNewlines)) },
+            uniquingKeysWith: { _, new in new }
+        )
+
+        func strVal(_ keys: [String]) -> String? {
+            for k in keys {
+                if let raw = lowerMap[k], !raw.isEmpty, raw != "null", raw != "<null>" {
+                    return raw
+                }
+            }
+            return nil
+        }
+
+        func boolVal(_ keys: [String]) -> Bool? {
+            for k in keys {
+                if let raw = lowerMap[k]?.lowercased() {
+                    if raw == "true" || raw == "1" || raw == "yes" { return true }
+                    if raw == "false" || raw == "0" || raw == "no" { return false }
+                }
+            }
+            return nil
+        }
+
+        return WallpaperStatusSnapshot(
+            selected: strVal(["wallpaper.selected", "wallpaper.name", "wallpaper.label", "wallpaper.current"]),
+            enabled: boolVal(["wallpaper.enabled"]),
+            active: boolVal(["wallpaper.active", "wallpaper.running"]),
+            type: strVal(["wallpaper.type", "wallpaper.kind"]),
+            authorized: boolVal(["wallpaper.authorized", "wallpaper.permission"])
+        )
+    }
+}
+
 public enum ControlProtocolCodec {
     /// Finds the light configuration revision required by `apply_builtin` / `lights.scene.*`
     /// regardless of whether the car reported it at top level or nested under `lights.` / `state.`.
@@ -546,6 +971,37 @@ public enum ControlProtocolCodec {
             .sorted { $0.key.count < $1.key.count }
             .first
         return fallback?.value.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Translates car control rejections (including parking safety checks) into clear owner-facing text.
+    public static func friendlyControlRejection(code: String?, message: String?, label: String) -> String {
+        let normalizedCode = (code ?? "").trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        let trimmedMsg = (message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+
+        switch normalizedCode {
+        case "VEHICLE_STATE_UNKNOWN":
+            return trimmedMsg.isEmpty
+                ? "无法取得 2 秒内的真实车速，请确认车机已唤醒就绪后重试。"
+                : trimmedMsg
+        case "VEHICLE_NOT_PARKED":
+            return trimmedMsg.isEmpty
+                ? "检测到车辆仍在移动，停稳并挂入 P 挡后才能更换或启动灯语。"
+                : trimmedMsg
+        case "CONFIRM_REQUIRED":
+            return "该清除操作需要二次确认，请重新操作。"
+        case "UNSUPPORTED":
+            return "当前场景不支持该内置灯效，请从车机灯语库中选择播放。"
+        case "REVISION_CONFLICT", "STALE_REVISION":
+            return "车机灯语配置已更新，正在为您同步最新状态，请稍后再试。"
+        default:
+            if !trimmedMsg.isEmpty {
+                return trimmedMsg
+            }
+            if !normalizedCode.isEmpty {
+                return "\(label)被车机拒绝（\(normalizedCode)）。"
+            }
+            return "\(label)被车机拒绝（请检查授权、车辆静止及 P 挡状态）。"
+        }
     }
 
     public static func flattenState(_ raw: Any?, maxDepth: Int = 6) -> [String: String] {

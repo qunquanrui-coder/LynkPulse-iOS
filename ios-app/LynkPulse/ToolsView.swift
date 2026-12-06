@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 struct ToolsView: View {
     @ObservedObject var store: AppSessionStore
     var onNavigate: ((AppDestination) -> Void)? = nil
+    var onDismiss: (() -> Void)? = nil
     @AppStorage("app_appearance_mode") private var appearanceMode: Int = 0
     @State private var pickingAPK = false
     @State private var inspectingAPK = false
@@ -32,8 +33,16 @@ struct ToolsView: View {
                 .padding(.bottom, 28)
             }
             .background(AuroraBackdrop())
-            .auroraAccent(AuroraFeature.tools.color)
-            .navigationTitle("工具与日志")
+            .auroraAccent(AuroraColor.brand)
+            .navigationTitle("车机工具箱")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if let onDismiss {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("关闭") { onDismiss() }
+                    }
+                }
+            }
             .fileImporter(isPresented: $pickingAPK, allowedContentTypes: [.item, .data, .content], onCompletion: inspectAPK)
             .task { store.ensureIdentityLoaded() }
             .task(id: qrPhoto) { await readQR(qrPhoto) }
