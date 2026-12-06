@@ -43,7 +43,7 @@ enum AppDestination: String, CaseIterable, Identifiable, Hashable {
 }
 
 @main
-struct LightboxTrialApp: App {
+struct LynkPulseApp: App {
     @StateObject private var store = AppSessionStore()
     // 默认跟随系统外观（0 = 跟随系统，1 = 深色，2 = 浅色），用户可在「工具与日志」中修改
     @AppStorage("app_appearance_mode") private var appearanceMode: Int = 0

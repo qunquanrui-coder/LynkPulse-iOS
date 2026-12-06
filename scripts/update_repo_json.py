@@ -32,8 +32,8 @@ def main() -> None:
 
     ver = args.version.lstrip("v")
     tag = f"v{ver}"
-    download_url = f"https://github.com/{REPO_SLUG}/releases/download/{tag}/LightboxTrial-unsigned.ipa"
-    cdn_icon_url = f"https://cdn.jsdelivr.net/gh/{REPO_SLUG}@main/ios-app/LightboxTrial/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
+    download_url = f"https://github.com/{REPO_SLUG}/releases/download/{tag}/LynkPulse-unsigned.ipa"
+    cdn_icon_url = f"https://cdn.jsdelivr.net/gh/{REPO_SLUG}@main/ios-app/LynkPulse/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
 
     data = json.loads(REPO_JSON.read_text(encoding="utf-8"))
     data["name"] = "领驭 900（LynkPulse）iOS 订阅源"

@@ -5,7 +5,7 @@
     objectVersion = 56;
     objects = {
 /* Begin PBXBuildFile section */
-        A10000000000000000000001 /* LightboxTrialApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000101; };
+        A10000000000000000000001 /* LynkPulseApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000101; };
         A10000000000000000000002 /* ConnectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000102; };
         A10000000000000000000003 /* ProbeClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000103; };
         A10000000000000000000004 /* ToolsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000104; };
@@ -54,7 +54,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-        A10000000000000000000101 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LightboxTrialApp.swift; sourceTree = "<group>"; };
+        A10000000000000000000101 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LynkPulseApp.swift; sourceTree = "<group>"; };
         A10000000000000000000102 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionView.swift; sourceTree = "<group>"; };
         A10000000000000000000103 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProbeClient.swift; sourceTree = "<group>"; };
         A10000000000000000000104 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolsView.swift; sourceTree = "<group>"; };
@@ -63,7 +63,7 @@
         A10000000000000000000107 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalEndpoint.swift; sourceTree = "<group>"; };
         A10000000000000000000108 = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
         A10000000000000000000109 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-        A10000000000000000000110 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LightboxTrial.app; sourceTree = BUILT_PRODUCTS_DIR; };
+        A10000000000000000000110 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LynkPulse.app; sourceTree = BUILT_PRODUCTS_DIR; };
         A10000000000000000000111 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ADBKeyStore.swift; sourceTree = "<group>"; };
         A10000000000000000000112 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ADBClient.swift; sourceTree = "<group>"; };
         A10000000000000000000113 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceDiscovery.swift; sourceTree = "<group>"; };
@@ -125,7 +125,7 @@
         A10000000000000000000147, A10000000000000000000149, A10000000000000000000108,
                 A10000000000000000000109,
             );
-            path = LightboxTrial;
+            path = LynkPulse;
             sourceTree = "<group>";
         };
         A10000000000000000000202 = {
@@ -154,17 +154,17 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-        A10000000000000000000300 /* LightboxTrial */ = {
+        A10000000000000000000300 /* LynkPulse */ = {
             isa = PBXNativeTarget;
             buildConfigurationList = A10000000000000000000701;
             buildPhases = (A10000000000000000000400, A10000000000000000000401, A10000000000000000000402);
             buildRules = ();
             dependencies = ();
-            name = LightboxTrial;
+            name = LynkPulse;
             packageProductDependencies = (
                 A10000000000000000000802 /* WebRTC */,
             );
-            productName = LightboxTrial;
+            productName = LynkPulse;
             productReference = A10000000000000000000110;
             productType = "com.apple.product-type.application";
         };
@@ -292,14 +292,14 @@
             buildSettings = {
                 ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
                 CODE_SIGN_STYLE = Automatic;
-                CURRENT_PROJECT_VERSION = 32;
+                CURRENT_PROJECT_VERSION = 33;
                 GENERATE_INFOPLIST_FILE = NO;
-                INFOPLIST_FILE = LightboxTrial/Info.plist;
+                INFOPLIST_FILE = LynkPulse/Info.plist;
                 LD_RUNPATH_SEARCH_PATHS = (
                     "$(inherited)",
                     "@executable_path/Frameworks",
                 );
-                MARKETING_VERSION = 1.4.1;
+                MARKETING_VERSION = 1.4.2;
                 PRODUCT_BUNDLE_IDENTIFIER = com.qunquanrui.xuewantrial;
                 PRODUCT_NAME = "$(TARGET_NAME)";
                 SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -313,14 +313,14 @@
             buildSettings = {
                 ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
                 CODE_SIGN_STYLE = Automatic;
-                CURRENT_PROJECT_VERSION = 32;
+                CURRENT_PROJECT_VERSION = 33;
                 GENERATE_INFOPLIST_FILE = NO;
-                INFOPLIST_FILE = LightboxTrial/Info.plist;
+                INFOPLIST_FILE = LynkPulse/Info.plist;
                 LD_RUNPATH_SEARCH_PATHS = (
                     "$(inherited)",
                     "@executable_path/Frameworks",
                 );
-                MARKETING_VERSION = 1.4.1;
+                MARKETING_VERSION = 1.4.2;
                 PRODUCT_BUNDLE_IDENTIFIER = com.qunquanrui.xuewantrial;
                 PRODUCT_NAME = "$(TARGET_NAME)";
                 SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

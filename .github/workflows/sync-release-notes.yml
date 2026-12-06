@@ -1,12 +1,6 @@
 name: Sync Latest Release Notes
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - "docs/ios-sideload-guide.md"
-      - ".github/workflows/sync-release-notes.yml"
   workflow_dispatch:
     inputs:
       tag:
@@ -40,7 +34,7 @@ jobs:
           fi
           echo "Updating release notes for $TAG"
           sha=$(gh release download "$TAG" -p "*.sha256" -O - | awk '{print $1}')
-          size=$(gh release view "$TAG" --json assets --jq '.assets[] | select(.name == "LightboxTrial-unsigned.ipa") | .size')
+          size=$(gh release view "$TAG" --json assets --jq '.assets[] | select(.name == "LynkPulse-unsigned.ipa") | .size')
           cat <<EOF > release-notes.md
           ## 领驭 900（LynkPulse）${TAG}
 
@@ -62,9 +56,9 @@ jobs:
           4. 在 App Store 免费安装本地回环 VPN（**LocalDevVPN** 或 **StosVPN**，仅本地回环自签用，不走外部服务器）。
 
           ### 2. 安装本版本（全程在手机完成，无需电脑）
-          1. 在本页下方下载 **\`LightboxTrial-unsigned.ipa\`** 到 iPhone「文件」App。
+          1. 在本页下方下载 **\`LynkPulse-unsigned.ipa\`** 到 iPhone「文件」App。
           2. 保持手机连接**有外网的 Wi-Fi**，打开 **LocalDevVPN / StosVPN** 连接本地回环 VPN。
-          3. 打开 **SideStore → My Apps → 左上角 \`+\`** → 选中 \`LightboxTrial-unsigned.ipa\`，等待签名安装完成即可（覆盖更新不会丢失缓存和 ADB 密钥）。
+          3. 打开 **SideStore → My Apps → 左上角 \`+\`** → 选中 \`LynkPulse-unsigned.ipa\`，等待签名安装完成即可（覆盖更新不会丢失缓存和 ADB 密钥）。
 
           ### 3. 配置全自动续签（告别 7 天过期）
           1. 打开 iPhone 自带 **快捷指令（Shortcuts）** → 新建快捷指令 \`SideStore自动续签\`，依次添加：

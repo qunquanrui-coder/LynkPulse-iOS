@@ -1,4 +1,4 @@
-name: iOS Trial
+name: LynkPulse iOS
 
 on:
   push:
@@ -36,20 +36,20 @@ jobs:
         run: swift test --package-path ios-app/Core
       - name: Build for the iOS Simulator
         run: |
-          xcodebuild -quiet -project ios-app/LightboxTrial.xcodeproj -scheme LightboxTrial \
+          xcodebuild -quiet -project ios-app/LynkPulse.xcodeproj -scheme LynkPulse \
             -configuration Debug -destination 'generic/platform=iOS Simulator' \
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
             -derivedDataPath "$RUNNER_TEMP/simulator" ONLY_ACTIVE_ARCH=YES build
           /usr/bin/ditto -c -k --keepParent \
-            "$RUNNER_TEMP/simulator/Build/Products/Debug-iphonesimulator/LightboxTrial.app" \
-            "$RUNNER_TEMP/LightboxTrial-simulator.zip"
+            "$RUNNER_TEMP/simulator/Build/Products/Debug-iphonesimulator/LynkPulse.app" \
+            "$RUNNER_TEMP/LynkPulse-simulator.zip"
       - name: Build an unsigned device IPA
         run: |
-          xcodebuild -quiet -project ios-app/LightboxTrial.xcodeproj -scheme LightboxTrial \
+          xcodebuild -quiet -project ios-app/LynkPulse.xcodeproj -scheme LynkPulse \
             -configuration Release -destination 'generic/platform=iOS' \
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
             -derivedDataPath "$RUNNER_TEMP/device" CODE_SIGNING_ALLOWED=NO build
-          app="$RUNNER_TEMP/device/Build/Products/Release-iphoneos/LightboxTrial.app"
+          app="$RUNNER_TEMP/device/Build/Products/Release-iphoneos/LynkPulse.app"
           /usr/bin/plutil -lint "$app/Info.plist"
           test "$(/usr/libexec/PlistBuddy -c 'Print MinimumOSVersion' "$app/Info.plist")" = 16.0
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
@@ -60,40 +60,40 @@ jobs:
               exit 1
             }
           fi
-          xcrun lipo -verify_arch arm64 "$app/LightboxTrial"
-          xcrun vtool -show-build "$app/LightboxTrial"
+          xcrun lipo -verify_arch arm64 "$app/LynkPulse"
+          xcrun vtool -show-build "$app/LynkPulse"
           if [ -d "$app/Frameworks/WebRTC.framework" ]; then
             echo "Verified embedded WebRTC.framework"
             xcrun lipo -verify_arch arm64 "$app/Frameworks/WebRTC.framework/WebRTC"
-            xcrun otool -l "$app/LightboxTrial" | grep -A 2 LC_RPATH
-            xcrun otool -l "$app/LightboxTrial" | grep -q "@executable_path/Frameworks" || {
+            xcrun otool -l "$app/LynkPulse" | grep -A 2 LC_RPATH
+            xcrun otool -l "$app/LynkPulse" | grep -q "@executable_path/Frameworks" || {
               echo "::error::Missing @executable_path/Frameworks in LC_RPATH (would crash on launch loading WebRTC.framework)"
               exit 1
             }
           else
-            echo "::error::Expected WebRTC.framework to be embedded in LightboxTrial.app/Frameworks"
+            echo "::error::Expected WebRTC.framework to be embedded in LynkPulse.app/Frameworks"
             ls -la "$app"
             exit 1
           fi
           mkdir -p "$RUNNER_TEMP/package/Payload"
-          /usr/bin/ditto "$app" "$RUNNER_TEMP/package/Payload/LightboxTrial.app"
-          /usr/bin/ditto -c -k --keepParent "$RUNNER_TEMP/package/Payload" "$RUNNER_TEMP/LightboxTrial-unsigned.ipa"
-          /usr/bin/unzip -tq "$RUNNER_TEMP/LightboxTrial-unsigned.ipa"
+          /usr/bin/ditto "$app" "$RUNNER_TEMP/package/Payload/LynkPulse.app"
+          /usr/bin/ditto -c -k --keepParent "$RUNNER_TEMP/package/Payload" "$RUNNER_TEMP/LynkPulse-unsigned.ipa"
+          /usr/bin/unzip -tq "$RUNNER_TEMP/LynkPulse-unsigned.ipa"
           cd "$RUNNER_TEMP"
-          /usr/bin/shasum -a 256 LightboxTrial-unsigned.ipa > LightboxTrial-unsigned.ipa.sha256
-          cat LightboxTrial-unsigned.ipa.sha256
+          /usr/bin/shasum -a 256 LynkPulse-unsigned.ipa > LynkPulse-unsigned.ipa.sha256
+          cat LynkPulse-unsigned.ipa.sha256
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: LightboxTrial-unsigned
+          name: LynkPulse-unsigned
           path: |
-            ${{ runner.temp }}/LightboxTrial-unsigned.ipa
-            ${{ runner.temp }}/LightboxTrial-unsigned.ipa.sha256
+            ${{ runner.temp }}/LynkPulse-unsigned.ipa
+            ${{ runner.temp }}/LynkPulse-unsigned.ipa.sha256
           if-no-files-found: error
           retention-days: 7
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: LightboxTrial-simulator
-          path: ${{ runner.temp }}/LightboxTrial-simulator.zip
+          name: LynkPulse-simulator
+          path: ${{ runner.temp }}/LynkPulse-simulator.zip
           if-no-files-found: error
           retention-days: 1
       - name: Publish GitHub Release
@@ -102,14 +102,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: |
-          app="$RUNNER_TEMP/device/Build/Products/Release-iphoneos/LightboxTrial.app"
+          app="$RUNNER_TEMP/device/Build/Products/Release-iphoneos/LynkPulse.app"
           build_num="$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Info.plist")"
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Release ${TAG} already exists; skipping duplicate upload to keep SHA-256 immutable."
           else
             gh release create "$TAG" \
-              "$RUNNER_TEMP/LightboxTrial-unsigned.ipa" \
-              "$RUNNER_TEMP/LightboxTrial-unsigned.ipa.sha256" \
+              "$RUNNER_TEMP/LynkPulse-unsigned.ipa" \
+              "$RUNNER_TEMP/LynkPulse-unsigned.ipa.sha256" \
               --title "领驭 900（LynkPulse）${TAG} (Build ${build_num})" \
               --notes ""
           fi
@@ -139,12 +139,12 @@ jobs:
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: LightboxTrial-simulator
+          name: LynkPulse-simulator
           path: ${{ runner.temp }}/sim-artifact
       - name: Launch on ${{ matrix.model }} simulator
         run: |
-          /usr/bin/ditto -x -k "$RUNNER_TEMP/sim-artifact/LightboxTrial-simulator.zip" "$RUNNER_TEMP/sim-app"
-          app="$RUNNER_TEMP/sim-app/LightboxTrial.app"
+          /usr/bin/ditto -x -k "$RUNNER_TEMP/sim-artifact/LynkPulse-simulator.zip" "$RUNNER_TEMP/sim-app"
+          app="$RUNNER_TEMP/sim-app/LynkPulse.app"
           bundle_id=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
           python3 - "$app" "$bundle_id" "${{ matrix.model }}" <<'PY'
           import json, subprocess, sys

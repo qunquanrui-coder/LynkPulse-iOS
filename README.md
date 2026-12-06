@@ -1,12 +1,12 @@
 <div align="center">
 
-<img src="ios-app/LightboxTrial/Assets.xcassets/AppIcon.appiconset/AppIcon.png" width="96" height="96" alt="领驭 900 App Icon" style="border-radius: 22px;" />
+<img src="ios-app/LynkPulse/Assets.xcassets/AppIcon.appiconset/AppIcon.png" width="96" height="96" alt="领驭 900 App Icon" style="border-radius: 22px;" />
 
 # 领驭 900（LynkPulse-iOS）
 
 **面向领克 900（Flyme Auto 2.5）的 100% 原生 Swift + SwiftUI 独立 iOS 车机互联客户端**
 
-`v1.4.1 (Build 32)` · `iOS 16.0+` · `多彩苹果原生视觉` · `iPhone & iPhone Duo 折叠屏适配` · `个人学习与自用 · 禁止商用`
+`v1.4.2 (Build 33)` · `iOS 16.0+` · `多彩苹果原生视觉` · `iPhone & iPhone Duo 折叠屏适配` · `个人学习与自用 · 禁止商用`
 
 </div>
 
@@ -81,7 +81,7 @@
 
 ### 方式二：直接下载 IPA & 免费自签名自动续签
 
-1. 前往 **[GitHub Releases](https://github.com/qunquanrui-coder/LynkPulse-iOS/releases)** 下载最新版 `LightboxTrial-unsigned.ipa`（附 `.sha256` 校验文件）。
+1. 前往 **[GitHub Releases](https://github.com/qunquanrui-coder/LynkPulse-iOS/releases)** 下载最新版 `LynkPulse-unsigned.ipa`（附 `.sha256` 校验文件）。
 2. 无付费证书可使用免费 Apple ID 搭配 **SideStore + 本地回环 VPN + 快捷指令** 实现 7 天自动续签，详见 **[iOS 免费自签名与自动续签指南](docs/ios-sideload-guide.md)**。
 
 ---
@@ -92,8 +92,8 @@
 LynkPulse-iOS/
 ├── ios-app/
 │   ├── Core/                  # SwiftPM 纯 Foundation 协议与数据分析核心（44 项单元测试）
-│   ├── LightboxTrial/         # SwiftUI 客户端源码与多彩原生设计系统
-│   ├── LightboxTrial.xcodeproj
+│   ├── LynkPulse/         # SwiftUI 客户端源码与多彩原生设计系统
+│   ├── LynkPulse.xcodeproj
 │   └── README.md              # 源码模块说明
 ├── docs/
 │   └── ios-sideload-guide.md  # 免费自签名安装与自动续签教程
@@ -111,7 +111,7 @@ LynkPulse-iOS/
 swift test --package-path ios-app/Core
 
 # 编译 iOS 模拟器版本
-xcodebuild -project ios-app/LightboxTrial.xcodeproj -scheme LightboxTrial \
+xcodebuild -project ios-app/LynkPulse.xcodeproj -scheme LynkPulse \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 

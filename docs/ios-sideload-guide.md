@@ -1,6 +1,6 @@
 # iOS 免费自签名安装与自动续签指南（无需购买全能签）
 
-本项目的 GitHub Releases 提供未签名的真机安装包 `LightboxTrial-unsigned.ipa`。使用自己的**普通免费 Apple ID** 即可零费用自签名安装到 iPhone / iPhone Duo（无需越狱，也无需花钱购买全能签、个人证书或企业签）。
+本项目的 GitHub Releases 提供未签名的真机安装包 `LynkPulse-unsigned.ipa`。使用自己的**普通免费 Apple ID** 即可零费用自签名安装到 iPhone / iPhone Duo（无需越狱，也无需花钱购买全能签、个人证书或企业签）。
 
 > **免费 Apple ID 规则说明**：苹果对免费个人开发者签名的应用限制为 **7 天有效期**、同时最多激活 **3 个自签应用**。通过下面的 **SideStore + iOS 快捷指令自动化** 方案，首次用电脑装好后即可**彻底脱离电脑，每天/每几天自动在手机后台续签**，长期稳定使用。
 
@@ -28,13 +28,13 @@
 
 ---
 
-### 第 2 步：在手机上安装「领驭 900」（`LightboxTrial-unsigned.ipa`）
+### 第 2 步：在手机上安装「领驭 900」（`LynkPulse-unsigned.ipa`）
 
 以后安装和更新**完全不需要电脑**：
 
-1. 在 iPhone 浏览器打开本仓库的 [Releases 发布页](https://github.com/qunquanrui-coder/LynkPulse-iOS/releases)，下载最新版的 **`LightboxTrial-unsigned.ipa`** 到「文件」App。
+1. 在 iPhone 浏览器打开本仓库的 [Releases 发布页](https://github.com/qunquanrui-coder/LynkPulse-iOS/releases)，下载最新版的 **`LynkPulse-unsigned.ipa`** 到「文件」App。
 2. 先打开本地回环 VPN（**LocalDevVPN / StosVPN**）并开启连接（手机需连着**正常可上网的 Wi-Fi**，不能只用蜂窝 5G，也不能连无外网的车机热点）。
-3. 打开 **SideStore** → 底部 **My Apps** → 点左上角 **`+`** → 选中刚下载的 `LightboxTrial-unsigned.ipa`。
+3. 打开 **SideStore** → 底部 **My Apps** → 点左上角 **`+`** → 选中刚下载的 `LynkPulse-unsigned.ipa`。
 4. 等待十几秒签名安装完成，桌面就会出现 **「领驭 900」** 图标（与 SideStore 一样显示 `7 DAYS` 剩余有效期）。
 
 > 后续发布新版本（例如 `v0.3.x`）时，同样直接下载新 IPA 在 SideStore 里点 `+` 覆盖安装即可，已保存的 ADB 密钥和官方包缓存不会丢失。
