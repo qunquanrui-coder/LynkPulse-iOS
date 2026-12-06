@@ -42,7 +42,7 @@ jobs:
           sha=$(gh release download "$TAG" -p "*.sha256" -O - | awk '{print $1}')
           size=$(gh release view "$TAG" --json assets --jq '.assets[] | select(.name == "LightboxTrial-unsigned.ipa") | .size')
           cat <<EOF > release-notes.md
-          ## 学玩车机助手 iOS 试用版 ${TAG}
+          ## 领驭 900（LynkPulse）${TAG}
 
           - **构建环境**：Xcode 27.2 / iOS 27.2 SDK（最低支持 iOS 16.0，适配普通 iPhone 与 iPhone Duo）
           - **已通过验证**：Swift 协议单元测试、iOS 模拟器编译、arm64 真机 IPA 结构与 SHA-256 校验
@@ -53,7 +53,7 @@ jobs:
 
           ## 免费自签名安装与自动续签教程（无需购买全能签 / 收费证书）
 
-          > 免费 Apple ID 个人签名有效期为 **7 天**，同时可激活 3 个自签应用。使用 **SideStore + 本地回环 VPN + iOS 快捷指令自动化** 即可 **0 费用、首次装好后彻底脱离电脑并自动续签**。完整图文排障见仓库文档：[docs/ios-sideload-guide.md](https://github.com/qunquanrui-coder/Xuewan-iOS/blob/main/docs/ios-sideload-guide.md)。
+          > 免费 Apple ID 个人签名有效期为 **7 天**，同时可激活 3 个自签应用。使用 **SideStore + 本地回环 VPN + iOS 快捷指令自动化** 即可 **0 费用、首次装好后彻底脱离电脑并自动续签**。完整图文排障见仓库文档：[docs/ios-sideload-guide.md](https://github.com/qunquanrui-coder/LynkPulse-iOS/blob/main/docs/ios-sideload-guide.md)。
 
           ### 1. 首次准备 SideStore（仅这一次需要电脑）
           1. iPhone 数据线连电脑并点「信任」，在 **设置 → 隐私与安全性 → 开发者模式** 中开启开发者模式。

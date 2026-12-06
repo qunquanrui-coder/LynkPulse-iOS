@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Update repo/apps.json with a newly published Xuewan-iOS release.
+"""Update repo/apps.json with a newly published LynkPulse-iOS release.
 
 Usage:
     python scripts/update_repo_json.py --version 0.5.3 --build 16 --size 7012037 --notes "修复..."
@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 
 REPO_JSON = Path(__file__).resolve().parents[1] / "repo" / "apps.json"
-REPO_SLUG = "qunquanrui-coder/Xuewan-iOS"
+REPO_SLUG = "qunquanrui-coder/LynkPulse-iOS"
 
 
 def main() -> None:
@@ -78,7 +78,7 @@ def main() -> None:
     versions.insert(0, new_entry)
     app["versions"] = versions[:15]
 
-    news_id = f"xuewan-ios-{tag.replace('.', '-')}"
+    news_id = f"lynkpulse-ios-{tag.replace('.', '-')}"
     news_item = {
         "title": f"{tag} 已发布",
         "identifier": news_id,

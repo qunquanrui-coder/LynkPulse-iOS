@@ -28,14 +28,14 @@
 
 ---
 
-### 第 2 步：在手机上安装「车机连接」（`LightboxTrial-unsigned.ipa`）
+### 第 2 步：在手机上安装「领驭 900」（`LightboxTrial-unsigned.ipa`）
 
 以后安装和更新**完全不需要电脑**：
 
-1. 在 iPhone 浏览器打开本仓库的 [Releases 发布页](https://github.com/qunquanrui-coder/Xuewan-iOS/releases)，下载最新版的 **`LightboxTrial-unsigned.ipa`** 到「文件」App。
+1. 在 iPhone 浏览器打开本仓库的 [Releases 发布页](https://github.com/qunquanrui-coder/LynkPulse-iOS/releases)，下载最新版的 **`LightboxTrial-unsigned.ipa`** 到「文件」App。
 2. 先打开本地回环 VPN（**LocalDevVPN / StosVPN**）并开启连接（手机需连着**正常可上网的 Wi-Fi**，不能只用蜂窝 5G，也不能连无外网的车机热点）。
 3. 打开 **SideStore** → 底部 **My Apps** → 点左上角 **`+`** → 选中刚下载的 `LightboxTrial-unsigned.ipa`。
-4. 等待十几秒签名安装完成，桌面就会出现 **「车机连接」** 图标（与 SideStore 一样显示 `7 DAYS` 剩余有效期）。
+4. 等待十几秒签名安装完成，桌面就会出现 **「领驭 900」** 图标（与 SideStore 一样显示 `7 DAYS` 剩余有效期）。
 
 > 后续发布新版本（例如 `v0.3.x`）时，同样直接下载新 IPA 在 SideStore 里点 `+` 覆盖安装即可，已保存的 ADB 密钥和官方包缓存不会丢失。
 
@@ -78,5 +78,5 @@
 | 续签时报错无法连接 / 超时 | 确认两件事：1）手机连的是**有外网的 Wi-Fi**（纯 5G 或车机无网热点无法续签）；2）**LocalDevVPN / StosVPN** 已处于已连接状态。 |
 | 后台跑快捷指令续签卡住 | 打开 **SideStore → Settings（设置）**，尝试关闭或切换 **On-Device Anisette** 选项，或将快捷指令里「等待」时间从 4 秒调到 5 秒。 |
 | 快捷指令里提示「未知操作」 | 删除该条红色失效块，重新搜索 **SideStore** 并拖入 **Refresh All Apps** 即可。 |
-| 提示免费 Apple ID 最多只能激活 3 个 App | SideStore 本身占 1 个名额，还可同时装 2 个自签 App（装「车机连接」完全够用）；如果确实需要装更多免费自签 App，可配合免费开源的 [LiveContainer](https://github.com/LiveContainer/LiveContainer) 使用。 |
-| 超过 7 天忘了续签打不开 | **不要卸载 App！** 否则缓存和设置会清空。直接打开电脑用 AltServer 重新把 SideStore 覆盖装回手机，再打开 SideStore 刷新「车机连接」即可完整恢复数据。 |
+| 提示免费 Apple ID 最多只能激活 3 个 App | SideStore 本身占 1 个名额，还可同时装 2 个自签 App（装「领驭 900」完全够用）；如果确实需要装更多免费自签 App，可配合免费开源的 [LiveContainer](https://github.com/LiveContainer/LiveContainer) 使用。 |
+| 超过 7 天忘了续签打不开 | **不要卸载 App！** 否则缓存和设置会清空。直接打开电脑用 AltServer 重新把 SideStore 覆盖装回手机，再打开 SideStore 刷新「领驭 900」即可完整恢复数据。 |
