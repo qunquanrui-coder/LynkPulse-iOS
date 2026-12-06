@@ -112,18 +112,18 @@ jobs:
             if [ -z "$tag_msg" ]; then
               tag_msg="$(git log -1 --pretty=%B)"
             fi
-            cat > "$RUNNER_TEMP/release-notes.md" <<EOF
-### 版本更新说明
-
-${tag_msg}
-
----
-
-### 安装与校验
-- **安装包**：\`LynkPulse-unsigned.ipa\`（保持 \`com.qunquanrui.xuewantrial\`，同证书可直接覆盖更新）
-- **SHA-256**：\`${sha_val}\`
-- **全能签 / SideStore 订阅源（国内加速）**：\`https://cdn.jsdelivr.net/gh/qunquanrui-coder/LynkPulse-iOS@main/repo/apps.json\`
-EOF
+            {
+              echo "## 领驭 900（LynkPulse）${TAG} (Build ${build_num}) 更新说明"
+              echo ""
+              echo "${tag_msg}"
+              echo ""
+              echo "---"
+              echo ""
+              echo "### 安装与校验"
+              echo "- **未签名安装包**：\`LynkPulse-unsigned.ipa\`（保持 \`com.qunquanrui.xuewantrial\`，同证书可直接覆盖升级）"
+              echo "- **SHA-256**：\`${sha_val}\`"
+              echo "- **全能签 / SideStore 订阅源（国内加速）**：\`https://cdn.jsdelivr.net/gh/qunquanrui-coder/LynkPulse-iOS@main/repo/apps.json\`"
+            } > "$RUNNER_TEMP/release-notes.md"
             gh release create "$TAG" \
               "$RUNNER_TEMP/LynkPulse-unsigned.ipa" \
               "$RUNNER_TEMP/LynkPulse-unsigned.ipa.sha256" \
