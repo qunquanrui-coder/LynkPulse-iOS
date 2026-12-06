@@ -155,10 +155,19 @@ private struct AuroraAccentKey: EnvironmentKey {
     static let defaultValue: Color = AuroraColor.brand
 }
 
+private struct AuroraDuoCoverKey: EnvironmentKey {
+    static let defaultValue: Bool = false
+}
+
 extension EnvironmentValues {
     var auroraAccent: Color {
         get { self[AuroraAccentKey.self] }
         set { self[AuroraAccentKey.self] = newValue }
+    }
+
+    var isDuoCoverScreen: Bool {
+        get { self[AuroraDuoCoverKey.self] }
+        set { self[AuroraDuoCoverKey.self] = newValue }
     }
 }
 
@@ -390,12 +399,23 @@ extension View {
         modifier(AuroraFieldModifier())
     }
 
-    /// 适配标准 iPhone 与 iPhone Duo 外屏（含外屏右侧状态轨、顶部无安全距场景）的统一滚动容器内边距与最大列宽
+    /// 适配标准 iPhone 与 iPhone Duo 外屏（含外屏右侧垂直导航轨）的统一滚动容器内边距与最大列宽
     func auroraPageContainer(topPadding: CGFloat = 14, bottomPadding: CGFloat = 24) -> some View {
-        self
-            .padding(.horizontal, AuroraMetrics.pagePadding)
-            .padding(.top, topPadding)
-            .padding(.bottom, bottomPadding)
+        modifier(AuroraPageContainerModifier(topPadding: topPadding, bottomPadding: bottomPadding))
+    }
+}
+
+private struct AuroraPageContainerModifier: ViewModifier {
+    let topPadding: CGFloat
+    let bottomPadding: CGFloat
+    @Environment(\.isDuoCoverScreen) private var isDuoCover
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.leading, AuroraMetrics.pagePadding)
+            .padding(.trailing, isDuoCover ? 8 : AuroraMetrics.pagePadding)
+            .padding(.top, isDuoCover ? max(topPadding, 14) : topPadding)
+            .padding(.bottom, isDuoCover ? 18 : bottomPadding)
             .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
     }
@@ -482,14 +502,15 @@ struct AuroraIconBadge: View {
         let tint = colors.last ?? AuroraColor.brand
 
         Image(systemName: systemImage)
-            .font(.system(size: size * 0.44, weight: .semibold))
+            .font(.system(size: size * 0.43, weight: .semibold))
             .foregroundStyle(tint)
             .frame(width: size, height: size)
             .background(shape.fill(AuroraColor.softIconTile))
+            .overlay(shape.stroke(AuroraColor.goldStroke.opacity(0.28), lineWidth: 0.6))
     }
 }
 
-/// 柔暖方形图标（支持传入自定义前景色）
+/// 柔暖方形图标（带细腻微金描边，支持传入自定义前景色）
 struct WarmIconTile: View {
     let systemImage: String
     var tint: Color = AuroraColor.brand
@@ -502,6 +523,7 @@ struct WarmIconTile: View {
             .foregroundStyle(tint)
             .frame(width: size, height: size)
             .background(shape.fill(AuroraColor.softIconTile))
+            .overlay(shape.stroke(AuroraColor.goldStroke.opacity(0.32), lineWidth: 0.6))
     }
 }
 
@@ -988,6 +1010,87 @@ struct AuroraTabBar: View {
             AuroraSurface.card(scheme)
                 .ignoresSafeArea(edges: [.bottom, .horizontal])
         )
+    }
+}
+
+// MARK: - iPhone Duo Outer Cover Screen Right-Side Vertical Navigation Rail
+
+/// 专为 iPhone Duo 折叠外屏右侧状态栏下方区域定制的垂直胶囊导航轨：
+/// 精确与顶部时钟/电量圆环同轴居中，释放左侧主画布 100% 纵向高度。
+struct AuroraDuoSideRail: View {
+    @Binding var selection: AppDestination
+    let items: [(destination: AppDestination, title: String, icon: String)]
+    let railWidth: CGFloat
+    let fullHeight: CGFloat
+
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let topClearance = max(fullHeight * 0.245, 124)
+        let dockWidth = min(56, max(46, railWidth - 12))
+        let dockShape = RoundedRectangle(cornerRadius: dockWidth * 0.44, style: .continuous)
+
+        VStack(spacing: 0) {
+            // Top clearance under iOS 27 system clock & battery/Wi-Fi ring (pass-through touches)
+            Color.clear
+                .frame(height: topClearance)
+                .allowsHitTesting(false)
+
+            Spacer(minLength: 6)
+
+            VStack(spacing: 4) {
+                ForEach(items, id: \.destination) { item in
+                    let active = selection == item.destination
+                    Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        withAnimation(.spring(response: 0.26, dampingFraction: 0.78)) {
+                            selection = item.destination
+                        }
+                    } label: {
+                        VStack(spacing: 2) {
+                            ZStack {
+                                if active {
+                                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                                        .fill(AuroraSurface.heroHighlight(scheme))
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                                                .stroke(AuroraColor.goldStroke, lineWidth: 0.9)
+                                        )
+                                        .frame(width: dockWidth - 8, height: 28)
+                                }
+                                Image(systemName: item.icon)
+                                    .font(.system(size: 16, weight: active ? .semibold : .regular))
+                                    .foregroundStyle(active ? AuroraColor.brand : Color.secondary)
+                            }
+                            .frame(height: 28)
+
+                            Text(item.title)
+                                .font(.system(size: 9.5, weight: active ? .semibold : .medium))
+                                .foregroundStyle(active ? AuroraColor.brand : Color.secondary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        }
+                        .frame(width: dockWidth - 6)
+                        .padding(.vertical, 4)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(AuroraPressStyle(scale: 0.92))
+                }
+            }
+            .padding(.vertical, 8)
+            .frame(width: dockWidth)
+            .background(dockShape.fill(AuroraSurface.card(scheme)))
+            .overlay(dockShape.stroke(AuroraColor.goldStroke.opacity(0.60), lineWidth: 0.8))
+            .shadow(
+                color: Color.black.opacity(scheme == .dark ? 0.28 : 0.06),
+                radius: 12,
+                x: 0,
+                y: 4
+            )
+
+            Spacer(minLength: 14)
+        }
+        .frame(width: railWidth, height: fullHeight)
     }
 }
 

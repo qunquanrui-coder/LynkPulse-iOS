@@ -339,6 +339,9 @@ struct VehicleInfoView: View {
             Circle()
                 .stroke(AuroraSurface.warmTint(scheme), lineWidth: 6.5)
             Circle()
+                .stroke(AuroraColor.cardStroke.opacity(0.6), lineWidth: 0.6)
+                .padding(-3.25)
+            Circle()
                 .trim(from: 0, to: CGFloat(progress))
                 .stroke(tint, style: StrokeStyle(lineWidth: 6.5, lineCap: .round))
                 .rotationEffect(.degrees(-90))
@@ -487,11 +490,23 @@ struct VehicleInfoView: View {
             case .critical: return AuroraColor.danger
             }
         }()
+        let dotColor: Color = {
+            switch severity {
+            case .normal: return tire != nil ? AuroraColor.success : Color.secondary.opacity(0.45)
+            case .warning: return AuroraColor.warning
+            case .critical: return AuroraColor.danger
+            }
+        }()
 
         return VStack(alignment: .leading, spacing: 4) {
-            Text(tire?.positionTitle ?? label)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
+            HStack(spacing: 5) {
+                Circle()
+                    .fill(dotColor)
+                    .frame(width: 5.5, height: 5.5)
+                Text(tire?.positionTitle ?? label)
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(.secondary)
+            }
             Text(tire?.pressure ?? "--")
                 .font(.system(.subheadline, design: .rounded).monospacedDigit().weight(.bold))
                 .foregroundStyle(tint)
@@ -511,7 +526,7 @@ struct VehicleInfoView: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(severity == .normal ? Color.clear : tint.opacity(0.45), lineWidth: 1)
+                .stroke(severity == .normal ? AuroraColor.cardStroke.opacity(0.55) : tint.opacity(0.45), lineWidth: severity == .normal ? 0.6 : 1)
         )
     }
 

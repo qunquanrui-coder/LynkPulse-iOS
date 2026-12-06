@@ -151,6 +151,9 @@ struct ConnectHubView: View {
                     .fill(active ? AuroraColor.successTint : AuroraSurface.warmTint(scheme))
                     .frame(width: 26, height: 26)
                 Circle()
+                    .stroke(active ? AuroraColor.success.opacity(0.32) : AuroraColor.cardStroke, lineWidth: 0.8)
+                    .frame(width: 26, height: 26)
+                Circle()
                     .fill(active ? AuroraColor.success : Color.secondary.opacity(0.6))
                     .frame(width: 7.5, height: 7.5)
             }
@@ -190,6 +193,9 @@ struct ConnectHubView: View {
                     ZStack {
                         Circle()
                             .fill(AuroraColor.brandTint)
+                            .frame(width: 44, height: 44)
+                        Circle()
+                            .stroke(AuroraColor.goldStroke, lineWidth: 0.8)
                             .frame(width: 44, height: 44)
                         Image(systemName: "record.circle")
                             .font(.system(size: 19, weight: .semibold))
@@ -236,9 +242,11 @@ struct ConnectHubView: View {
                     onNavigate(.lightShow)
                 } label: {
                     VStack(alignment: .leading, spacing: 12) {
-                        Image(systemName: "bolt.fill")
-                            .font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(AuroraColor.brand)
+                        WarmIconTile(
+                            systemImage: "bolt.fill",
+                            tint: AuroraColor.brand,
+                            size: 38
+                        )
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text("灯语控制")
@@ -267,9 +275,11 @@ struct ConnectHubView: View {
                     }
                 } label: {
                     VStack(alignment: .leading, spacing: 12) {
-                        Image(systemName: "paperplane")
-                            .font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(findCarReady ? AuroraColor.brand : Color.secondary)
+                        WarmIconTile(
+                            systemImage: "paperplane",
+                            tint: findCarReady ? AuroraColor.brand : Color.secondary,
+                            size: 38
+                        )
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text("寻车")

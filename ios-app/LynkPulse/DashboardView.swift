@@ -24,13 +24,13 @@ struct DashboardView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 15) {
                     topBrandHeader
                     vehicleHeroCard
                     quickControlSection
                     moreCapabilitiesSection
                 }
-                .auroraPageContainer(topPadding: 16, bottomPadding: 24)
+                .auroraPageContainer(topPadding: 14, bottomPadding: 20)
             }
             .background(AuroraBackdrop())
             .navigationBarHidden(true)
@@ -325,30 +325,41 @@ private struct DashboardVehicleSpaceCard: View {
     var body: some View {
         if store.boundVehicle != nil {
             Button(action: onOpenVehicle) {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 13) {
                     ZStack(alignment: .topLeading) {
                         HStack {
                             Spacer()
                             ZStack {
                                 Circle()
-                                    .fill(AuroraSurface.warmTint(scheme).opacity(0.55))
-                                    .frame(width: 142, height: 142)
-                                    .offset(x: 18, y: -10)
+                                    .fill(
+                                        RadialGradient(
+                                            colors: [
+                                                AuroraColor.brand.opacity(scheme == .dark ? 0.15 : 0.09),
+                                                AuroraSurface.warmTint(scheme).opacity(0.45),
+                                                Color.clear
+                                            ],
+                                            center: .center,
+                                            startRadius: 6,
+                                            endRadius: 82
+                                        )
+                                    )
+                                    .frame(width: 164, height: 164)
+                                    .offset(x: 16, y: -12)
 
                                 Lynk900SideLineArtView(colorChoice: lineArtColor)
-                                    .frame(width: 172)
-                                    .padding(.top, 8)
+                                    .frame(width: 174)
+                                    .padding(.top, 6)
                             }
                         }
 
-                        VStack(alignment: .leading, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 8) {
                             AuroraStatusPill(
                                 text: statusText,
                                 tint: statusColor,
                                 pulsing: isVehicleOnline
                             )
 
-                            Spacer(minLength: 42)
+                            Spacer(minLength: 40)
 
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(store.displayVehicleName)
@@ -356,31 +367,41 @@ private struct DashboardVehicleSpaceCard: View {
                                     .foregroundStyle(.primary)
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.8)
-                                Text("安全设备绑定")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                HStack(spacing: 4) {
+                                    Text("安全设备绑定 · 点击查看车况")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                    Image(systemName: "chevron.right")
+                                        .font(.system(size: 9, weight: .semibold))
+                                        .foregroundStyle(Color(.tertiaryLabel))
+                                }
                             }
                         }
                     }
 
                     AuroraRowDivider()
 
-                    HStack(spacing: 12) {
+                    HStack(spacing: 0) {
                         heroMetricItem(
                             label: "剩余电量",
                             value: control.vehicleTelemetry.batteryPercent ?? "--"
                         )
+                        verticalMetricDivider
                         heroMetricItem(
                             label: "综合续航",
                             value: control.vehicleTelemetry.totalRangeKm ?? control.vehicleTelemetry.evRangeKm ?? "--"
                         )
+                        .padding(.leading, 12)
+                        verticalMetricDivider
                         heroMetricItem(
                             label: "车内温度",
                             value: control.vehicleTelemetry.cabinTemp ?? "--"
                         )
+                        .padding(.leading, 12)
                     }
                 }
-                .padding(18)
+                .padding(17)
+                .clipShape(RoundedRectangle(cornerRadius: AuroraMetrics.radiusXL, style: .continuous))
                 .auroraHeroCard(cornerRadius: AuroraMetrics.radiusXL)
                 .contentShape(Rectangle())
             }
@@ -418,6 +439,12 @@ private struct DashboardVehicleSpaceCard: View {
             .padding(18)
             .auroraHeroCard(cornerRadius: AuroraMetrics.radiusXL)
         }
+    }
+
+    private var verticalMetricDivider: some View {
+        Rectangle()
+            .fill(AuroraColor.separator)
+            .frame(width: 0.7, height: 26)
     }
 
     private func heroMetricItem(label: String, value: String) -> some View {
