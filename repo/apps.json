@@ -13,27 +13,27 @@
       "bundleIdentifier": "com.qunquanrui.xuewantrial",
       "developerName": "LynkPulse · 个人非商用版",
       "subtitle": "暖沙流金座舱 · 全场景灯语 · 动态壁纸 · 远程看车 · 多屏装机",
-      "version": "2.0.6",
-      "buildVersion": "40",
-      "versionDate": "2026-12-07T08:10:53Z",
-      "versionDescription": "1. iPhone Duo 展开内屏全宽沉浸布局重构：彻底移除展开内屏误触发的左侧分栏菜单，主画布在宽屏区舒展铺满（列宽放宽至 860pt，首页「更多能力」自动排布为 4 列一行）。\n2. 内外屏无缝统一：iPhone Duo 折叠外屏与展开内屏均统一采用「全宽主画布 + 右侧垂直悬浮胶囊导航轨」原生范式，仅标准 iPad 使用左侧分栏；折合展开切换不重载视图、不丢失滚动进度。\n3. 右侧悬浮胶囊导航轨精修：升级为标准全圆角胶囊（Capsule），与右上角系统时钟和电量圆环精确同轴居中，自然落于右下角右手拇指舒适触控区。",
-      "downloadURL": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/download/v2.0.6/LynkPulse-unsigned.ipa",
-      "localizedDescription": "领驭 900（LynkPulse）—— 面向领克 900 与自研车机生态的 100% 原生 SwiftUI 独立 iOS 客户端（仅限个人学习与自用，禁止商用）：\n• 暖沙流金座舱视觉 & 四维空间（首页 / 车辆 / 互联 / 我的）：支持白天/黑夜/跟随系统外观、自定义车辆名称与领克 900 车辆线图 5 色定制\n• iPhone Duo 内外屏原生适配：外屏与展开内屏统一采用全宽画布 + 右侧悬浮胶囊导航轨，展开大屏自适应宽列布局\n• 六维车辆状态看板：今日能量双圆环、俯视线稿四轮胎压、空气悬架、电池健康、90 天本地趋势图与暖沙 3x 车况海报\n• 10 项灯语场景控制：支持前/后屏独立配置、7 款原厂与市场注视样式选择、车机灯语库播放与行车安全提示\n• 动态壁纸：远程壁纸状态查看 + 本地 MP4 宽屏循环预览 + 局域网扫码直传车机\n• 车机安装与维护：在线查新版、缓存包校验与删除、ADB 连接后一键清理车机残留缓存、多空间彻底卸载与 4 步无线装机",
+      "version": "2.0.7",
+      "buildVersion": "41",
+      "versionDate": "2026-12-07T08:27:43Z",
+      "versionDescription": "1. 彻底修复 iPhone Duo 展开内屏顶部标题裁切问题：改用纯 SwiftUI 状态保持四栏容器并升级现代导航栏隐藏修饰符，彻底消除 iOS 27 宽屏模式下顶部安全区错位，首页「领驭 900」与扫一扫、互联「手车互联」及「设置」顶部全部完整清晰显示。\n2. 新增展开内屏右侧「车控与工具」快捷悬浮胶囊：对齐 iOS 27 原生双胶囊右侧栏范式，在右上角时钟/电量圆环正下方提供一键「车外实况」「灯语控制」及全套「车控与工具」弹出菜单（行车记录仪 / 车机安装 / 动态壁纸 / 灯语创作 / 应用市场 / 应用管理 / 工具与日志），任意页面一键直达。",
+      "downloadURL": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/download/v2.0.7/LynkPulse-unsigned.ipa",
+      "localizedDescription": "领驭 900（LynkPulse）—— 面向领克 900 与自研车机生态的 100% 原生 SwiftUI 独立 iOS 客户端（仅限个人学习与自用，禁止商用）：\n• 暖沙流金座舱视觉 & 四维空间（首页 / 车辆 / 互联 / 我的）：支持白天/黑夜/跟随系统外观、自定义车辆名称与领克 900 车辆线图 5 色定制\n• iPhone Duo 内外屏原生适配：外屏与展开内屏全宽画布 + 右侧双胶囊悬浮栏（车控与工具快捷胶囊 + 主导航胶囊），展开大屏自适应宽列布局\n• 六维车辆状态看板：今日能量双圆环、俯视线稿四轮胎压、空气悬架、电池健康、90 天本地趋势图与暖沙 3x 车况海报\n• 10 项灯语场景控制：支持前/后屏独立配置、7 款原厂与市场注视样式选择、车机灯语库播放与行车安全提示\n• 动态壁纸：远程壁纸状态查看 + 本地 MP4 宽屏循环预览 + 局域网扫码直传车机\n• 车机安装与维护：在线查新版、缓存包校验与删除、ADB 连接后一键清理车机残留缓存、多空间彻底卸载与 4 步无线装机",
       "iconURL": "https://cdn.jsdelivr.net/gh/qunquanrui-coder/LynkPulse-iOS@main/ios-app/LynkPulse/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
       "tintColor": "#94692B",
-      "size": 11098200,
+      "size": 11106018,
       "minOSVersion": "16.0",
       "category": "utilities",
       "versions": [
         {
-          "version": "2.0.6",
-          "buildVersion": "40",
-          "date": "2026-12-07T08:10:53Z",
-          "localizedDescription": "1. iPhone Duo 展开内屏彻底去掉左侧分栏菜单，全宽画布舒展排布（首页更多能力自动 4 列一行）。\n2. 内外屏统一采用右侧标准全圆角悬浮胶囊导航轨（与右上角时钟圆环同轴居中、落于右下拇指区），折合切换不重载视图。",
-          "downloadURL": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/download/v2.0.6/LynkPulse-unsigned.ipa",
-          "size": 11098200,
+          "version": "2.0.7",
+          "buildVersion": "41",
+          "date": "2026-12-07T08:27:43Z",
+          "localizedDescription": "1. 彻底修复 iPhone Duo 展开内屏顶部标题裁切问题，首页/互联/设置顶部全部完整显示。\n2. 补齐展开内屏右上角「车控与工具」快捷悬浮胶囊（一键车外实况、灯语控制与全套车控工具弹出菜单）。",
+          "downloadURL": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/download/v2.0.7/LynkPulse-unsigned.ipa",
+          "size": 11106018,
           "minOSVersion": "16.0",
-          "sha256": "e4e6b036374d42a8986dfb7eeb4b745469e1369687e54af3de6f5c5978a7801c"
+          "sha256": "6ce279a1a602af4b41a5d150388395e51d4e4590290425cbb38540195be97445"
         }
       ],
       "appPermissions": {
@@ -45,19 +45,19 @@
           "NSLocalNetworkUsageDescription": "发现并连接同一热点或局域网内的车机，执行无线安装、行车记录仪视频传输、动态壁纸上传与灯语创作作品推送。"
         }
       },
-      "sha256": "e4e6b036374d42a8986dfb7eeb4b745469e1369687e54af3de6f5c5978a7801c"
+      "sha256": "6ce279a1a602af4b41a5d150388395e51d4e4590290425cbb38540195be97445"
     }
   ],
   "news": [
     {
-      "title": "v2.0.6 iPhone Duo 内屏全宽与右侧胶囊导航",
-      "identifier": "lynkpulse-ios-v2-0-6",
-      "caption": "取消展开内屏左侧分栏，内外屏统一采用全宽画布 + 右侧悬浮胶囊导航轨，首页更多能力展开自动 4 列一行。",
-      "date": "2026-12-07T08:10:53Z",
+      "title": "v2.0.7 修复展开屏顶部裁切与双胶囊快捷车控",
+      "identifier": "lynkpulse-ios-v2-0-7",
+      "caption": "彻底修复 iPhone Duo 展开内屏顶部标题裁切，并补齐右上角「车控与工具」快捷悬浮胶囊，任意页面一键直达。",
+      "date": "2026-12-07T08:27:43Z",
       "tintColor": "#94692B",
       "notify": true,
       "appID": "com.qunquanrui.xuewantrial",
-      "url": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/tag/v2.0.6"
+      "url": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/tag/v2.0.7"
     }
   ]
 }
