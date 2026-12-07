@@ -987,7 +987,7 @@ struct AuroraDuoSideRail: View {
 
     var body: some View {
         let isLandscapeInner = fullWidth > fullHeight
-        let topClearance = isLandscapeInner ? max(fullHeight * 0.175, 104) : max(fullHeight * 0.245, 124)
+        let topClearance = isLandscapeInner ? max(fullHeight * 0.195, 122) : max(fullHeight * 0.245, 124)
         let dockWidth = min(56, max(48, railWidth - 14))
         let dockShape = Capsule(style: .continuous)
         let showQuickToolsPill = isLandscapeInner && !quickTools.isEmpty && onOpenTool != nil && fullHeight >= 520

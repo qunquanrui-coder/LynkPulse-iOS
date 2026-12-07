@@ -6,7 +6,7 @@
 
 **面向领克 900（Flyme Auto 2.5）的 100% 原生 Swift + SwiftUI 独立 iOS 车机互联客户端**
 
-`v2.0.7 (Build 41)` · `iOS 16.0+` · `暖沙流金座舱视觉` · `iPhone & iPhone Duo 内外屏适配` · `个人学习与自用 · 禁止商用`
+`v2.0.8 (Build 42)` · `iOS 16.0+` · `暖沙流金座舱视觉` · `iPhone & iPhone Duo 内外屏适配` · `个人学习与自用 · 禁止商用`
 
 </div>
 

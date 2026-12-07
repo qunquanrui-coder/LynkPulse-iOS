@@ -132,35 +132,11 @@ struct VehicleInfoView: View {
                     unboundVehicleCard
                 }
             }
-            .auroraPageContainer(topPadding: 10, bottomPadding: 28)
+            .auroraPageContainer(topPadding: 14, bottomPadding: 28)
         }
         .background(AuroraBackdrop())
         .auroraAccent(AuroraColor.brand)
-        .navigationTitle("车辆状态")
-        .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $searchText, prompt: "搜索指标，如 续航、油量、里程、胎压")
-        .toolbar {
-            if store.boundVehicle != nil && !control.vehicleTelemetry.isEmpty {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                        showPosterSheet = true
-                    } label: {
-                        Image(systemName: "square.and.arrow.up")
-                    }
-                    .accessibilityLabel("生成车况分享海报")
-                }
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    showThresholdSheet = true
-                } label: {
-                    Image(systemName: activeAlerts.isEmpty ? "bell.badge" : "bell.badge.fill")
-                        .foregroundStyle(activeAlerts.isEmpty ? AuroraColor.brand : AuroraColor.warning)
-                }
-                .accessibilityLabel("提醒阈值")
-            }
-        }
+        .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showThresholdSheet) {
             VehicleAlertThresholdSheet(thresholds: $control.alertThresholds)
         }
@@ -237,38 +213,74 @@ struct VehicleInfoView: View {
                     }
                 }
 
-                Spacer(minLength: 8)
+                Spacer(minLength: 4)
 
-                Button {
-                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                    if isMatchedReady {
-                        control.requestVehicleInfoStatus()
-                        if control.canQueryWallpaperStatus {
-                            control.refreshWallpaperStatus()
-                        }
-                    } else {
-                        store.connectVehicleControl()
-                    }
-                } label: {
-                    Group {
-                        if control.pendingCommandLabel != nil || control.phase == .connecting {
-                            ProgressView()
-                                .controlSize(.small)
-                        } else {
-                            Image(systemName: "arrow.clockwise")
-                                .font(.system(size: 16, weight: .semibold))
+                HStack(spacing: 2) {
+                    if !control.vehicleTelemetry.isEmpty {
+                        Button {
+                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            showPosterSheet = true
+                        } label: {
+                            Image(systemName: "square.and.arrow.up")
+                                .font(.system(size: 15, weight: .semibold))
                                 .foregroundStyle(.primary)
+                                .frame(width: 38, height: 38)
+                                .background(AuroraSurface.card(scheme), in: Circle())
+                                .overlay(Circle().stroke(AuroraColor.cardStroke, lineWidth: AuroraStroke.hairline))
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
                         }
+                        .buttonStyle(AuroraPressStyle(scale: 0.93))
+                        .accessibilityLabel("生成车况分享海报")
                     }
-                    .frame(width: 40, height: 40)
-                    .background(AuroraSurface.card(scheme), in: Circle())
-                    .overlay(Circle().stroke(AuroraColor.cardStroke, lineWidth: AuroraStroke.hairline))
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
+
+                    Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        showThresholdSheet = true
+                    } label: {
+                        Image(systemName: activeAlerts.isEmpty ? "bell.badge" : "bell.badge.fill")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(activeAlerts.isEmpty ? AuroraColor.brand : AuroraColor.warning)
+                            .frame(width: 38, height: 38)
+                            .background(AuroraSurface.card(scheme), in: Circle())
+                            .overlay(Circle().stroke(AuroraColor.cardStroke, lineWidth: AuroraStroke.hairline))
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(AuroraPressStyle(scale: 0.93))
+                    .accessibilityLabel("车况提醒阈值")
+
+                    Button {
+                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                        if isMatchedReady {
+                            control.requestVehicleInfoStatus()
+                            if control.canQueryWallpaperStatus {
+                                control.refreshWallpaperStatus()
+                            }
+                        } else {
+                            store.connectVehicleControl()
+                        }
+                    } label: {
+                        Group {
+                            if control.pendingCommandLabel != nil || control.phase == .connecting {
+                                ProgressView()
+                                    .controlSize(.small)
+                            } else {
+                                Image(systemName: "arrow.clockwise")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(.primary)
+                            }
+                        }
+                        .frame(width: 38, height: 38)
+                        .background(AuroraSurface.card(scheme), in: Circle())
+                        .overlay(Circle().stroke(AuroraColor.cardStroke, lineWidth: AuroraStroke.hairline))
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(AuroraPressStyle(scale: 0.93))
+                    .disabled(control.pendingCommandLabel != nil)
+                    .accessibilityLabel("刷新车辆状态")
                 }
-                .buttonStyle(AuroraPressStyle(scale: 0.93))
-                .disabled(control.pendingCommandLabel != nil)
-                .accessibilityLabel("刷新车辆状态")
             }
 
             if let feedback = control.lastFeedback, control.lastFeedbackIsError {
@@ -293,6 +305,8 @@ struct VehicleInfoView: View {
     ) -> some View {
         let socProgress = min(1.0, max(0.0, (metrics.batterySocPct ?? 0) / 100.0))
         let fuelProgress = min(1.0, max(0.0, (metrics.fuelPct ?? 0) / 100.0))
+        let socDisplay = metrics.batterySocPct.map { "\(Int($0.rounded()))%" } ?? (snapshot.batteryPercent ?? "--")
+        let fuelDisplay = metrics.fuelPct.map { "\(Int($0.rounded()))%" } ?? (snapshot.fuelLevel ?? "--")
 
         return VStack(alignment: .leading, spacing: 18) {
             Text("今日能量")
@@ -302,7 +316,7 @@ struct VehicleInfoView: View {
             HStack(alignment: .center, spacing: 8) {
                 energyRingGauge(
                     progress: socProgress,
-                    valueText: snapshot.batteryPercent ?? "--",
+                    valueText: socDisplay,
                     label: "电量",
                     tint: AuroraColor.brand
                 )
@@ -321,7 +335,7 @@ struct VehicleInfoView: View {
 
                 energyRingGauge(
                     progress: fuelProgress,
-                    valueText: snapshot.fuelLevel ?? "--",
+                    valueText: fuelDisplay,
                     label: "油量",
                     tint: AuroraColor.success
                 )
@@ -1684,19 +1698,20 @@ private struct VehicleSharePosterCard: View {
             }
 
             if snapshot.tires.contains(where: \.hasData) {
-                HStack(spacing: 8) {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
                     ForEach(snapshot.tires) { tire in
-                        VStack(spacing: 3) {
+                        HStack(spacing: 6) {
                             Text(tire.positionTitle)
                                 .font(.caption2)
                                 .foregroundStyle(.secondary)
+                            Spacer(minLength: 4)
                             Text(tire.pressure ?? "--")
                                 .font(.caption2.monospacedDigit().weight(.bold))
                                 .foregroundStyle(.primary)
                                 .lineLimit(1)
-                                .minimumScaleFactor(0.8)
+                                .minimumScaleFactor(0.85)
                         }
-                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, 10)
                         .padding(.vertical, 8)
                         .background(AuroraSurface.warmTint(.light), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     }
@@ -1710,7 +1725,7 @@ private struct VehicleSharePosterCard: View {
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                 Spacer()
-                Text("v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.7")")
+                Text("v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.8")")
                     .font(.caption2.monospaced().weight(.semibold))
                     .foregroundStyle(AuroraFeature.vehicle.color)
             }
