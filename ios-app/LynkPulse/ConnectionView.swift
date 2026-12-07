@@ -28,6 +28,7 @@ struct ConnectionView: View {
                     if let info = store.connectedDeviceInfo {
                         deviceInfoSection(info)
                     }
+                    installProgressFeedback
                     official4StepCardsSection
                     otherAppsSection
                     preFlightSafetyCard
@@ -64,6 +65,9 @@ struct ConnectionView: View {
                 store.refreshNetworkInfo()
                 store.reloadCachedOfficialAPKs()
                 documentsFiles = LocalInspection.listDocumentsFiles()
+                if store.otaMetadata.isEmpty && !store.isCheckingOTA {
+                    store.refreshOfficialCatalog()
+                }
             }
             .confirmationDialog(
                 "彻底卸载并清理多空间残留？",
@@ -200,6 +204,15 @@ struct ConnectionView: View {
                         .buttonStyle(AuroraButtonStyle(kind: .secondary, size: .compact))
                         .disabled(store.endpoint == nil)
 
+                        Button {
+                            editing = nil
+                            store.startDiscovery(fullSubnet: true)
+                        } label: {
+                            Text("全网段 /24")
+                        }
+                        .buttonStyle(AuroraButtonStyle(kind: .secondary, size: .compact, fullWidth: false))
+                        .disabled(store.isScanning)
+
                         if isConnected {
                             Button(role: .destructive) {
                                 store.disconnect()
@@ -207,7 +220,24 @@ struct ConnectionView: View {
                                 Text("断开")
                             }
                             .buttonStyle(AuroraButtonStyle(kind: .danger, size: .compact, fullWidth: false))
+                        } else {
+                            Button {
+                                editing = nil
+                                store.runReadOnlyProbe()
+                            } label: {
+                                if store.isProbing {
+                                    ProgressView().controlSize(.small)
+                                } else {
+                                    Text("只读探测")
+                                }
+                            }
+                            .buttonStyle(AuroraButtonStyle(kind: .secondary, size: .compact, fullWidth: false))
+                            .disabled(store.endpoint == nil || store.isProbing)
                         }
+                    }
+
+                    if let probeResult = store.probeResult {
+                        statusNotice(probeResult, isError: store.probeFailed)
                     }
                 }
             }
@@ -228,40 +258,113 @@ struct ConnectionView: View {
     }
 
     private func deviceInfoSection(_ info: ADBDeviceInfo) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            AuroraInfoRow(label: "已连车机", value: "\(info.manufacturer) \(info.model)")
-            AuroraRowDivider()
-            AuroraInfoRow(label: "系统与分辨率", value: "Android \(info.androidVersion) · \(info.screenSize)")
+        VStack(alignment: .leading, spacing: 10) {
+            AuroraSectionHeader(
+                title: "已连接车机与维护",
+                subtitle: "ADB 已认证 · 可直接清理车机残留缓存与多空间卸载"
+            )
+            .padding(.horizontal, 2)
+
+            VStack(alignment: .leading, spacing: 8) {
+                AuroraInfoRow(label: "已连车机", value: "\(info.manufacturer) \(info.model)")
+                AuroraRowDivider()
+                AuroraInfoRow(label: "系统与分辨率", value: "Android \(info.androidVersion) · \(info.screenSize)")
+
+                if !info.users.isEmpty {
+                    AuroraRowDivider()
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("检测到的用户空间")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Text(info.users.map(\.displayLabel).joined(separator: " · "))
+                            .font(.caption2.monospaced())
+                            .foregroundStyle(.primary)
+                            .textSelection(.enabled)
+                    }
+                    .padding(.vertical, 2)
+                }
+
+                if !info.lightboxPackages.isEmpty {
+                    AuroraRowDivider()
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("车机已安装互联套件")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Text(info.lightboxPackages.joined(separator: "\n"))
+                            .font(.caption2.monospaced())
+                            .foregroundStyle(.primary)
+                            .textSelection(.enabled)
+                    }
+                    .padding(.vertical, 2)
+                }
+
+                AuroraRowDivider()
+
+                HStack(spacing: 10) {
+                    Button {
+                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                        store.cleanCarResidualCache()
+                    } label: {
+                        Label("清理车机残留缓存", systemImage: "sparkles")
+                            .font(.caption.weight(.semibold))
+                    }
+                    .buttonStyle(AuroraButtonStyle(kind: .secondary, size: .compact))
+                    .disabled(store.isInstalling)
+
+                    Menu {
+                        ForEach(OfficialCarPackageKind.allCases) { kind in
+                            Button(role: .destructive) {
+                                pendingUninstallKind = kind
+                            } label: {
+                                Label("彻底卸载 \(kind.title)", systemImage: "trash.slash")
+                            }
+                        }
+                    } label: {
+                        Label("多空间彻底卸载", systemImage: "trash.slash")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(AuroraColor.danger)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 9)
+                            .background(AuroraColor.dangerTint, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    }
+                    .disabled(store.isInstalling)
+                }
+                .padding(.top, 2)
+            }
+            .padding(16)
+            .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
     }
 
     // MARK: - 2. Official 4-Step Install Cards (Single Unified Section, No Duplicates)
 
     private var official4StepCardsSection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack {
+            HStack(alignment: .center) {
                 AuroraSectionHeader(
                     title: "车机互联组件",
-                    subtitle: "建议提前在 5G / 家庭 Wi-Fi 下缓存，上车连热点后一键安装"
+                    subtitle: "建议提前在 5G / 家庭 Wi-Fi 下查新版并缓存，上车连热点后一键安装"
                 )
-                Spacer(minLength: 6)
+                Spacer(minLength: 8)
                 if store.isCheckingOTA {
-                    ProgressView().controlSize(.small)
+                    HStack(spacing: 5) {
+                        ProgressView().controlSize(.small)
+                        Text("查询中")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 7)
+                    .background(AuroraSurface.warmTint(scheme), in: Capsule())
                 } else {
                     Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
                         store.refreshOfficialCatalog()
                     } label: {
-                        Image(systemName: "arrow.clockwise")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(AuroraColor.brand)
-                            .frame(width: 34, height: 34)
-                            .background(AuroraSurface.card(scheme), in: Circle())
-                            .overlay(Circle().stroke(AuroraColor.cardStroke, lineWidth: 0.6))
+                        Label("查新版", systemImage: "arrow.clockwise")
+                            .font(.caption.weight(.semibold))
                     }
-                    .buttonStyle(AuroraPressStyle(scale: 0.94))
+                    .buttonStyle(AuroraButtonStyle(kind: .secondary, size: .compact, fullWidth: false))
                     .disabled(store.downloadingKind != nil)
                 }
             }
@@ -319,28 +422,6 @@ struct ConnectionView: View {
             if let otaError = store.otaError {
                 statusNotice(otaError, isError: true)
             }
-
-            installProgressFeedback
-
-            if isConnected {
-                Menu {
-                    ForEach(OfficialCarPackageKind.allCases) { kind in
-                        Button(role: .destructive) {
-                            pendingUninstallKind = kind
-                        } label: {
-                            Label("彻底卸载 \(kind.title)", systemImage: "trash.slash")
-                        }
-                    }
-                } label: {
-                    Label("多空间彻底卸载组件（解决签名冲突）", systemImage: "trash.slash")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AuroraColor.danger)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
-                        .background(AuroraColor.dangerTint, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                }
-                .disabled(store.isInstalling)
-            }
         }
     }
 
@@ -354,6 +435,10 @@ struct ConnectionView: View {
     ) -> some View {
         let cached = store.cachedOfficialAPKs[kind]
         let meta = store.otaMetadata[kind]
+        let hasNewerOnline: Bool = {
+            guard let meta, let cached else { return false }
+            return meta.versionCode > cached.versionCode && meta.versionCode > 0
+        }()
 
         return VStack(alignment: .leading, spacing: 14) {
             if let eyebrow {
@@ -362,80 +447,108 @@ struct ConnectionView: View {
                     .foregroundStyle(AuroraColor.success)
             }
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text(headline)
-                    .font(.title3.weight(.bold))
-                    .foregroundStyle(.primary)
-                Text(description)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            HStack {
-                Text(cached != nil ? "本地缓存" : "最新版本")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                if let meta {
-                    Text("\(meta.versionName) (\(meta.versionCode))")
-                        .font(.subheadline.monospacedDigit().weight(.semibold))
+            HStack(alignment: .top, spacing: 8) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(headline)
+                        .font(.title3.weight(.bold))
                         .foregroundStyle(.primary)
-                } else if let cached {
-                    Text("已缓存 v\(cached.versionName)")
-                        .font(.subheadline.monospacedDigit().weight(.semibold))
-                        .foregroundStyle(AuroraColor.success)
-                } else {
-                    Text("待查询")
-                        .font(.subheadline)
+                    Text(description)
+                        .font(.caption)
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 4)
+                if hasNewerOnline {
+                    AuroraStatusPill(text: "有新版", tint: AuroraColor.warning, showDot: false)
+                } else if let cached {
+                    AuroraStatusPill(text: "已缓存 v\(cached.versionName)", tint: AuroraColor.success, showDot: false)
                 }
             }
 
-            if showReadRearButton {
-                HStack(spacing: 10) {
-                    Button {
-                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                        store.selectedUserId = 100
-                        store.refreshOfficialCatalog()
-                        if isConnected {
-                            store.refreshCarAppsAndHealth()
-                        }
-                    } label: {
-                        Text("读取后屏版本")
-                            .font(.subheadline.weight(.semibold))
+            VStack(spacing: 7) {
+                HStack {
+                    Text("在线最新版本")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    if let meta {
+                        Text("v\(meta.versionName) (build \(meta.versionCode)) · \(ByteCountFormatter.string(fromByteCount: meta.size, countStyle: .file))")
+                            .font(.caption.monospacedDigit().weight(.semibold))
                             .foregroundStyle(.primary)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 8)
-                            .background(AuroraColor.softSecondaryPill, in: Capsule())
+                    } else if store.isCheckingOTA {
+                        Text("正在查询…")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Text("点右上角「查新版」获取")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
-                    .buttonStyle(AuroraPressStyle(scale: 0.96))
+                }
+
+                if let cached {
+                    HStack {
+                        Text("本地缓存包")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Text("v\(cached.versionName) · \(ByteCountFormatter.string(fromByteCount: cached.size, countStyle: .file)) · SHA \(cached.sha256.prefix(10))…")
+                            .font(.caption2.monospaced())
+                            .foregroundStyle(AuroraColor.success)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(AuroraSurface.warmTint(scheme), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+            if showReadRearButton || cached != nil {
+                HStack(spacing: 8) {
+                    if showReadRearButton {
+                        Button {
+                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            store.selectedUserId = 100
+                            store.refreshOfficialCatalog()
+                            if isConnected {
+                                store.refreshCarAppsAndHealth()
+                            }
+                        } label: {
+                            Text("读取后屏版本")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.primary)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 7)
+                                .background(AuroraColor.softSecondaryPill, in: Capsule())
+                        }
+                        .buttonStyle(AuroraPressStyle(scale: 0.96))
+                    }
+
+                    Spacer(minLength: 0)
 
                     if cached != nil {
                         Button {
+                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
                             store.downloadOfficialPackage(kind)
                         } label: {
-                            Text("重新下载")
+                            Label(hasNewerOnline ? "更新到新版" : "重新下载", systemImage: "icloud.and.arrow.down")
                                 .font(.caption.weight(.semibold))
-                                .foregroundStyle(AuroraColor.brand)
                         }
+                        .buttonStyle(AuroraButtonStyle(kind: .secondary, size: .compact, fullWidth: false))
                         .disabled(store.downloadingKind != nil || store.isInstalling)
+
+                        Button(role: .destructive) {
+                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            store.deleteCachedOfficialPackage(kind)
+                        } label: {
+                            Label("删除缓存", systemImage: "trash")
+                                .font(.caption.weight(.semibold))
+                        }
+                        .buttonStyle(AuroraButtonStyle(kind: .danger, size: .compact, fullWidth: false))
+                        .disabled(store.downloadingKind == kind || store.isInstalling)
+                        .accessibilityLabel("删除缓存")
                     }
-                }
-            } else if cached != nil {
-                HStack {
-                    Text("安装包已校验就绪")
-                        .font(.caption)
-                        .foregroundStyle(AuroraColor.success)
-                    Spacer()
-                    Button {
-                        store.downloadOfficialPackage(kind)
-                    } label: {
-                        Text("更新缓存")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(AuroraColor.brand)
-                    }
-                    .disabled(store.downloadingKind != nil || store.isInstalling)
                 }
             }
 
@@ -448,7 +561,13 @@ struct ConnectionView: View {
                     store.downloadOfficialPackage(kind)
                 }
             } label: {
-                Text(cached != nil && isConnected ? "安装或更新\(headline)" : (cached != nil ? "已缓存 · 连接车机后安装" : "下载并校验\(headline)"))
+                Text(
+                    cached != nil && isConnected
+                        ? "推送安装\(headline)（v\(cached?.versionName ?? "")）"
+                        : (hasNewerOnline
+                            ? "下载新版 v\(meta?.versionName ?? "")"
+                            : (cached != nil ? "已缓存 · 连接车机后一键安装" : "下载并校验\(headline)"))
+                )
             }
             .buttonStyle(AuroraButtonStyle(kind: .primary))
             .disabled(store.downloadingKind != nil || store.isInstalling)
@@ -591,7 +710,21 @@ struct ConnectionView: View {
                 if let fp = store.apkFingerprint {
                     AuroraRowDivider()
                     VStack(alignment: .leading, spacing: 8) {
-                        AuroraInfoRow(label: "已选安装包", value: fp.name)
+                        HStack {
+                            Text("已选安装包")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            Button(role: .destructive) {
+                                store.clearSelectedCustomAPK()
+                            } label: {
+                                Text("移除已选")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(AuroraColor.danger)
+                            }
+                            .disabled(store.isInstalling)
+                        }
+                        AuroraInfoRow(label: "文件名", value: fp.name)
                         AuroraInfoRow(label: "文件大小", value: ByteCountFormatter.string(fromByteCount: fp.size, countStyle: .file))
                         Button {
                             store.installSelectedAPK()
@@ -617,24 +750,41 @@ struct ConnectionView: View {
                             .font(.caption.weight(.semibold))
                         }
                         ForEach(documentsFiles, id: \.path) { fileURL in
-                            Button {
-                                store.importCustomAPK(from: fileURL)
-                            } label: {
-                                HStack {
-                                    Text(fileURL.lastPathComponent)
-                                        .font(.caption)
-                                        .foregroundStyle(.primary)
-                                        .lineLimit(1)
-                                    Spacer()
-                                    Text("选用")
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(AuroraColor.brand)
+                            HStack(spacing: 8) {
+                                Button {
+                                    store.importCustomAPK(from: fileURL)
+                                } label: {
+                                    HStack {
+                                        Text(fileURL.lastPathComponent)
+                                            .font(.caption)
+                                            .foregroundStyle(.primary)
+                                            .lineLimit(1)
+                                        Spacer()
+                                        Text("选用")
+                                            .font(.caption.weight(.semibold))
+                                            .foregroundStyle(AuroraColor.brand)
+                                    }
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 8)
+                                    .background(AuroraSurface.warmTint(scheme), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                                 }
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 8)
-                                .background(AuroraSurface.warmTint(scheme), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .buttonStyle(.plain)
+
+                                Button(role: .destructive) {
+                                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                    store.deleteDocumentsAPK(at: fileURL)
+                                    documentsFiles = LocalInspection.listDocumentsFiles()
+                                } label: {
+                                    Image(systemName: "trash")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(AuroraColor.danger)
+                                        .frame(width: 34, height: 34)
+                                        .background(AuroraColor.dangerTint, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                }
+                                .buttonStyle(.plain)
+                                .disabled(store.isInstalling)
+                                .accessibilityLabel("删除本地 APK")
                             }
-                            .buttonStyle(.plain)
                         }
                     }
                 }

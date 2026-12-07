@@ -611,6 +611,46 @@ final class ADBConnection: @unchecked Sendable {
         return out.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// Safely cleans residual temporary APK files in `/data/local/tmp` and triggers Android `pm trim-caches` without touching app logins or user data.
+    func cleanResidualCaches() async throws -> String {
+        var lines: [String] = []
+
+        let tmpListRaw = (try? await runShell("ls -1 /data/local/tmp/*.apk 2>/dev/null || true", timeout: 10)) ?? ""
+        let tmpFiles = tmpListRaw
+            .split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty && $0.hasSuffix(".apk") }
+
+        _ = try? await runShell("rm -f /data/local/tmp/*.apk /data/local/tmp/xuewan_* /data/local/tmp/lynkpulse_* 2>&1", timeout: 15)
+        if tmpFiles.isEmpty {
+            lines.append("临时安装包目录（/data/local/tmp）：未发现残留 APK")
+        } else {
+            lines.append("已清理 /data/local/tmp 残留安装包（\(tmpFiles.count) 个）：")
+            for item in tmpFiles.prefix(8) {
+                lines.append("  • \(item)")
+            }
+        }
+
+        let trimOut = (try? await runShell("pm trim-caches 512M 2>&1; echo __EXIT__=$?", timeout: 25)) ?? ""
+        if trimOut.contains("__EXIT__=0") {
+            lines.append("系统缓存回收（pm trim-caches）：已执行完成（不影响应用登录与配置）")
+        } else {
+            let trimmed = trimOut
+                .replacingOccurrences(of: "__EXIT__=", with: "exit=")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            lines.append("系统缓存回收（pm trim-caches）：\(trimmed.isEmpty ? "已请求" : trimmed)")
+        }
+
+        if let dfOut = try? await runShell("df -h /data 2>/dev/null | tail -n 1", timeout: 10) {
+            let cleanedDf = dfOut.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !cleanedDf.isEmpty {
+                lines.append("当前 /data 存储概览：\(cleanedDf)")
+            }
+        }
+
+        return lines.joined(separator: "\n")
+    }
+
     private func configureLightboxRearPostInstall(userId: Int) async -> String {
         var lines: [String] = []
         let pkg = OfficialCarPackageKind.lightboxRear.expectedPackageName

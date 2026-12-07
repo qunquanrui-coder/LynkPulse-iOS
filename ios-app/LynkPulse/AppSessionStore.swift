@@ -394,7 +394,28 @@ final class AppSessionStore: ObservableObject {
     func deleteCachedOfficialPackage(_ kind: OfficialCarPackageKind) {
         OfficialOTAClient.deleteCached(kind: kind)
         cachedOfficialAPKs.removeValue(forKey: kind)
+        downloadFailed = false
+        downloadStatus = "已删除 \(kind.title) 本地缓存安装包。"
         appendLog("已清理本地缓存：\(kind.title)")
+    }
+
+    func clearSelectedCustomAPK() {
+        selectedAPKURL = nil
+        apkFingerprint = nil
+        customAPKError = nil
+    }
+
+    func deleteDocumentsAPK(at url: URL) {
+        do {
+            try FileManager.default.removeItem(at: url)
+            if selectedAPKURL?.standardizedFileURL == url.standardizedFileURL {
+                clearSelectedCustomAPK()
+            }
+            appendLog("已删除本地 APK：\(url.lastPathComponent)")
+        } catch {
+            customAPKError = "删除失败：\(error.localizedDescription)"
+            appendLog("删除本地 APK 失败：\(error.localizedDescription)", isError: true)
+        }
     }
 
     // MARK: - Discovery & ADB Connection
@@ -651,6 +672,42 @@ final class AppSessionStore: ObservableObject {
                 self.installStatus = "卸载失败：\(error.localizedDescription)"
                 self.installOutput = error.localizedDescription
                 self.appendLog("卸载失败：\(error.localizedDescription)", isError: true)
+            }
+        }
+    }
+
+    func cleanCarResidualCache() {
+        guard !isADBOperationBusy else {
+            installStatus = "当前有正在执行的车机 ADB 任务，请等待完成后再清理缓存。"
+            return
+        }
+        guard let targetEndpoint = endpoint ?? activeConnection?.endpoint else {
+            installFailed = true
+            installStatus = "请先连接车机无线调试。"
+            return
+        }
+        isInstalling = true
+        installProgress = 0.25
+        installFailed = false
+        installOutput = nil
+        installStatus = "正在清理车机临时安装包与系统残留缓存（\(targetEndpoint.host):\(targetEndpoint.port)）…"
+        appendLog("开始通过 ADB 清理车机残留缓存（\(targetEndpoint.host):\(targetEndpoint.port)）…")
+
+        Task {
+            defer { isInstalling = false }
+            do {
+                let connection = try await ensureActiveConnection(for: targetEndpoint)
+                let report = try await connection.cleanResidualCaches()
+                self.installProgress = 1.0
+                self.installFailed = false
+                self.installOutput = report
+                self.installStatus = "车机临时安装残留与缓存清理完成。"
+                self.appendLog("车机缓存清理回执：\n\(report)")
+            } catch {
+                self.installFailed = true
+                self.installStatus = "清理缓存失败：\(error.localizedDescription)"
+                self.installOutput = error.localizedDescription
+                self.appendLog("清理车机残留缓存失败：\(error.localizedDescription)", isError: true)
             }
         }
     }
