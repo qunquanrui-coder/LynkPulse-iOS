@@ -262,7 +262,9 @@ struct VehicleInfoView: View {
                     }
                     .frame(width: 40, height: 40)
                     .background(AuroraSurface.card(scheme), in: Circle())
-                    .overlay(Circle().stroke(AuroraColor.cardStroke, lineWidth: 0.8))
+                    .overlay(Circle().stroke(AuroraColor.cardStroke, lineWidth: AuroraStroke.hairline))
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(AuroraPressStyle(scale: 0.93))
                 .disabled(control.pendingCommandLabel != nil)
@@ -273,11 +275,11 @@ struct VehicleInfoView: View {
                 HStack(alignment: .top, spacing: 6) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.caption)
-                        .foregroundStyle(AuroraColor.warning)
+                        .foregroundStyle(AuroraColor.danger)
                         .padding(.top, 1)
                     Text(feedback)
                         .font(.caption)
-                        .foregroundStyle(AuroraColor.warning)
+                        .foregroundStyle(AuroraColor.danger)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.top, 4)
@@ -339,7 +341,7 @@ struct VehicleInfoView: View {
             Circle()
                 .stroke(AuroraSurface.warmTint(scheme), lineWidth: 6.5)
             Circle()
-                .stroke(AuroraColor.cardStroke.opacity(0.6), lineWidth: 0.6)
+                .stroke(AuroraColor.cardStroke.opacity(0.6), lineWidth: AuroraStroke.hairline)
                 .padding(-3.25)
             Circle()
                 .trim(from: 0, to: CGFloat(progress))
@@ -350,7 +352,7 @@ struct VehicleInfoView: View {
                     .font(.system(.subheadline, design: .rounded).monospacedDigit().weight(.bold))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .minimumScaleFactor(0.78)
                 Text(label)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
@@ -358,6 +360,9 @@ struct VehicleInfoView: View {
             .padding(.horizontal, 6)
         }
         .frame(width: 78, height: 78)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(valueText)
     }
 
     private func energySplitPill(label: String, value: String) -> some View {
@@ -412,11 +417,12 @@ struct VehicleInfoView: View {
                 .font(.system(.headline, design: .rounded).monospacedDigit().weight(.bold))
                 .foregroundStyle(isAlert ? AuroraColor.warning : Color.primary)
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.78)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
         .auroraCard(cornerRadius: AuroraMetrics.radiusMD)
+        .accessibilityElement(children: .combine)
     }
 
     private func vehicleOverviewTireCard(
@@ -526,8 +532,9 @@ struct VehicleInfoView: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(severity == .normal ? AuroraColor.cardStroke.opacity(0.55) : tint.opacity(0.45), lineWidth: severity == .normal ? 0.6 : 1)
+                .stroke(severity == .normal ? AuroraColor.cardStroke.opacity(0.55) : tint.opacity(0.45), lineWidth: severity == .normal ? AuroraStroke.hairline : AuroraStroke.regular)
         )
+        .accessibilityElement(children: .combine)
     }
 
     private var categoryPillBar: some View {
@@ -537,7 +544,7 @@ struct VehicleInfoView: View {
                     let active = selectedCategory == category
                     Button {
                         UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                        withAnimation(.easeInOut(duration: 0.16)) {
+                        withAnimation(AuroraMotion.snappy) {
                             selectedCategory = category
                         }
                         if category == .wallpaper && !control.wallpaperStatus.hasData && control.phase.isReady {
@@ -913,7 +920,7 @@ struct VehicleInfoView: View {
                                 .font(.system(.title3, design: .rounded).monospacedDigit().weight(.bold))
                                 .foregroundStyle(card.isAlert ? AuroraColor.warning : Color.primary)
                                 .lineLimit(1)
-                                .minimumScaleFactor(0.72)
+                                .minimumScaleFactor(0.8)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(14)
@@ -1062,7 +1069,7 @@ struct VehicleInfoView: View {
                     HStack(spacing: 3) {
                         Capsule()
                             .fill(LinearGradient(
-                                colors: [AuroraPalette.emerald, AuroraPalette.cyan],
+                                colors: [AuroraColor.success, AuroraColor.success.opacity(0.76)],
                                 startPoint: .leading,
                                 endPoint: .trailing
                             ))
@@ -1216,7 +1223,7 @@ struct VehicleInfoView: View {
                     .chartYScale(domain: .automatic(includesZero: series.isBar && selectedTrendTab == 2))
                     .chartYAxis {
                         AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { value in
-                            AxisGridLine(stroke: StrokeStyle(lineWidth: 0.8, dash: [3, 4]))
+                            AxisGridLine(stroke: StrokeStyle(lineWidth: AuroraStroke.hairline, dash: [3, 4]))
                                 .foregroundStyle(AuroraChart.grid)
                             AxisValueLabel {
                                 if let v = value.as(Double.self) {
@@ -1574,7 +1581,7 @@ private struct VehiclePosterPreviewSheet: View {
         let exportCanvas = posterView
             .environment(\.colorScheme, .light)
             .padding(16)
-            .background(Color(red: 0.95, green: 0.96, blue: 0.98))
+            .background(AuroraSurface.page(.light))
         let renderer = ImageRenderer(content: exportCanvas)
         renderer.scale = 3.0
         guard let uiImage = renderer.uiImage else { return }
@@ -1687,11 +1694,11 @@ private struct VehicleSharePosterCard: View {
                                 .font(.caption2.monospacedDigit().weight(.bold))
                                 .foregroundStyle(.primary)
                                 .lineLimit(1)
-                                .minimumScaleFactor(0.7)
+                                .minimumScaleFactor(0.8)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
-                        .background(Color.black.opacity(0.05), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .background(AuroraSurface.warmTint(.light), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     }
                 }
             }
@@ -1703,7 +1710,7 @@ private struct VehicleSharePosterCard: View {
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                 Spacer()
-                Text("v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.4.2")")
+                Text("v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.5")")
                     .font(.caption2.monospaced().weight(.semibold))
                     .foregroundStyle(AuroraFeature.vehicle.color)
             }
@@ -1727,11 +1734,11 @@ private struct VehicleSharePosterCard: View {
                 .font(.system(.subheadline, design: .rounded).monospacedDigit().weight(.bold))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
-                .minimumScaleFactor(0.75)
+                .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(11)
-        .background(Color.black.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(AuroraSurface.warmTint(.light), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
 
@@ -1775,16 +1782,16 @@ struct VehicleDualEnergyCard: View {
 
                     HStack(alignment: .firstTextBaseline, spacing: 3) {
                         Text(headlineParts.number)
-                            .font(.system(size: 32, weight: .bold, design: .rounded).monospacedDigit())
+                            .font(.system(.largeTitle, design: .rounded).monospacedDigit().weight(.bold))
                             .foregroundStyle(.primary)
                         if !headlineParts.unit.isEmpty {
                             Text(headlineParts.unit)
-                                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                                .font(.system(.footnote, design: .rounded).weight(.semibold))
                                 .foregroundStyle(.secondary)
                         }
                     }
                     .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                    .minimumScaleFactor(0.78)
 
                     if let gear = snapshot.gear {
                         Text(gear)
@@ -1820,7 +1827,7 @@ struct VehicleDualEnergyCard: View {
                             if evKm > 0 {
                                 Capsule()
                                     .fill(LinearGradient(
-                                        colors: [AuroraPalette.emerald, AuroraPalette.cyan],
+                                        colors: [AuroraColor.success, AuroraColor.success.opacity(0.76)],
                                         startPoint: .leading,
                                         endPoint: .trailing
                                     ))
@@ -1927,10 +1934,10 @@ private struct AuroraEnergyRing: View {
 
             VStack(spacing: 1) {
                 Text(value)
-                    .font(.system(size: 16, weight: .bold, design: .rounded).monospacedDigit())
+                    .font(.system(.callout, design: .rounded).monospacedDigit().weight(.bold))
                     .foregroundStyle(isAlert ? AuroraColor.danger : Color.primary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.55)
+                    .minimumScaleFactor(0.78)
                 HStack(spacing: 2) {
                     Image(systemName: icon)
                         .font(.system(size: 8, weight: .semibold))

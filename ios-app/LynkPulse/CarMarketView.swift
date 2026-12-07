@@ -314,16 +314,20 @@ struct CarMarketView: View {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     loadMarket()
                 } label: {
-                    if isLoading {
-                        ProgressView()
-                            .frame(width: 34, height: 34)
-                    } else {
-                        Image(systemName: "arrow.clockwise")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(AuroraFeature.market.color)
-                            .frame(width: 34, height: 34)
-                            .background(AuroraFeature.market.color.opacity(0.14), in: Circle())
+                    Group {
+                        if isLoading {
+                            ProgressView()
+                                .frame(width: 34, height: 34)
+                        } else {
+                            Image(systemName: "arrow.clockwise")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(AuroraFeature.market.color)
+                                .frame(width: 34, height: 34)
+                                .background(AuroraFeature.market.color.opacity(0.14), in: Circle())
+                        }
                     }
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(AuroraPressStyle())
                 .disabled(isLoading)
@@ -365,7 +369,7 @@ struct CarMarketView: View {
                     let catFeature = MarketCategoryStyle.feature(for: cat)
                     Button {
                         UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                        withAnimation(.easeInOut(duration: 0.18)) {
+                        withAnimation(AuroraMotion.gentle) {
                             selectedCategory = cat
                         }
                     } label: {

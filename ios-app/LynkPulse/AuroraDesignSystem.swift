@@ -11,13 +11,8 @@ import UIKit
 // MARK: - Color Palette
 
 enum AuroraPalette {
-    static let cyan = Color(red: 0.24, green: 0.56, blue: 0.64)
-    static let electricBlue = Color(red: 0.25, green: 0.45, blue: 0.66)
     static let amber = Color(red: 0.80, green: 0.54, blue: 0.20)
-    static let gold = Color(red: 0.60, green: 0.42, blue: 0.16)
     static let emerald = Color(red: 0.15, green: 0.52, blue: 0.34)
-    static let violet = Color(red: 0.48, green: 0.40, blue: 0.64)
-    static let magenta = Color(red: 0.76, green: 0.34, blue: 0.36)
 
     /// 沉浸深色面板（远程视频视口 / 暗色展示卡片）
     static let heroGradient = LinearGradient(
@@ -29,27 +24,12 @@ enum AuroraPalette {
         endPoint: .bottom
     )
 
-    static let evGradient = LinearGradient(
-        colors: [Color(red: 0.65, green: 0.48, blue: 0.22), Color(red: 0.54, green: 0.38, blue: 0.15)],
-        startPoint: .leading,
-        endPoint: .trailing
-    )
-
+    /// 燃油占比进度条：暖琥珀流金渐变（与森绿纯电条形成清晰冷暖对比）
     static let fuelGradient = LinearGradient(
-        colors: [Color(red: 0.15, green: 0.52, blue: 0.34), Color(red: 0.22, green: 0.64, blue: 0.43)],
-        startPoint: .leading,
-        endPoint: .trailing
-    )
-
-    /// 主按钮：流金暖棕
-    static let buttonGradient = LinearGradient(
-        colors: [Color(red: 0.60, green: 0.42, blue: 0.16), Color(red: 0.52, green: 0.36, blue: 0.13)],
-        startPoint: .top,
-        endPoint: .bottom
-    )
-
-    static let auroraGradient = LinearGradient(
-        colors: [Color(red: 0.72, green: 0.53, blue: 0.25), Color(red: 0.56, green: 0.39, blue: 0.15)],
+        colors: [
+            Color(red: 0.78, green: 0.49, blue: 0.14),
+            Color(red: 0.64, green: 0.40, blue: 0.12)
+        ],
         startPoint: .leading,
         endPoint: .trailing
     )
@@ -88,8 +68,9 @@ enum AuroraColor {
         dark: .aurora(0.247, 0.761, 0.486)
     )
 
+    /// 警示深琥珀（浅色对比度 4.80:1 达 WCAG AA，深色温润暖金）
     static let warning = Color.auroraAdaptive(
-        light: .aurora(0.796, 0.478, 0.118),
+        light: .aurora(0.663, 0.369, 0.059),
         dark: .aurora(0.957, 0.659, 0.251)
     )
 
@@ -189,16 +170,8 @@ enum AuroraFeature {
 
     var color: Color {
         switch self {
-        case .vehicle:
+        case .vehicle, .remote, .lights, .dashcam, .install:
             return AuroraColor.brand
-        case .remote:
-            return Color.auroraAdaptive(light: .aurora(0.620, 0.427, 0.161), dark: .aurora(0.863, 0.686, 0.380))
-        case .lights:
-            return Color.auroraAdaptive(light: .aurora(0.686, 0.451, 0.157), dark: .aurora(0.910, 0.710, 0.373))
-        case .dashcam:
-            return Color.auroraAdaptive(light: .aurora(0.600, 0.424, 0.165), dark: .aurora(0.855, 0.675, 0.392))
-        case .install:
-            return Color.auroraAdaptive(light: .aurora(0.565, 0.396, 0.161), dark: .aurora(0.824, 0.655, 0.380))
         case .market:
             return Color.auroraAdaptive(light: .aurora(0.180, 0.490, 0.380), dark: .aurora(0.320, 0.760, 0.580))
         case .apps:
@@ -209,24 +182,7 @@ enum AuroraFeature {
     }
 
     var badge: [Color] {
-        switch self {
-        case .vehicle:
-            return [Color(red: 0.68, green: 0.50, blue: 0.24), Color(red: 0.55, green: 0.38, blue: 0.15)]
-        case .remote:
-            return [Color(red: 0.74, green: 0.53, blue: 0.24), Color(red: 0.58, green: 0.39, blue: 0.15)]
-        case .lights:
-            return [Color(red: 0.82, green: 0.58, blue: 0.25), Color(red: 0.64, green: 0.42, blue: 0.15)]
-        case .dashcam:
-            return [Color(red: 0.70, green: 0.48, blue: 0.22), Color(red: 0.54, green: 0.36, blue: 0.15)]
-        case .install:
-            return [Color(red: 0.64, green: 0.46, blue: 0.21), Color(red: 0.50, green: 0.35, blue: 0.14)]
-        case .market:
-            return [Color(red: 0.24, green: 0.60, blue: 0.44), Color(red: 0.15, green: 0.47, blue: 0.34)]
-        case .apps:
-            return [Color(red: 0.54, green: 0.48, blue: 0.72), Color(red: 0.40, green: 0.35, blue: 0.56)]
-        case .tools:
-            return [Color(red: 0.54, green: 0.49, blue: 0.42), Color(red: 0.40, green: 0.36, blue: 0.30)]
-        }
+        [color]
     }
 
     static func color(for destination: AppDestination) -> Color {
@@ -269,7 +225,7 @@ enum AuroraChart {
     }
 }
 
-// MARK: - Layout Metrics
+// MARK: - Layout Metrics, Stroke & Motion Tokens
 
 enum AuroraMetrics {
     static let radiusSM: CGFloat = 12
@@ -277,11 +233,36 @@ enum AuroraMetrics {
     static let radiusLG: CGFloat = 20
     static let radiusXL: CGFloat = 24
 
+    static let space2: CGFloat = 2
+    static let space4: CGFloat = 4
+    static let space8: CGFloat = 8
+    static let space12: CGFloat = 12
+    static let space16: CGFloat = 16
+    static let space20: CGFloat = 20
+    static let space24: CGFloat = 24
+
     static let pagePadding: CGFloat = 16
     static let cardPadding: CGFloat = 16
     static let sectionSpacing: CGFloat = 20
     static let itemSpacing: CGFloat = 12
     static let rowHeight: CGFloat = 42
+}
+
+/// 统一整数物理像素 UI 描边线宽（0.5pt 倍数，避免 2x 屏边缘发虚）
+enum AuroraStroke {
+    static let hairline: CGFloat = 0.5
+    static let regular: CGFloat = 1.0
+    static let emphasis: CGFloat = 1.5
+}
+
+/// 全应用统一语义动效曲线
+enum AuroraMotion {
+    /// 状态切换、胶囊选中态
+    static let snappy = Animation.spring(response: 0.26, dampingFraction: 0.78)
+    /// 按钮与卡片按压回弹
+    static let press = Animation.spring(response: 0.25, dampingFraction: 0.80)
+    /// 展开折叠、温和数值变化
+    static let gentle = Animation.easeInOut(duration: 0.20)
 }
 
 // MARK: - Surfaces
@@ -319,7 +300,6 @@ enum AuroraSurface {
 // MARK: - Backdrop
 
 struct AuroraBackdrop: View {
-    var animated: Bool = false
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -332,50 +312,32 @@ struct AuroraBackdrop: View {
 
 struct AuroraCardModifier: ViewModifier {
     var cornerRadius: CGFloat = AuroraMetrics.radiusLG
-    var accent: Color? = nil
-    var elevated: Bool = false
+    var accent: Bool = false
 
     @Environment(\.colorScheme) private var colorScheme
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        let strokeColor = accent != nil ? AuroraColor.goldStroke : AuroraColor.cardStroke
+        let strokeColor = accent ? AuroraColor.goldStroke : AuroraColor.cardStroke
 
         return content
             .background(shape.fill(AuroraSurface.card(colorScheme)))
-            .overlay(shape.stroke(strokeColor, lineWidth: accent != nil ? 1.0 : 0.6))
+            .overlay(shape.stroke(strokeColor, lineWidth: accent ? AuroraStroke.regular : AuroraStroke.hairline))
             .shadow(
-                color: Color.black.opacity(colorScheme == .dark ? 0 : (elevated ? 0.06 : 0.025)),
-                radius: elevated ? 14 : 6,
+                color: Color.black.opacity(colorScheme == .dark ? 0 : 0.025),
+                radius: 6,
                 x: 0,
-                y: elevated ? 5 : 2
+                y: 2
             )
-    }
-}
-
-struct AuroraGlassModifier: ViewModifier {
-    var cornerRadius: CGFloat = AuroraMetrics.radiusMD
-    var stroke: Color = .white
-
-    func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        return content
-            .background(shape.fill(Color.white.opacity(0.08)))
-            .overlay(shape.stroke(stroke.opacity(0.08), lineWidth: 0.5))
     }
 }
 
 extension View {
     func auroraCard(
         cornerRadius: CGFloat = AuroraMetrics.radiusLG,
-        accent: Color? = nil,
-        elevated: Bool = false
+        accent: Bool = false
     ) -> some View {
-        modifier(AuroraCardModifier(cornerRadius: cornerRadius, accent: accent, elevated: elevated))
-    }
-
-    func auroraGlass(cornerRadius: CGFloat = AuroraMetrics.radiusMD, stroke: Color = .white) -> some View {
-        modifier(AuroraGlassModifier(cornerRadius: cornerRadius, stroke: stroke))
+        modifier(AuroraCardModifier(cornerRadius: cornerRadius, accent: accent))
     }
 
     func auroraHeroSurface(cornerRadius: CGFloat = 22) -> some View {
@@ -430,7 +392,7 @@ struct AuroraFieldModifier: ViewModifier {
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
             .background(AuroraSurface.card(scheme), in: shape)
-            .overlay(shape.stroke(AuroraColor.cardStroke, lineWidth: 0.8))
+            .overlay(shape.stroke(AuroraColor.cardStroke, lineWidth: AuroraStroke.regular))
     }
 }
 
@@ -445,7 +407,7 @@ struct AuroraHeroSurfaceModifier: ViewModifier {
 
         return content
             .background(shape.fill(AuroraPalette.heroGradient))
-            .overlay(shape.stroke(Color.white.opacity(isDark ? 0.10 : 0.06), lineWidth: 0.5))
+            .overlay(shape.stroke(Color.white.opacity(isDark ? 0.10 : 0.06), lineWidth: AuroraStroke.hairline))
             .shadow(color: Color.black.opacity(isDark ? 0.0 : 0.14), radius: 16, x: 0, y: 6)
     }
 }
@@ -464,7 +426,6 @@ struct AuroraSectionHeader: View {
     let title: String
     var subtitle: String? = nil
     var trailing: String? = nil
-    var accent: Color = AuroraColor.brand
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
@@ -506,7 +467,7 @@ struct AuroraIconBadge: View {
             .foregroundStyle(tint)
             .frame(width: size, height: size)
             .background(shape.fill(AuroraColor.softIconTile))
-            .overlay(shape.stroke(AuroraColor.goldStroke.opacity(0.28), lineWidth: 0.6))
+            .overlay(shape.stroke(AuroraColor.goldStroke.opacity(0.28), lineWidth: AuroraStroke.hairline))
     }
 }
 
@@ -523,7 +484,7 @@ struct WarmIconTile: View {
             .foregroundStyle(tint)
             .frame(width: size, height: size)
             .background(shape.fill(AuroraColor.softIconTile))
-            .overlay(shape.stroke(AuroraColor.goldStroke.opacity(0.32), lineWidth: 0.6))
+            .overlay(shape.stroke(AuroraColor.goldStroke.opacity(0.32), lineWidth: AuroraStroke.hairline))
     }
 }
 
@@ -531,7 +492,6 @@ struct AuroraStatusPill: View {
     let text: String
     let tint: Color
     var showDot: Bool = true
-    var darkSurface: Bool = false
     var pulsing: Bool = false
 
     @Environment(\.colorScheme) private var scheme
@@ -546,7 +506,7 @@ struct AuroraStatusPill: View {
                     .overlay {
                         if pulsing {
                             Circle()
-                                .stroke(tint, lineWidth: 1.5)
+                                .stroke(tint, lineWidth: AuroraStroke.emphasis)
                                 .scaleEffect(pulse ? 2.5 : 1)
                                 .opacity(pulse ? 0 : 0.85)
                         }
@@ -560,28 +520,12 @@ struct AuroraStatusPill: View {
             }
             Text(text)
                 .font(.caption.weight(.medium))
-                .foregroundStyle(darkSurface ? Color.white : Color.primary)
+                .foregroundStyle(.primary)
         }
-        .padding(.horizontal, 11)
+        .padding(.horizontal, 12)
         .padding(.vertical, 5)
-        .background(
-            darkSurface ? tint.opacity(0.28) : AuroraSurface.card(scheme),
-            in: Capsule()
-        )
-        .overlay(
-            Capsule()
-                .stroke(darkSurface ? tint.opacity(0.32) : AuroraColor.cardStroke, lineWidth: 0.7)
-        )
-    }
-}
-
-struct AuroraLightbarAccent: View {
-    var animated: Bool = true
-
-    var body: some View {
-        Capsule()
-            .fill(AuroraColor.separator)
-            .frame(height: 1)
+        .background(AuroraSurface.card(scheme), in: Capsule())
+        .overlay(Capsule().stroke(AuroraColor.cardStroke, lineWidth: AuroraStroke.hairline))
     }
 }
 
@@ -594,7 +538,7 @@ struct AuroraPressStyle: ButtonStyle {
         configuration.label
             .scaleEffect(configuration.isPressed ? scale : 1)
             .opacity(configuration.isPressed ? 0.88 : 1)
-            .animation(.spring(response: 0.26, dampingFraction: 0.76), value: configuration.isPressed)
+            .animation(AuroraMotion.press, value: configuration.isPressed)
     }
 }
 
@@ -651,11 +595,11 @@ struct AuroraButtonStyle: ButtonStyle {
                     shape.fill(onDarkSurface ? Color.white.opacity(0.14) : AuroraColor.dangerTint)
                 }
             }
-            .overlay(shape.stroke(stroke, lineWidth: kind == .ghost ? 1 : 0))
+            .overlay(shape.stroke(stroke, lineWidth: strokeWidth))
             .contentShape(shape)
             .opacity(isEnabled ? 1 : 0.45)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.spring(response: 0.26, dampingFraction: 0.76), value: configuration.isPressed)
+            .animation(AuroraMotion.press, value: configuration.isPressed)
     }
 
     private var foreground: Color {
@@ -672,9 +616,18 @@ struct AuroraButtonStyle: ButtonStyle {
 
     private var stroke: Color {
         switch kind {
-        case .primary, .secondary: return Color.clear
+        case .primary: return Color.clear
+        case .secondary: return onDarkSurface ? Color.white.opacity(0.18) : AuroraColor.cardStroke
         case .ghost: return onDarkSurface ? Color.white.opacity(0.34) : AuroraColor.goldStroke
-        case .danger: return onDarkSurface ? Color.white.opacity(0.20) : AuroraColor.danger.opacity(0.28)
+        case .danger: return onDarkSurface ? Color.white.opacity(0.24) : AuroraColor.danger.opacity(0.30)
+        }
+    }
+
+    private var strokeWidth: CGFloat {
+        switch kind {
+        case .primary: return 0
+        case .secondary: return AuroraStroke.hairline
+        case .ghost, .danger: return AuroraStroke.regular
         }
     }
 }
@@ -707,6 +660,7 @@ struct AuroraInfoRow: View {
         }
         .padding(.vertical, 5)
         .frame(minHeight: AuroraMetrics.rowHeight)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -714,7 +668,7 @@ struct AuroraRowDivider: View {
     var body: some View {
         Rectangle()
             .fill(AuroraColor.separator)
-            .frame(height: 0.7)
+            .frame(height: AuroraStroke.hairline)
     }
 }
 
@@ -964,7 +918,7 @@ struct AuroraTabBar: View {
         VStack(spacing: 0) {
             Rectangle()
                 .fill(AuroraColor.separator)
-                .frame(height: 0.6)
+                .frame(height: AuroraStroke.hairline)
                 .ignoresSafeArea(edges: .horizontal)
 
             HStack(spacing: 0) {
@@ -972,7 +926,7 @@ struct AuroraTabBar: View {
                     let active = selection == item.destination
                     Button {
                         UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                        withAnimation(.easeInOut(duration: 0.16)) {
+                        withAnimation(AuroraMotion.snappy) {
                             selection = item.destination
                         }
                     } label: {
@@ -991,6 +945,7 @@ struct AuroraTabBar: View {
 
                             Text(item.title)
                                 .font(.system(size: 10, weight: active ? .semibold : .medium))
+                                .dynamicTypeSize(...DynamicTypeSize.large)
                                 .foregroundStyle(active ? AuroraColor.brand : Color.secondary)
                                 .lineLimit(1)
                         }
@@ -1043,7 +998,7 @@ struct AuroraDuoSideRail: View {
                     let active = selection == item.destination
                     Button {
                         UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                        withAnimation(.spring(response: 0.26, dampingFraction: 0.78)) {
+                        withAnimation(AuroraMotion.snappy) {
                             selection = item.destination
                         }
                     } label: {
@@ -1054,7 +1009,7 @@ struct AuroraDuoSideRail: View {
                                         .fill(AuroraSurface.heroHighlight(scheme))
                                         .overlay(
                                             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                                .stroke(AuroraColor.goldStroke, lineWidth: 0.9)
+                                                .stroke(AuroraColor.goldStroke, lineWidth: AuroraStroke.regular)
                                         )
                                         .frame(width: dockWidth - 8, height: 30)
                                 }
@@ -1066,6 +1021,7 @@ struct AuroraDuoSideRail: View {
 
                             Text(item.title)
                                 .font(.system(size: 10, weight: active ? .semibold : .medium))
+                                .dynamicTypeSize(...DynamicTypeSize.large)
                                 .foregroundStyle(active ? AuroraColor.brand : Color.secondary)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.8)
@@ -1080,7 +1036,7 @@ struct AuroraDuoSideRail: View {
             .padding(.vertical, 10)
             .frame(width: dockWidth)
             .background(dockShape.fill(AuroraSurface.card(scheme)))
-            .overlay(dockShape.stroke(AuroraColor.goldStroke.opacity(0.60), lineWidth: 0.8))
+            .overlay(dockShape.stroke(AuroraColor.goldStroke.opacity(0.60), lineWidth: AuroraStroke.regular))
             .shadow(
                 color: Color.black.opacity(scheme == .dark ? 0.28 : 0.06),
                 radius: 12,

@@ -297,7 +297,7 @@ struct LightShowView: View {
         VStack(alignment: .leading, spacing: 12) {
             Button {
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                withAnimation(.easeInOut(duration: 0.2)) {
+                withAnimation(AuroraMotion.gentle) {
                     showLibrarySection.toggle()
                 }
             } label: {
@@ -333,7 +333,7 @@ struct LightShowView: View {
                         .padding(.horizontal, 12)
                         .padding(.vertical, 9)
                         .background(AuroraSurface.card(scheme), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(AuroraColor.cardStroke, lineWidth: 0.6))
+                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(AuroraColor.cardStroke, lineWidth: AuroraStroke.hairline))
 
                         if isMatchedReady && control.capabilities.supports(capability: "lights.library", action: "catalog") {
                             Button {
@@ -344,9 +344,12 @@ struct LightShowView: View {
                                     .foregroundStyle(AuroraColor.brand)
                                     .frame(width: 38, height: 38)
                                     .background(AuroraSurface.card(scheme), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(AuroraColor.cardStroke, lineWidth: 0.6))
+                                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(AuroraColor.cardStroke, lineWidth: AuroraStroke.hairline))
+                                    .frame(minWidth: 44, minHeight: 44)
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(AuroraPressStyle(scale: 0.94))
+                            .accessibilityLabel("刷新灯语库")
                         }
                     }
 
@@ -426,7 +429,7 @@ struct LightShowView: View {
                     Capsule().fill(active ? AuroraColor.brand : AuroraSurface.card(scheme))
                 )
                 .overlay(
-                    Capsule().stroke(active ? Color.clear : AuroraColor.cardStroke, lineWidth: 0.6)
+                    Capsule().stroke(active ? Color.clear : AuroraColor.cardStroke, lineWidth: AuroraStroke.hairline)
                 )
         }
         .buttonStyle(AuroraPressStyle(scale: 0.96))
@@ -828,7 +831,7 @@ private struct LightSceneEditorSheet: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 9)
             .background(AuroraSurface.card(scheme), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(AuroraColor.cardStroke, lineWidth: 0.6))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(AuroraColor.cardStroke, lineWidth: AuroraStroke.hairline))
 
             if matchedLibraryItems.isEmpty {
                 AuroraEmptyState(

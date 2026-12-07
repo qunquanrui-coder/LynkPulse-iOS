@@ -127,11 +127,11 @@ struct ConnectHubView: View {
                 HStack(alignment: .top, spacing: 6) {
                     Image(systemName: control.lastFeedbackIsError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
                         .font(.caption)
-                        .foregroundStyle(control.lastFeedbackIsError ? AuroraColor.warning : AuroraColor.success)
+                        .foregroundStyle(control.lastFeedbackIsError ? AuroraColor.danger : AuroraColor.success)
                         .padding(.top, 1)
                     Text(feedback)
                         .font(.caption)
-                        .foregroundStyle(control.lastFeedbackIsError ? AuroraColor.warning : Color.secondary)
+                        .foregroundStyle(control.lastFeedbackIsError ? AuroraColor.danger : Color.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
@@ -151,7 +151,7 @@ struct ConnectHubView: View {
                     .fill(active ? AuroraColor.successTint : AuroraSurface.warmTint(scheme))
                     .frame(width: 26, height: 26)
                 Circle()
-                    .stroke(active ? AuroraColor.success.opacity(0.32) : AuroraColor.cardStroke, lineWidth: 0.8)
+                    .stroke(active ? AuroraColor.success.opacity(0.32) : AuroraColor.cardStroke, lineWidth: AuroraStroke.regular)
                     .frame(width: 26, height: 26)
                 Circle()
                     .fill(active ? AuroraColor.success : Color.secondary.opacity(0.6))
@@ -195,7 +195,7 @@ struct ConnectHubView: View {
                             .fill(AuroraColor.brandTint)
                             .frame(width: 44, height: 44)
                         Circle()
-                            .stroke(AuroraColor.goldStroke, lineWidth: 0.8)
+                            .stroke(AuroraColor.goldStroke, lineWidth: AuroraStroke.regular)
                             .frame(width: 44, height: 44)
                         Image(systemName: "record.circle")
                             .font(.system(size: 19, weight: .semibold))

@@ -76,7 +76,7 @@ struct RemoteViewScreen: View {
                     .contentShape(Rectangle())
                     .gesture(zoomGesture.simultaneously(with: panGesture))
                     .onTapGesture(count: 2) {
-                        withAnimation(.spring(response: 0.28, dampingFraction: 0.8)) {
+                        withAnimation(AuroraMotion.snappy) {
                             resetZoom()
                         }
                     }
@@ -106,7 +106,7 @@ struct RemoteViewScreen: View {
 
                         if zoomScale > 1.05 {
                             Button {
-                                withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) {
+                                withAnimation(AuroraMotion.snappy) {
                                     resetZoom()
                                 }
                             } label: {
@@ -835,7 +835,7 @@ private struct RemoteFullscreenOverlay: View {
                             )
                     )
                     .onTapGesture(count: 2) {
-                        withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) {
+                        withAnimation(AuroraMotion.snappy) {
                             zoomScale = 1.0
                             lastZoomScale = 1.0
                             panOffset = .zero
@@ -843,7 +843,7 @@ private struct RemoteFullscreenOverlay: View {
                         }
                     }
                     .onTapGesture {
-                        withAnimation(.easeInOut(duration: 0.2)) {
+                        withAnimation(AuroraMotion.gentle) {
                             showControls.toggle()
                         }
                     }

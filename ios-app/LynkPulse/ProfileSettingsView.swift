@@ -29,8 +29,8 @@ struct ProfileSettingsView: View {
     }
 
     private var appVersionLabel: String {
-        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.4"
-        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "38"
+        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.5"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "39"
         return "v\(ver) (Build \(build))"
     }
 
@@ -274,7 +274,7 @@ struct ProfileSettingsView: View {
                         let selected = (option == lineArtColor)
                         Button {
                             UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                            withAnimation(.easeInOut(duration: 0.18)) {
+                            withAnimation(AuroraMotion.gentle) {
                                 lineArtColorRaw = option.rawValue
                             }
                         } label: {

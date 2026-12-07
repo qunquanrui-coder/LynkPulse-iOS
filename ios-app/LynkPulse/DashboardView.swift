@@ -84,7 +84,9 @@ struct DashboardView: View {
                     .foregroundStyle(.primary)
                     .frame(width: 38, height: 38)
                     .background(AuroraSurface.card(scheme), in: Circle())
-                    .overlay(Circle().stroke(AuroraColor.cardStroke, lineWidth: 0.7))
+                    .overlay(Circle().stroke(AuroraColor.cardStroke, lineWidth: AuroraStroke.hairline))
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(AuroraPressStyle(scale: 0.93))
             .accessibilityLabel("扫一扫")
@@ -175,14 +177,7 @@ struct DashboardView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
-            .background(
-                RoundedRectangle(cornerRadius: AuroraMetrics.radiusLG, style: .continuous)
-                    .fill(AuroraSurface.card(scheme))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: AuroraMetrics.radiusLG, style: .continuous)
-                    .stroke(highlighted ? AuroraColor.goldStroke : AuroraColor.cardStroke, lineWidth: highlighted ? 1.0 : 0.6)
-            )
+            .auroraCard(cornerRadius: AuroraMetrics.radiusLG, accent: highlighted)
             .opacity(disabled ? 0.55 : 1.0)
             .contentShape(Rectangle())
         }
@@ -444,7 +439,7 @@ private struct DashboardVehicleSpaceCard: View {
     private var verticalMetricDivider: some View {
         Rectangle()
             .fill(AuroraColor.separator)
-            .frame(width: 0.7, height: 26)
+            .frame(width: AuroraStroke.hairline, height: 26)
     }
 
     private func heroMetricItem(label: String, value: String) -> some View {

@@ -137,7 +137,7 @@ struct ConnectionView: View {
                 .disabled(store.isScanning)
 
                 Button {
-                    withAnimation(.easeInOut(duration: 0.18)) {
+                    withAnimation(AuroraMotion.gentle) {
                         showADBAdvanced.toggle()
                     }
                 } label: {
@@ -780,6 +780,8 @@ struct ConnectionView: View {
                                         .foregroundStyle(AuroraColor.danger)
                                         .frame(width: 34, height: 34)
                                         .background(AuroraColor.dangerTint, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                        .frame(minWidth: 44, minHeight: 44)
+                                        .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
                                 .disabled(store.isInstalling)

@@ -144,7 +144,7 @@ struct DashcamView: View {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button(isSelectionMode ? "完成" : "选择") {
                             UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                            withAnimation(.easeInOut(duration: 0.2)) {
+                            withAnimation(AuroraMotion.gentle) {
                                 isSelectionMode.toggle()
                                 if !isSelectionMode {
                                     selectedVideoIds.removeAll()

@@ -186,7 +186,7 @@ struct WallpaperView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .stroke(AuroraColor.cardStroke, lineWidth: 0.7)
+                            .stroke(AuroraColor.cardStroke, lineWidth: AuroraStroke.hairline)
                     )
 
                 HStack {
