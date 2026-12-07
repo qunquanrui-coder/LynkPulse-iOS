@@ -52,7 +52,6 @@
         A10000000000000000000049 /* VehicleAppIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000149; };
         A10000000000000000000050 /* CarLineArtViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000150; };
         A10000000000000000000051 /* ConnectHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000151; };
-        A10000000000000000000052 /* FeedbackView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000152; };
         A10000000000000000000053 /* ProfileSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000153; };
         A10000000000000000000054 /* WallpaperView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000154; };
 /* End PBXBuildFile section */
@@ -106,7 +105,6 @@
         A10000000000000000000149 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleAppIntents.swift; sourceTree = "<group>"; };
         A10000000000000000000150 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarLineArtViews.swift; sourceTree = "<group>"; };
         A10000000000000000000151 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectHubView.swift; sourceTree = "<group>"; };
-        A10000000000000000000152 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedbackView.swift; sourceTree = "<group>"; };
         A10000000000000000000153 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileSettingsView.swift; sourceTree = "<group>"; };
         A10000000000000000000154 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WallpaperView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -131,7 +129,7 @@
                 A10000000000000000000142, A10000000000000000000143,
         A10000000000000000000145,
         A10000000000000000000147, A10000000000000000000149,
-                A10000000000000000000150, A10000000000000000000151, A10000000000000000000152,
+                A10000000000000000000150, A10000000000000000000151,
                 A10000000000000000000153, A10000000000000000000154,
                 A10000000000000000000108,
                 A10000000000000000000109,
@@ -207,7 +205,6 @@
         A10000000000000000000049,
                 A10000000000000000000050,
                 A10000000000000000000051,
-                A10000000000000000000052,
                 A10000000000000000000053,
                 A10000000000000000000054,
             );
@@ -308,14 +305,14 @@
             buildSettings = {
                 ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
                 CODE_SIGN_STYLE = Automatic;
-                CURRENT_PROJECT_VERSION = 36;
+                CURRENT_PROJECT_VERSION = 37;
                 GENERATE_INFOPLIST_FILE = NO;
                 INFOPLIST_FILE = LynkPulse/Info.plist;
                 LD_RUNPATH_SEARCH_PATHS = (
                     "$(inherited)",
                     "@executable_path/Frameworks",
                 );
-                MARKETING_VERSION = 2.0.2;
+                MARKETING_VERSION = 2.0.3;
                 PRODUCT_BUNDLE_IDENTIFIER = com.qunquanrui.xuewantrial;
                 PRODUCT_NAME = "$(TARGET_NAME)";
                 SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -329,14 +326,14 @@
             buildSettings = {
                 ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
                 CODE_SIGN_STYLE = Automatic;
-                CURRENT_PROJECT_VERSION = 36;
+                CURRENT_PROJECT_VERSION = 37;
                 GENERATE_INFOPLIST_FILE = NO;
                 INFOPLIST_FILE = LynkPulse/Info.plist;
                 LD_RUNPATH_SEARCH_PATHS = (
                     "$(inherited)",
                     "@executable_path/Frameworks",
                 );
-                MARKETING_VERSION = 2.0.2;
+                MARKETING_VERSION = 2.0.3;
                 PRODUCT_BUNDLE_IDENTIFIER = com.qunquanrui.xuewantrial;
                 PRODUCT_NAME = "$(TARGET_NAME)";
                 SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

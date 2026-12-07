@@ -242,7 +242,7 @@ enum AuroraFeature {
         case .installer: return .install
         case .carMarket, .wallpaper: return .market
         case .carApps: return .apps
-        case .feedback, .profile, .tools: return .tools
+        case .profile, .tools: return .tools
         }
     }
 }
@@ -952,7 +952,7 @@ struct AuroraMetricChip: View {
     }
 }
 
-// MARK: - Warm Luxury Bottom Tab Bar (5-Tab · iPhone & iPhone Duo Cover Safe)
+// MARK: - Warm Luxury Bottom Tab Bar (4-Tab · iPhone Standard)
 
 struct AuroraTabBar: View {
     @Binding var selection: AppDestination
@@ -1036,9 +1036,9 @@ struct AuroraDuoSideRail: View {
                 .frame(height: topClearance)
                 .allowsHitTesting(false)
 
-            Spacer(minLength: 6)
+            Spacer(minLength: 8)
 
-            VStack(spacing: 4) {
+            VStack(spacing: 7) {
                 ForEach(items, id: \.destination) { item in
                     let active = selection == item.destination
                     Button {
@@ -1047,37 +1047,37 @@ struct AuroraDuoSideRail: View {
                             selection = item.destination
                         }
                     } label: {
-                        VStack(spacing: 2) {
+                        VStack(spacing: 3) {
                             ZStack {
                                 if active {
-                                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
                                         .fill(AuroraSurface.heroHighlight(scheme))
                                         .overlay(
-                                            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                                            RoundedRectangle(cornerRadius: 12, style: .continuous)
                                                 .stroke(AuroraColor.goldStroke, lineWidth: 0.9)
                                         )
-                                        .frame(width: dockWidth - 8, height: 28)
+                                        .frame(width: dockWidth - 8, height: 30)
                                 }
                                 Image(systemName: item.icon)
-                                    .font(.system(size: 16, weight: active ? .semibold : .regular))
+                                    .font(.system(size: 16.5, weight: active ? .semibold : .regular))
                                     .foregroundStyle(active ? AuroraColor.brand : Color.secondary)
                             }
-                            .frame(height: 28)
+                            .frame(height: 30)
 
                             Text(item.title)
-                                .font(.system(size: 9.5, weight: active ? .semibold : .medium))
+                                .font(.system(size: 10, weight: active ? .semibold : .medium))
                                 .foregroundStyle(active ? AuroraColor.brand : Color.secondary)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.8)
                         }
                         .frame(width: dockWidth - 6)
-                        .padding(.vertical, 4)
+                        .padding(.vertical, 5)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(AuroraPressStyle(scale: 0.92))
                 }
             }
-            .padding(.vertical, 8)
+            .padding(.vertical, 10)
             .frame(width: dockWidth)
             .background(dockShape.fill(AuroraSurface.card(scheme)))
             .overlay(dockShape.stroke(AuroraColor.goldStroke.opacity(0.60), lineWidth: 0.8))

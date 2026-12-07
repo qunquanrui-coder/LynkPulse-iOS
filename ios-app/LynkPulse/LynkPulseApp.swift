@@ -4,7 +4,6 @@ enum AppDestination: String, CaseIterable, Identifiable, Hashable {
     case dashboard
     case vehicleInfo
     case connect
-    case feedback
     case profile
     case remote
     case lightShow
@@ -23,7 +22,6 @@ enum AppDestination: String, CaseIterable, Identifiable, Hashable {
         case .dashboard: return "首页"
         case .vehicleInfo: return "车辆"
         case .connect: return "互联"
-        case .feedback: return "反馈"
         case .profile: return "我的"
         case .remote: return "车外实况"
         case .lightShow: return "灯语控制"
@@ -42,7 +40,6 @@ enum AppDestination: String, CaseIterable, Identifiable, Hashable {
         case .dashboard: return "house"
         case .vehicleInfo: return "car"
         case .connect: return "arrow.left.arrow.right"
-        case .feedback: return "envelope"
         case .profile: return "person.circle"
         case .remote: return "video"
         case .lightShow: return "bolt.fill"
@@ -58,7 +55,7 @@ enum AppDestination: String, CaseIterable, Identifiable, Hashable {
 
     var isPrimaryTab: Bool {
         switch self {
-        case .dashboard, .vehicleInfo, .connect, .feedback, .profile:
+        case .dashboard, .vehicleInfo, .connect, .profile:
             return true
         default:
             return false
@@ -127,7 +124,7 @@ private struct AdaptiveRootView: View {
     @State private var duoFullWindowHeight: CGFloat = 780
 
     private static let sidebarPrimary: [AppDestination] = [
-        .dashboard, .vehicleInfo, .connect, .feedback, .profile
+        .dashboard, .vehicleInfo, .connect, .profile
     ]
 
     private static let sidebarUtilities: [AppDestination] = [
@@ -179,7 +176,6 @@ private struct AdaptiveRootView: View {
                     (.dashboard, "首页", "house"),
                     (.vehicleInfo, "车辆", "car"),
                     (.connect, "互联", "arrow.left.arrow.right"),
-                    (.feedback, "反馈", "envelope"),
                     (.profile, "我的", "person.circle")
                 ]
                 let isDuoOuterScreen = duoTrailingSafeInset >= 44
@@ -211,11 +207,6 @@ private struct AdaptiveRootView: View {
                         .toolbar(.hidden, for: .tabBar)
                         .tabItem { Label("互联", systemImage: "arrow.left.arrow.right") }
                         .tag(AppDestination.connect)
-
-                        FeedbackView(store: store)
-                            .toolbar(.hidden, for: .tabBar)
-                            .tabItem { Label("反馈", systemImage: "envelope") }
-                            .tag(AppDestination.feedback)
 
                         ProfileSettingsView(store: store) { dest in
                             navigateCompact(to: dest)
@@ -439,8 +430,6 @@ private struct AdaptiveRootView: View {
             ConnectHubView(store: store) { dest in
                 navigate(to: dest)
             }
-        case .feedback:
-            FeedbackView(store: store)
         case .profile:
             ProfileSettingsView(store: store) { dest in
                 navigate(to: dest)
