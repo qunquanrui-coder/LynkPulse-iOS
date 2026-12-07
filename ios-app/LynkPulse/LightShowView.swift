@@ -284,7 +284,7 @@ struct LightShowView: View {
             .padding(.vertical, 13)
             .auroraCard(
                 cornerRadius: AuroraMetrics.radiusLG,
-                accent: isActiveScene ? AuroraColor.brand : nil
+                accent: isActiveScene
             )
             .contentShape(Rectangle())
         }
