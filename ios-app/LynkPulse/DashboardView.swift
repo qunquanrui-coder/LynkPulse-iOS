@@ -8,6 +8,8 @@ struct DashboardView: View {
 
     @AppStorage("car_line_art_color") private var lineArtColorRaw: String = CarLineArtColor.classicOrange.rawValue
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.isDuoCoverScreen) private var isDuoScreen
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     @State private var showScanner = false
 
@@ -187,10 +189,11 @@ struct DashboardView: View {
     // MARK: - More Capabilities (Symmetrical 2x2 Grid, No Duplicates)
 
     private var moreCapabilitiesSection: some View {
-        let columns = [
-            GridItem(.flexible(), spacing: 12),
-            GridItem(.flexible(), spacing: 12)
-        ]
+        let isWideUnfolded = isDuoScreen && horizontalSizeClass == .regular
+        let columns = Array(
+            repeating: GridItem(.flexible(), spacing: 12),
+            count: isWideUnfolded ? 4 : 2
+        )
 
         return VStack(alignment: .leading, spacing: 10) {
             AuroraSectionHeader(title: "更多能力")

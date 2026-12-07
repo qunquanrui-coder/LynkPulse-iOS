@@ -371,14 +371,16 @@ private struct AuroraPageContainerModifier: ViewModifier {
     let topPadding: CGFloat
     let bottomPadding: CGFloat
     @Environment(\.isDuoCoverScreen) private var isDuoCover
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     func body(content: Content) -> some View {
+        let isDuoWideInner = isDuoCover && horizontalSizeClass == .regular
         content
-            .padding(.leading, AuroraMetrics.pagePadding)
-            .padding(.trailing, isDuoCover ? 8 : AuroraMetrics.pagePadding)
+            .padding(.leading, isDuoWideInner ? 20 : AuroraMetrics.pagePadding)
+            .padding(.trailing, isDuoCover ? 10 : AuroraMetrics.pagePadding)
             .padding(.top, isDuoCover ? max(topPadding, 14) : topPadding)
             .padding(.bottom, isDuoCover ? 18 : bottomPadding)
-            .frame(maxWidth: 560)
+            .frame(maxWidth: isDuoWideInner ? 860 : 560)
             .frame(maxWidth: .infinity)
     }
 }
@@ -968,22 +970,24 @@ struct AuroraTabBar: View {
     }
 }
 
-// MARK: - iPhone Duo Outer Cover Screen Right-Side Vertical Navigation Rail
+// MARK: - iPhone Duo (Outer Cover & Unfolded Inner) Right-Side Floating Capsule Dock
 
-/// 专为 iPhone Duo 折叠外屏右侧状态栏下方区域定制的垂直胶囊导航轨：
-/// 精确与顶部时钟/电量圆环同轴居中，释放左侧主画布 100% 纵向高度。
+/// 专为 iPhone Duo 外屏与展开内屏右侧状态栏下方区域定制的垂直悬浮胶囊导航轨：
+/// 精确与右上角系统时钟/电量圆环同轴居中，落于右手拇指自然触控区，彻底释放左侧全宽画布。
 struct AuroraDuoSideRail: View {
     @Binding var selection: AppDestination
     let items: [(destination: AppDestination, title: String, icon: String)]
     let railWidth: CGFloat
+    let fullWidth: CGFloat
     let fullHeight: CGFloat
 
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let topClearance = max(fullHeight * 0.245, 124)
-        let dockWidth = min(56, max(46, railWidth - 12))
-        let dockShape = RoundedRectangle(cornerRadius: dockWidth * 0.44, style: .continuous)
+        let isLandscapeInner = fullWidth > fullHeight
+        let topClearance = isLandscapeInner ? max(fullHeight * 0.18, 102) : max(fullHeight * 0.245, 124)
+        let dockWidth = min(56, max(48, railWidth - 14))
+        let dockShape = Capsule(style: .continuous)
 
         VStack(spacing: 0) {
             // Top clearance under iOS 27 system clock & battery/Wi-Fi ring (pass-through touches)
@@ -991,9 +995,10 @@ struct AuroraDuoSideRail: View {
                 .frame(height: topClearance)
                 .allowsHitTesting(false)
 
-            Spacer(minLength: 8)
+            Spacer(minLength: 10)
+                .allowsHitTesting(false)
 
-            VStack(spacing: 7) {
+            VStack(spacing: isLandscapeInner ? 8 : 7) {
                 ForEach(items, id: \.destination) { item in
                     let active = selection == item.destination
                     Button {
@@ -1011,7 +1016,7 @@ struct AuroraDuoSideRail: View {
                                             RoundedRectangle(cornerRadius: 12, style: .continuous)
                                                 .stroke(AuroraColor.goldStroke, lineWidth: AuroraStroke.regular)
                                         )
-                                        .frame(width: dockWidth - 8, height: 30)
+                                        .frame(width: dockWidth - 10, height: 30)
                                 }
                                 Image(systemName: item.icon)
                                     .font(.system(size: 16.5, weight: active ? .semibold : .regular))
@@ -1031,20 +1036,23 @@ struct AuroraDuoSideRail: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(AuroraPressStyle(scale: 0.92))
+                    .accessibilityLabel(item.title)
                 }
             }
-            .padding(.vertical, 10)
+            .padding(.vertical, 14)
             .frame(width: dockWidth)
-            .background(dockShape.fill(AuroraSurface.card(scheme)))
-            .overlay(dockShape.stroke(AuroraColor.goldStroke.opacity(0.60), lineWidth: AuroraStroke.regular))
+            .background(dockShape.fill(AuroraSurface.card(scheme).opacity(scheme == .dark ? 0.94 : 0.96)))
+            .overlay(dockShape.stroke(AuroraColor.goldStroke.opacity(0.65), lineWidth: AuroraStroke.hairline))
             .shadow(
-                color: Color.black.opacity(scheme == .dark ? 0.28 : 0.06),
-                radius: 12,
+                color: Color.black.opacity(scheme == .dark ? 0.30 : 0.07),
+                radius: 14,
                 x: 0,
-                y: 4
+                y: 5
             )
 
-            Spacer(minLength: 14)
+            Color.clear
+                .frame(height: isLandscapeInner ? 20 : 16)
+                .allowsHitTesting(false)
         }
         .frame(width: railWidth, height: fullHeight)
     }

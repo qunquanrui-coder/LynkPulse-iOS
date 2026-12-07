@@ -121,7 +121,17 @@ private struct AdaptiveRootView: View {
     @State private var compactTab: AppDestination = .dashboard
     @State private var activeModalDestination: AppDestination?
     @State private var duoTrailingSafeInset: CGFloat = 0
+    @State private var duoFullWindowWidth: CGFloat = 390
     @State private var duoFullWindowHeight: CGFloat = 780
+
+    private var isDuoScreen: Bool {
+        duoTrailingSafeInset >= 44
+    }
+
+    /// 仅标准 iPad 宽屏使用左侧分栏；iPhone Duo（无论外屏还是展开内屏）统一采用全宽画布 + 右侧悬浮胶囊导航轨
+    private var useIPadSplitView: Bool {
+        horizontalSizeClass == .regular && !isDuoScreen
+    }
 
     private static let sidebarPrimary: [AppDestination] = [
         .dashboard, .vehicleInfo, .connect, .profile
@@ -132,9 +142,12 @@ private struct AdaptiveRootView: View {
     ]
 
     var body: some View {
-        Group {
-            if horizontalSizeClass == .regular {
-                // iPhone Duo 展开屏 / iPad 宽屏自适应分栏
+        ZStack(alignment: .topTrailing) {
+            Color.clear
+                .ignoresSafeArea()
+
+            if useIPadSplitView {
+                // 标准 iPad 宽屏自适应左侧分栏
                 NavigationSplitView {
                     List(selection: $selectedDestination) {
                         Section("主空间") {
@@ -171,89 +184,87 @@ private struct AdaptiveRootView: View {
                     destinationView(selectedDestination ?? .dashboard)
                 }
             } else {
-                // iPhone 竖屏（底部导航栏）与 iPhone Duo 外屏（右侧垂直胶囊导航轨）自适应
+                // 标准 iPhone（底部 4 栏）与 iPhone Duo 外屏 / 展开内屏（全宽画布 + 右侧垂直悬浮胶囊导航轨）
                 let tabItems: [(destination: AppDestination, title: String, icon: String)] = [
                     (.dashboard, "首页", "house"),
                     (.vehicleInfo, "车辆", "car"),
                     (.connect, "互联", "arrow.left.arrow.right"),
                     (.profile, "我的", "person.circle")
                 ]
-                let isDuoOuterScreen = duoTrailingSafeInset >= 44
 
-                ZStack(alignment: .topTrailing) {
-                    Color.clear
-                        .ignoresSafeArea()
+                TabView(selection: $compactTab) {
+                    DashboardView(store: store) { dest in
+                        navigateCompact(to: dest)
+                    }
+                    .toolbar(.hidden, for: .tabBar)
+                    .tabItem { Label("首页", systemImage: "house") }
+                    .tag(AppDestination.dashboard)
 
-                    TabView(selection: $compactTab) {
-                        DashboardView(store: store) { dest in
+                    NavigationStack {
+                        VehicleInfoView(store: store, control: store.vehicleControl) { dest in
                             navigateCompact(to: dest)
                         }
-                        .toolbar(.hidden, for: .tabBar)
-                        .tabItem { Label("首页", systemImage: "house") }
-                        .tag(AppDestination.dashboard)
-
-                        NavigationStack {
-                            VehicleInfoView(store: store, control: store.vehicleControl) { dest in
-                                navigateCompact(to: dest)
-                            }
-                        }
-                        .toolbar(.hidden, for: .tabBar)
-                        .tabItem { Label("车辆", systemImage: "car") }
-                        .tag(AppDestination.vehicleInfo)
-
-                        ConnectHubView(store: store) { dest in
-                            navigateCompact(to: dest)
-                        }
-                        .toolbar(.hidden, for: .tabBar)
-                        .tabItem { Label("互联", systemImage: "arrow.left.arrow.right") }
-                        .tag(AppDestination.connect)
-
-                        ProfileSettingsView(store: store) { dest in
-                            navigateCompact(to: dest)
-                        }
-                        .toolbar(.hidden, for: .tabBar)
-                        .tabItem { Label("我的", systemImage: "person.circle") }
-                        .tag(AppDestination.profile)
                     }
-                    .environment(\.isDuoCoverScreen, isDuoOuterScreen)
-                    .safeAreaInset(edge: .bottom) {
-                        if !isDuoOuterScreen {
-                            AuroraTabBar(selection: $compactTab, items: tabItems)
-                        }
-                    }
+                    .toolbar(.hidden, for: .tabBar)
+                    .tabItem { Label("车辆", systemImage: "car") }
+                    .tag(AppDestination.vehicleInfo)
 
-                    GeometryReader { geo in
-                        Color.clear
-                            .onAppear {
-                                duoTrailingSafeInset = geo.safeAreaInsets.trailing
-                                duoFullWindowHeight = geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom
-                            }
-                            .onChange(of: geo.safeAreaInsets.trailing) { newTrailing in
-                                duoTrailingSafeInset = newTrailing
-                                duoFullWindowHeight = geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom
-                            }
-                            .onChange(of: geo.size.height) { newHeight in
-                                duoFullWindowHeight = newHeight + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom
-                            }
+                    ConnectHubView(store: store) { dest in
+                        navigateCompact(to: dest)
                     }
-                    .allowsHitTesting(false)
+                    .toolbar(.hidden, for: .tabBar)
+                    .tabItem { Label("互联", systemImage: "arrow.left.arrow.right") }
+                    .tag(AppDestination.connect)
 
-                    if isDuoOuterScreen {
-                        AuroraDuoSideRail(
-                            selection: $compactTab,
-                            items: tabItems,
-                            railWidth: duoTrailingSafeInset,
-                            fullHeight: duoFullWindowHeight
-                        )
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                        .ignoresSafeArea()
-                        .transition(.opacity)
+                    ProfileSettingsView(store: store) { dest in
+                        navigateCompact(to: dest)
+                    }
+                    .toolbar(.hidden, for: .tabBar)
+                    .tabItem { Label("我的", systemImage: "person.circle") }
+                    .tag(AppDestination.profile)
+                }
+                .environment(\.isDuoCoverScreen, isDuoScreen)
+                .safeAreaInset(edge: .bottom) {
+                    if !isDuoScreen {
+                        AuroraTabBar(selection: $compactTab, items: tabItems)
                     }
                 }
                 .sheet(item: $activeModalDestination) { dest in
                     modalSheetView(for: dest)
                 }
+
+                if isDuoScreen {
+                    AuroraDuoSideRail(
+                        selection: $compactTab,
+                        items: tabItems,
+                        railWidth: duoTrailingSafeInset,
+                        fullWidth: duoFullWindowWidth,
+                        fullHeight: duoFullWindowHeight
+                    )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                    .ignoresSafeArea()
+                    .transition(.opacity)
+                }
             }
+
+            GeometryReader { geo in
+                Color.clear
+                    .onAppear {
+                        duoTrailingSafeInset = geo.safeAreaInsets.trailing
+                        duoFullWindowWidth = geo.size.width + geo.safeAreaInsets.leading + geo.safeAreaInsets.trailing
+                        duoFullWindowHeight = geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom
+                    }
+                    .onChange(of: geo.safeAreaInsets.trailing) { newTrailing in
+                        duoTrailingSafeInset = newTrailing
+                        duoFullWindowWidth = geo.size.width + geo.safeAreaInsets.leading + newTrailing
+                        duoFullWindowHeight = geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom
+                    }
+                    .onChange(of: geo.size) { newSize in
+                        duoFullWindowWidth = newSize.width + geo.safeAreaInsets.leading + geo.safeAreaInsets.trailing
+                        duoFullWindowHeight = newSize.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom
+                    }
+            }
+            .allowsHitTesting(false)
         }
         .onOpenURL { url in
             store.handleIncomingURL(url) { destination in
@@ -273,8 +284,8 @@ private struct AdaptiveRootView: View {
                 handleAppIntentRoute(target)
             }
         }
-        .onChange(of: horizontalSizeClass) { newSizeClass in
-            if newSizeClass == .regular {
+        .onChange(of: useIPadSplitView) { isSplit in
+            if isSplit {
                 if let modal = activeModalDestination {
                     activeModalDestination = nil
                     selectedDestination = modal
@@ -321,7 +332,7 @@ private struct AdaptiveRootView: View {
     }
 
     private func navigate(to destination: AppDestination) {
-        if horizontalSizeClass == .regular {
+        if useIPadSplitView {
             selectedDestination = destination
         } else {
             navigateCompact(to: destination)
