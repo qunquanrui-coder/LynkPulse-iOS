@@ -35,7 +35,7 @@ struct DashboardView: View {
                 .auroraPageContainer(topPadding: 14, bottomPadding: 20)
             }
             .background(AuroraBackdrop())
-            .navigationBarHidden(true)
+            .toolbar(.hidden, for: .navigationBar)
             .refreshable {
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 if store.boundVehicle != nil {

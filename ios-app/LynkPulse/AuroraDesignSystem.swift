@@ -378,7 +378,7 @@ private struct AuroraPageContainerModifier: ViewModifier {
         content
             .padding(.leading, isDuoWideInner ? 20 : AuroraMetrics.pagePadding)
             .padding(.trailing, isDuoCover ? 10 : AuroraMetrics.pagePadding)
-            .padding(.top, isDuoCover ? max(topPadding, 14) : topPadding)
+            .padding(.top, isDuoWideInner ? max(topPadding, 22) : (isDuoCover ? max(topPadding, 16) : topPadding))
             .padding(.bottom, isDuoCover ? 18 : bottomPadding)
             .frame(maxWidth: isDuoWideInner ? 860 : 560)
             .frame(maxWidth: .infinity)
@@ -973,10 +973,12 @@ struct AuroraTabBar: View {
 // MARK: - iPhone Duo (Outer Cover & Unfolded Inner) Right-Side Floating Capsule Dock
 
 /// 专为 iPhone Duo 外屏与展开内屏右侧状态栏下方区域定制的垂直悬浮胶囊导航轨：
-/// 精确与右上角系统时钟/电量圆环同轴居中，落于右手拇指自然触控区，彻底释放左侧全宽画布。
+/// 精确与右上角系统时钟/电量圆环同轴居中；展开内屏额外在上方提供「车控与工具」快捷悬浮胶囊，随时一键直达。
 struct AuroraDuoSideRail: View {
     @Binding var selection: AppDestination
     let items: [(destination: AppDestination, title: String, icon: String)]
+    var quickTools: [AppDestination] = []
+    var onOpenTool: ((AppDestination) -> Void)? = nil
     let railWidth: CGFloat
     let fullWidth: CGFloat
     let fullHeight: CGFloat
@@ -985,15 +987,77 @@ struct AuroraDuoSideRail: View {
 
     var body: some View {
         let isLandscapeInner = fullWidth > fullHeight
-        let topClearance = isLandscapeInner ? max(fullHeight * 0.18, 102) : max(fullHeight * 0.245, 124)
+        let topClearance = isLandscapeInner ? max(fullHeight * 0.175, 104) : max(fullHeight * 0.245, 124)
         let dockWidth = min(56, max(48, railWidth - 14))
         let dockShape = Capsule(style: .continuous)
+        let showQuickToolsPill = isLandscapeInner && !quickTools.isEmpty && onOpenTool != nil && fullHeight >= 520
 
         VStack(spacing: 0) {
             // Top clearance under iOS 27 system clock & battery/Wi-Fi ring (pass-through touches)
             Color.clear
                 .frame(height: topClearance)
                 .allowsHitTesting(false)
+
+            // 展开内屏：右上角「车控与工具」快捷悬浮胶囊（对齐 iOS 27 双胶囊右侧栏规范）
+            if showQuickToolsPill, let onOpenTool {
+                VStack(spacing: 4) {
+                    Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        onOpenTool(.remote)
+                    } label: {
+                        Image(systemName: "video")
+                            .font(.system(size: 16, weight: .medium))
+                            .foregroundStyle(.primary)
+                            .frame(width: dockWidth - 8, height: 34)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(AuroraPressStyle(scale: 0.90))
+                    .accessibilityLabel("车外实况")
+
+                    Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        onOpenTool(.lightShow)
+                    } label: {
+                        Image(systemName: "bolt.fill")
+                            .font(.system(size: 16, weight: .medium))
+                            .foregroundStyle(AuroraColor.brand)
+                            .frame(width: dockWidth - 8, height: 34)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(AuroraPressStyle(scale: 0.90))
+                    .accessibilityLabel("灯语控制")
+
+                    Menu {
+                        Section("车控与工具") {
+                            ForEach(quickTools) { tool in
+                                Button {
+                                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                    onOpenTool(tool)
+                                } label: {
+                                    Label(tool.title, systemImage: tool.systemImage)
+                                }
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "square.grid.2x2")
+                            .font(.system(size: 16, weight: .medium))
+                            .foregroundStyle(.primary)
+                            .frame(width: dockWidth - 8, height: 34)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("车控与工具菜单")
+                }
+                .padding(.vertical, 8)
+                .frame(width: dockWidth)
+                .background(dockShape.fill(AuroraSurface.card(scheme).opacity(scheme == .dark ? 0.94 : 0.96)))
+                .overlay(dockShape.stroke(AuroraColor.goldStroke.opacity(0.60), lineWidth: AuroraStroke.hairline))
+                .shadow(
+                    color: Color.black.opacity(scheme == .dark ? 0.28 : 0.06),
+                    radius: 12,
+                    x: 0,
+                    y: 4
+                )
+            }
 
             Spacer(minLength: 10)
                 .allowsHitTesting(false)

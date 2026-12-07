@@ -47,7 +47,7 @@ struct ConnectHubView: View {
                 .auroraPageContainer(topPadding: 16, bottomPadding: 24)
             }
             .background(AuroraBackdrop())
-            .navigationBarHidden(true)
+            .toolbar(.hidden, for: .navigationBar)
             .refreshable {
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 if store.boundVehicle != nil {

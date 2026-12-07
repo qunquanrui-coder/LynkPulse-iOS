@@ -5,8 +5,8 @@ struct DiagnosticsView: View {
     @ObservedObject var store: AppSessionStore
 
     private var appVersionLabel: String {
-        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.6"
-        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "40"
+        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.7"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "41"
         return build.isEmpty ? "v\(ver)" : "v\(ver) (Build \(build))"
     }
 

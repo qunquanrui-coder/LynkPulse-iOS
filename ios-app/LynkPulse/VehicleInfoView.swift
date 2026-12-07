@@ -1710,7 +1710,7 @@ private struct VehicleSharePosterCard: View {
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                 Spacer()
-                Text("v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.6")")
+                Text("v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.7")")
                     .font(.caption2.monospaced().weight(.semibold))
                     .foregroundStyle(AuroraFeature.vehicle.color)
             }

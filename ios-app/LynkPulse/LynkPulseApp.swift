@@ -192,37 +192,39 @@ private struct AdaptiveRootView: View {
                     (.profile, "我的", "person.circle")
                 ]
 
-                TabView(selection: $compactTab) {
+                // 使用纯 SwiftUI 状态保持四栏容器（避免 iOS 27 宽屏 TabView 顶部安全区错位裁切标题）
+                ZStack {
                     DashboardView(store: store) { dest in
                         navigateCompact(to: dest)
                     }
-                    .toolbar(.hidden, for: .tabBar)
-                    .tabItem { Label("首页", systemImage: "house") }
-                    .tag(AppDestination.dashboard)
+                    .opacity(compactTab == .dashboard ? 1 : 0)
+                    .allowsHitTesting(compactTab == .dashboard)
+                    .accessibilityHidden(compactTab != .dashboard)
 
                     NavigationStack {
                         VehicleInfoView(store: store, control: store.vehicleControl) { dest in
                             navigateCompact(to: dest)
                         }
                     }
-                    .toolbar(.hidden, for: .tabBar)
-                    .tabItem { Label("车辆", systemImage: "car") }
-                    .tag(AppDestination.vehicleInfo)
+                    .opacity(compactTab == .vehicleInfo ? 1 : 0)
+                    .allowsHitTesting(compactTab == .vehicleInfo)
+                    .accessibilityHidden(compactTab != .vehicleInfo)
 
                     ConnectHubView(store: store) { dest in
                         navigateCompact(to: dest)
                     }
-                    .toolbar(.hidden, for: .tabBar)
-                    .tabItem { Label("互联", systemImage: "arrow.left.arrow.right") }
-                    .tag(AppDestination.connect)
+                    .opacity(compactTab == .connect ? 1 : 0)
+                    .allowsHitTesting(compactTab == .connect)
+                    .accessibilityHidden(compactTab != .connect)
 
                     ProfileSettingsView(store: store) { dest in
                         navigateCompact(to: dest)
                     }
-                    .toolbar(.hidden, for: .tabBar)
-                    .tabItem { Label("我的", systemImage: "person.circle") }
-                    .tag(AppDestination.profile)
+                    .opacity(compactTab == .profile ? 1 : 0)
+                    .allowsHitTesting(compactTab == .profile)
+                    .accessibilityHidden(compactTab != .profile)
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .environment(\.isDuoCoverScreen, isDuoScreen)
                 .safeAreaInset(edge: .bottom) {
                     if !isDuoScreen {
@@ -237,6 +239,10 @@ private struct AdaptiveRootView: View {
                     AuroraDuoSideRail(
                         selection: $compactTab,
                         items: tabItems,
+                        quickTools: Self.sidebarUtilities,
+                        onOpenTool: { dest in
+                            navigateCompact(to: dest)
+                        },
                         railWidth: duoTrailingSafeInset,
                         fullWidth: duoFullWindowWidth,
                         fullHeight: duoFullWindowHeight
