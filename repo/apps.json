@@ -13,27 +13,27 @@
       "bundleIdentifier": "com.qunquanrui.xuewantrial",
       "developerName": "LynkPulse · 个人非商用版",
       "subtitle": "暖沙流金座舱 · 全场景灯语 · 动态壁纸 · 远程看车 · 多屏装机",
-      "version": "2.0.3",
-      "buildVersion": "37",
-      "versionDate": "2026-12-07T02:18:46Z",
-      "versionDescription": "1. 精简为纯净四栏导航架构：面向个人日常自用场景移除「反馈」菜单入口，主导航统一收敛为「首页 · 车辆 · 互联 · 我的」四维空间。\n2. 全形态导航条同步优化：标准 iPhone 底部导航栏、iPhone Duo 折叠外屏右侧垂直悬浮胶囊导航轨与展开内屏侧栏同步切换至四栏排布，优化外屏右侧导航按钮纵向间距与触控热区。\n3. 延续 iPhone Duo 外屏右侧导航防遮挡适配、领克 900 双视角 5 色工业线稿、10 项全场景灯语控制（含 7 款原厂与市场注视样式）、动态壁纸本地 MP4 循环预览与同证书无缝覆盖安装。",
-      "downloadURL": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/download/v2.0.3/LynkPulse-unsigned.ipa",
-      "localizedDescription": "领驭 900（LynkPulse）—— 面向领克 900 与自研车机生态的 100% 原生 SwiftUI 独立 iOS 客户端（仅限个人学习与自用，禁止商用）：\n• 暖沙流金座舱视觉 & 四维空间（首页 / 车辆 / 互联 / 我的）：支持白天/黑夜/跟随系统外观、自定义车辆名称与领克 900 车辆线图 5 色定制\n• iPhone Duo 内外屏深度适配：外屏专属右侧垂直悬浮胶囊导航栏 + 展开内屏双栏自适应\n• 六维车辆状态看板：今日能量双圆环、俯视线稿四轮胎压、空气悬架、电池健康、90 天本地趋势图与 3x 车况海报\n• 10 项灯语场景控制：支持前/后屏独立配置、7 款原厂与市场注视样式选择、车机灯语库播放与行车安全提示\n• 动态壁纸：远程壁纸状态查看 + 本地 MP4 宽屏循环预览 + 局域网扫码直传车机\n• WebRTC 远程看车与喊话、4 步车机多屏无线安装、行车记录仪热点画廊与 Siri 快捷指令",
+      "version": "2.0.4",
+      "buildVersion": "38",
+      "versionDate": "2026-12-07T05:31:17Z",
+      "versionDescription": "1. 车机安装页自动查新版与醒目刷新：进入页面自动查询在线最新车机版本，右上角恢复「查新版」按钮；每张组件卡片同时展示在线最新版本（版本号、Build 与包体大小）与本地缓存包摘要，检测到线上更新时自动高亮「有新版」标签。\n2. 安装包删除选项回归：所有官方已缓存组件新增「删除缓存」按钮，已选自定义 APK 与文档目录 APK 列表同步支持一键删除。\n3. ADB 连接后一键清理车机残留缓存：连接车机无线调试后直接展示完整设备信息、用户空间与已装套件，新增「清理车机残留缓存」（安全清理 /data/local/tmp 残留 APK 并执行 pm trim-caches，不影响应用登录与数据）与「多空间彻底卸载」维护入口，并恢复全网段 /24 扫描与只读探测。",
+      "downloadURL": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/download/v2.0.4/LynkPulse-unsigned.ipa",
+      "localizedDescription": "领驭 900（LynkPulse）—— 面向领克 900 与自研车机生态的 100% 原生 SwiftUI 独立 iOS 客户端（仅限个人学习与自用，禁止商用）：\n• 暖沙流金座舱视觉 & 四维空间（首页 / 车辆 / 互联 / 我的）：支持白天/黑夜/跟随系统外观、自定义车辆名称与领克 900 车辆线图 5 色定制\n• iPhone Duo 内外屏深度适配：外屏专属右侧垂直悬浮胶囊导航栏 + 展开内屏双栏自适应\n• 六维车辆状态看板：今日能量双圆环、俯视线稿四轮胎压、空气悬架、电池健康、90 天本地趋势图与 3x 车况海报\n• 10 项灯语场景控制：支持前/后屏独立配置、7 款原厂与市场注视样式选择、车机灯语库播放与行车安全提示\n• 动态壁纸：远程壁纸状态查看 + 本地 MP4 宽屏循环预览 + 局域网扫码直传车机\n• 车机安装与维护：在线查新版、缓存包校验与删除、ADB 连接后一键清理车机残留缓存、多空间彻底卸载与 4 步无线装机",
       "iconURL": "https://cdn.jsdelivr.net/gh/qunquanrui-coder/LynkPulse-iOS@main/ios-app/LynkPulse/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
       "tintColor": "#94692B",
-      "size": 11045483,
+      "size": 11091715,
       "minOSVersion": "16.0",
       "category": "utilities",
       "versions": [
         {
-          "version": "2.0.3",
-          "buildVersion": "37",
-          "date": "2026-12-07T02:18:46Z",
-          "localizedDescription": "1. 精简为纯净四栏导航架构：移除「反馈」菜单入口，主导航统一收敛为「首页 · 车辆 · 互联 · 我的」四维空间。\n2. 全形态导航条同步微调：标准 iPhone 底部栏、iPhone Duo 外屏右侧垂直胶囊导航轨与展开内屏侧栏同步切换至四栏排布，优化纵向间距与触控热区。\n3. 延续领克 900 双视角 5 色工业线稿、10 项全场景灯语控制、动态壁纸本地预览与同证书覆盖升级。",
-          "downloadURL": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/download/v2.0.3/LynkPulse-unsigned.ipa",
-          "size": 11045483,
+          "version": "2.0.4",
+          "buildVersion": "38",
+          "date": "2026-12-07T05:31:17Z",
+          "localizedDescription": "1. 车机安装页自动查新版并恢复「查新版」按钮，同屏展示在线最新版本、本地缓存摘要与「有新版」高亮。\n2. 全面恢复官方缓存包与本地文档目录 APK 删除按钮。\n3. ADB 连接后新增「清理车机残留缓存」（/data/local/tmp 残留与 pm trim-caches）与完整设备信息、多空间彻底卸载维护栏，并恢复全网段 /24 扫描与只读探测。",
+          "downloadURL": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/download/v2.0.4/LynkPulse-unsigned.ipa",
+          "size": 11091715,
           "minOSVersion": "16.0",
-          "sha256": "9200940615f2d9ee80ff3e400943506655a1ff174fccdbba0543f07d053cd616"
+          "sha256": "127057ff63338a8565a2008971591428bc1c6eb91b5b7db3c891dc12ca0bf994"
         }
       ],
       "appPermissions": {
@@ -45,19 +45,19 @@
           "NSLocalNetworkUsageDescription": "发现并连接同一热点或局域网内的车机，执行无线安装、行车记录仪视频传输、动态壁纸上传与灯语创作作品推送。"
         }
       },
-      "sha256": "9200940615f2d9ee80ff3e400943506655a1ff174fccdbba0543f07d053cd616"
+      "sha256": "127057ff63338a8565a2008971591428bc1c6eb91b5b7db3c891dc12ca0bf994"
     }
   ],
   "news": [
     {
-      "title": "v2.0.3 纯净四栏导航精简",
-      "identifier": "lynkpulse-ios-v2-0-3",
-      "caption": "移除个人自用无需的「反馈」菜单，主导航收敛为「首页 · 车辆 · 互联 · 我的」四栏架构，并同步优化 iPhone Duo 外屏右侧导航轨热区。",
-      "date": "2026-12-07T02:18:46Z",
+      "title": "v2.0.4 车机安装与缓存清理升级",
+      "identifier": "lynkpulse-ios-v2-0-4",
+      "caption": "恢复在线自动查新版、缓存安装包删除按钮，并在 ADB 连接后新增一键清理车机残留缓存与多空间维护面板。",
+      "date": "2026-12-07T05:31:17Z",
       "tintColor": "#94692B",
       "notify": true,
       "appID": "com.qunquanrui.xuewantrial",
-      "url": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/tag/v2.0.3"
+      "url": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/tag/v2.0.4"
     }
   ]
 }
