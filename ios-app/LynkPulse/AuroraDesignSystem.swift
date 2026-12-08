@@ -378,7 +378,7 @@ private struct AuroraPageContainerModifier: ViewModifier {
         content
             .padding(.leading, isDuoWideInner ? 20 : AuroraMetrics.pagePadding)
             .padding(.trailing, isDuoCover ? 10 : AuroraMetrics.pagePadding)
-            .padding(.top, isDuoWideInner ? max(topPadding, 22) : (isDuoCover ? max(topPadding, 16) : topPadding))
+            .padding(.top, isDuoCover ? max(topPadding, 18) : topPadding)
             .padding(.bottom, isDuoCover ? 18 : bottomPadding)
             .frame(maxWidth: isDuoWideInner ? 860 : 560)
             .frame(maxWidth: .infinity)
@@ -1118,7 +1118,8 @@ struct AuroraDuoSideRail: View {
                 .frame(height: isLandscapeInner ? 20 : 16)
                 .allowsHitTesting(false)
         }
-        .frame(width: railWidth, height: fullHeight)
+        .frame(width: railWidth)
+        .frame(maxHeight: .infinity)
     }
 }
 

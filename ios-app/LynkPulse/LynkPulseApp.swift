@@ -142,10 +142,7 @@ private struct AdaptiveRootView: View {
     ]
 
     var body: some View {
-        ZStack(alignment: .topTrailing) {
-            Color.clear
-                .ignoresSafeArea()
-
+        Group {
             if useIPadSplitView {
                 // 标准 iPad 宽屏自适应左侧分栏
                 NavigationSplitView {
@@ -184,7 +181,7 @@ private struct AdaptiveRootView: View {
                     destinationView(selectedDestination ?? .dashboard)
                 }
             } else {
-                // 标准 iPhone（底部 4 栏）与 iPhone Duo 外屏 / 展开内屏（全宽画布 + 右侧垂直悬浮胶囊导航轨）
+                // 标准 iPhone（底部 4 栏）与 iPhone Duo 外屏 / 展开内屏（全宽画布 + 右侧悬浮胶囊导航轨）
                 let tabItems: [(destination: AppDestination, title: String, icon: String)] = [
                     (.dashboard, "首页", "house"),
                     (.vehicleInfo, "车辆", "car"),
@@ -192,7 +189,7 @@ private struct AdaptiveRootView: View {
                     (.profile, "我的", "person.circle")
                 ]
 
-                // 使用纯 SwiftUI 状态保持四栏容器（避免 iOS 27 宽屏 TabView 顶部安全区错位裁切标题）
+                // 主内容区严格遵循系统安全区，绝不与全屏 ignoresSafeArea 兄弟节点混放，避免顶部被负向偏移裁切
                 ZStack {
                     DashboardView(store: store) { dest in
                         navigateCompact(to: dest)
@@ -231,28 +228,30 @@ private struct AdaptiveRootView: View {
                         AuroraTabBar(selection: $compactTab, items: tabItems)
                     }
                 }
+                .overlay {
+                    if isDuoScreen {
+                        AuroraDuoSideRail(
+                            selection: $compactTab,
+                            items: tabItems,
+                            quickTools: Self.sidebarUtilities,
+                            onOpenTool: { dest in
+                                navigateCompact(to: dest)
+                            },
+                            railWidth: duoTrailingSafeInset,
+                            fullWidth: duoFullWindowWidth,
+                            fullHeight: duoFullWindowHeight
+                        )
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                        .ignoresSafeArea()
+                        .transition(.opacity)
+                    }
+                }
                 .sheet(item: $activeModalDestination) { dest in
                     modalSheetView(for: dest)
                 }
-
-                if isDuoScreen {
-                    AuroraDuoSideRail(
-                        selection: $compactTab,
-                        items: tabItems,
-                        quickTools: Self.sidebarUtilities,
-                        onOpenTool: { dest in
-                            navigateCompact(to: dest)
-                        },
-                        railWidth: duoTrailingSafeInset,
-                        fullWidth: duoFullWindowWidth,
-                        fullHeight: duoFullWindowHeight
-                    )
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                    .ignoresSafeArea()
-                    .transition(.opacity)
-                }
             }
-
+        }
+        .background {
             GeometryReader { geo in
                 Color.clear
                     .onAppear {

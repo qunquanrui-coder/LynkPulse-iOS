@@ -29,8 +29,8 @@ struct ProfileSettingsView: View {
     }
 
     private var appVersionLabel: String {
-        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.9"
-        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "43"
+        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.10"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "44"
         return "v\(ver) (Build \(build))"
     }
 
