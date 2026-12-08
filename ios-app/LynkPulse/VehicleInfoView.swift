@@ -20,6 +20,7 @@ struct VehicleInfoView: View {
     var onNavigate: ((AppDestination) -> Void)? = nil
 
     @AppStorage("car_line_art_color") private var lineArtColorRaw: String = CarLineArtColor.classicOrange.rawValue
+    @AppStorage("vehicle_show_all_telemetry_fields") private var showAllTelemetryFields = false
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.colorScheme) private var scheme
 
@@ -35,6 +36,13 @@ struct VehicleInfoView: View {
 
     private var lineArtColor: CarLineArtColor {
         CarLineArtColor.load(raw: lineArtColorRaw)
+    }
+
+    private var activeTelemetry: VehicleTelemetrySnapshot {
+        if showAllTelemetryFields && !control.vehicleState.isEmpty {
+            return VehicleTelemetrySnapshot.parse(from: control.vehicleState, includeAllFields: true)
+        }
+        return control.vehicleTelemetry
     }
 
     private static let timeFormatter: DateFormatter = {
@@ -576,7 +584,7 @@ struct VehicleInfoView: View {
                             )
                             .overlay(
                                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .stroke(active ? AuroraColor.goldStroke : AuroraColor.cardStroke, lineWidth: active ? 1.0 : 0.6)
+                                    .stroke(active ? AuroraColor.goldStroke : AuroraColor.cardStroke, lineWidth: active ? AuroraStroke.regular : AuroraStroke.hairline)
                             )
                     }
                     .buttonStyle(AuroraPressStyle(scale: 0.96))
@@ -591,17 +599,30 @@ struct VehicleInfoView: View {
         switch selectedCategory {
         case .overview:
             VStack(spacing: 16) {
-                categoryMetricsCard(sectionIds: ["driving", "climate", "environment", "trip", "owner_insights"], fallbackAllPrimary: true)
+                categoryMetricsCard(
+                    sectionIds: showAllTelemetryFields
+                        ? ["driving", "climate", "environment", "trip", "owner_insights", "suspension", "thermal", "energy_usage", "other"]
+                        : ["driving", "climate", "environment", "trip", "owner_insights"],
+                    includeEngineering: showAllTelemetryFields,
+                    fallbackAllPrimary: true
+                )
                 if let share = control.telemetryMetrics.powertrainShare {
                     powertrainShareCard(share: share)
                 }
                 if !control.telemetryHistory.isEmpty {
                     telemetryTrendsCard(records: control.telemetryHistory)
                 }
-                Toggle("页面打开时每 15 秒自动同步车况", isOn: $autoRefreshEnabled)
-                    .font(.footnote)
-                    .padding(14)
-                    .auroraCard(cornerRadius: AuroraMetrics.radiusMD)
+                VStack(spacing: 0) {
+                    Toggle("显示全部车机字段（含 0 值与未介入状态）", isOn: $showAllTelemetryFields)
+                        .font(.footnote)
+                        .padding(14)
+                    AuroraRowDivider()
+                        .padding(.horizontal, 14)
+                    Toggle("页面打开时每 15 秒自动同步车况", isOn: $autoRefreshEnabled)
+                        .font(.footnote)
+                        .padding(14)
+                }
+                .auroraCard(cornerRadius: AuroraMetrics.radiusMD)
             }
         case .chassis:
             categoryMetricsCard(sectionIds: ["suspension", "tires", "driving"], includeEngineering: true)
@@ -616,8 +637,8 @@ struct VehicleInfoView: View {
             }
         case .health:
             VStack(spacing: 16) {
-                categoryMetricsCard(sectionIds: ["battery", "thermal", "owner_insights"], includeEngineering: true)
-                if !control.vehicleTelemetry.engineeringSections.isEmpty || !control.vehicleState.isEmpty {
+                categoryMetricsCard(sectionIds: ["battery", "thermal", "owner_insights", "other"], includeEngineering: true)
+                if !activeTelemetry.engineeringSections.isEmpty || !control.vehicleState.isEmpty {
                     engineeringParametersCard
                 }
             }
@@ -633,13 +654,13 @@ struct VehicleInfoView: View {
         fallbackAllPrimary: Bool = false
     ) -> some View {
         let baseSections = includeEngineering
-            ? control.vehicleTelemetry.sections
-            : control.vehicleTelemetry.primarySections
+            ? activeTelemetry.sections
+            : activeTelemetry.primarySections
         let matched = baseSections.filter { sectionIds.contains($0.id) }
         let metricsList = matched.flatMap(\.metrics)
         let finalMetrics = (!metricsList.isEmpty || !fallbackAllPrimary)
             ? metricsList
-            : control.vehicleTelemetry.primarySections.flatMap(\.metrics)
+            : activeTelemetry.primarySections.flatMap(\.metrics)
 
         if finalMetrics.isEmpty {
             AuroraEmptyState(
@@ -1725,7 +1746,7 @@ private struct VehicleSharePosterCard: View {
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                 Spacer()
-                Text("v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.8")")
+                Text("v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.9")")
                     .font(.caption2.monospaced().weight(.semibold))
                     .foregroundStyle(AuroraFeature.vehicle.color)
             }

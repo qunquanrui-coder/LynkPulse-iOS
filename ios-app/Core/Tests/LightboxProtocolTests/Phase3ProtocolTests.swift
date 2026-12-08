@@ -874,4 +874,43 @@ final class Phase3ProtocolTests: XCTestCase {
         let execFailed = ControlProtocolCodec.friendlyControlRejection(code: "EXECUTION_FAILED", message: nil, label: "设置基础灯语")
         XCTAssertTrue(execFailed.contains("保持暂停"))
     }
+
+    func testSchemaV7NestedTranslationsAndIncludeAllFields() {
+        let state: [String: String] = [
+            "driving.stability.esc_active": "false",
+            "driving.stability.abs_active": "true",
+            "driving.wheel_speed.front_left_quality": "good",
+            "driving.rear_quality": "good",
+            "climate.rear_quality": "valid",
+            "energy_usage.seats.heating_power_index": "0",
+            "environment.weather.typhoon_level": "0",
+            "environment.wiper.position_label": "静止",
+            "environment.wiper.parked": "true",
+            "thermal.engine.oil_level_status": "normal",
+            "owner_insights.charging.active": "false",
+            "owner_insights.charging.stop_reason_code": "0",
+            "owner_insights.vehicle_health.engine_oil_health_pct": "92"
+        ]
+
+        let filtered = VehicleTelemetrySnapshot.parse(from: state, includeAllFields: false)
+        let filteredKeys = Set(filtered.sections.flatMap(\.metrics).map(\.rawKey))
+        XCTAssertFalse(filteredKeys.contains("driving.stability.esc_active"))
+        XCTAssertFalse(filteredKeys.contains("energy_usage.seats.heating_power_index"))
+        XCTAssertFalse(filteredKeys.contains("environment.weather.typhoon_level"))
+        XCTAssertFalse(filteredKeys.contains("owner_insights.charging.stop_reason_code"))
+
+        let full = VehicleTelemetrySnapshot.parse(from: state, includeAllFields: true)
+        let fullByKey = Dictionary(uniqueKeysWithValues: full.sections.flatMap(\.metrics).map { ($0.rawKey, $0.label) })
+        XCTAssertEqual(fullByKey["driving.stability.esc_active"], "ESC 车身稳定介入")
+        XCTAssertEqual(fullByKey["driving.stability.abs_active"], "ABS 防抱死介入")
+        XCTAssertEqual(fullByKey["driving.wheel_speed.front_left_quality"], "左前轮速数据质量")
+        XCTAssertEqual(fullByKey["driving.rear_quality"], "后轮速数据质量")
+        XCTAssertEqual(fullByKey["climate.rear_quality"], "后排温度传感器质量")
+        XCTAssertEqual(fullByKey["energy_usage.seats.heating_power_index"], "座椅加热功耗指数")
+        XCTAssertEqual(fullByKey["environment.weather.typhoon_level"], "台风等级")
+        XCTAssertEqual(fullByKey["environment.wiper.parked"], "雨刮归位状态")
+        XCTAssertEqual(fullByKey["thermal.engine.oil_level_status"], "机油液位状态")
+        XCTAssertEqual(fullByKey["owner_insights.charging.stop_reason_code"], "停止充电原因码")
+        XCTAssertEqual(fullByKey["owner_insights.vehicle_health.engine_oil_health_pct"], "发动机机油健康度")
+    }
 }

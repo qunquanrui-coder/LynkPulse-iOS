@@ -160,7 +160,7 @@ public struct VehicleTelemetrySnapshot: Equatable, Sendable {
         officialAvailableSectionCount(in: flatState) > 0
     }
 
-    public static func parse(from flatState: [String: String]) -> VehicleTelemetrySnapshot {
+    public static func parse(from flatState: [String: String], includeAllFields: Bool = false) -> VehicleTelemetrySnapshot {
         guard !flatState.isEmpty else { return .empty }
 
         let lowerMap = Dictionary(
@@ -573,46 +573,49 @@ public struct VehicleTelemetrySnapshot: Equatable, Sendable {
                 let lowerFullKey = rawKey.lowercased()
                 if shouldHideTechnicalSubKey(namespace: entry.id, subKey: subKey) { continue }
                 guard isMeaningfulValue(subKey: subKey, value: trimmed) else { continue }
-                if isInactiveDiagnosticFlag(subKey: subKey, value: trimmed) { continue }
 
-                // Context-aware deduplication & zero-noise suppression for real Lynk & Co 900 schema v7
-                if entry.id == "suspension", hasSuspensionHeightLabel,
-                   (lowerSub == "height_level" || lowerSub == "target_height_level") {
-                    continue
-                }
-                if entry.id == "trip", hasTripFuelRange, lowerSub == "fuel.range_km" {
-                    continue
-                }
-                if entry.id == "trip", lowerSub == "fuel.instant_consumption_l_per_100km", isFalsyFlag(trimmed) {
-                    continue
-                }
-                if entry.id == "environment", hasWiperPositionLabel, lowerSub == "wiper.parked" {
-                    continue
-                }
-                if entry.id == "environment",
-                   (lowerSub == "weather.typhoon_level" || lowerSub == "weather.wind_level"),
-                   isFalsyFlag(trimmed) {
-                    continue
-                }
-                if entry.id == "energy_usage",
-                   (lowerSub == "seats.heating_power_index" || lowerSub == "seats.ventilation_power_index"),
-                   isFalsyFlag(trimmed) {
-                    continue
-                }
-                if entry.id == "driving",
-                   lowerSub.hasPrefix("stability."),
-                   lowerSub.hasSuffix("active"),
-                   isFalsyFlag(trimmed) {
-                    continue
-                }
-                if entry.id == "owner_insights", !isChargingActive,
-                   lowerSub.hasPrefix("charging."),
-                   lowerSub != "charging.state" && lowerSub != "charging.status" && lowerSub != "charging.session_energy_kwh" {
-                    continue
-                }
-                if entry.id == "owner_insights", !isExternalDischargeActive,
-                   lowerSub.hasPrefix("external_discharge.") {
-                    continue
+                if !includeAllFields {
+                    if isInactiveDiagnosticFlag(subKey: subKey, value: trimmed) { continue }
+
+                    // Context-aware deduplication & zero-noise suppression for real Lynk & Co 900 schema v7
+                    if entry.id == "suspension", hasSuspensionHeightLabel,
+                       (lowerSub == "height_level" || lowerSub == "target_height_level") {
+                        continue
+                    }
+                    if entry.id == "trip", hasTripFuelRange, lowerSub == "fuel.range_km" {
+                        continue
+                    }
+                    if entry.id == "trip", lowerSub == "fuel.instant_consumption_l_per_100km", isFalsyFlag(trimmed) {
+                        continue
+                    }
+                    if entry.id == "environment", hasWiperPositionLabel, lowerSub == "wiper.parked" {
+                        continue
+                    }
+                    if entry.id == "environment",
+                       (lowerSub == "weather.typhoon_level" || lowerSub == "weather.wind_level"),
+                       isFalsyFlag(trimmed) {
+                        continue
+                    }
+                    if entry.id == "energy_usage",
+                       (lowerSub == "seats.heating_power_index" || lowerSub == "seats.ventilation_power_index"),
+                       isFalsyFlag(trimmed) {
+                        continue
+                    }
+                    if entry.id == "driving",
+                       lowerSub.hasPrefix("stability."),
+                       lowerSub.hasSuffix("active"),
+                       isFalsyFlag(trimmed) {
+                        continue
+                    }
+                    if entry.id == "owner_insights", !isChargingActive,
+                       lowerSub.hasPrefix("charging."),
+                       lowerSub != "charging.state" && lowerSub != "charging.status" && lowerSub != "charging.session_energy_kwh" {
+                        continue
+                    }
+                    if entry.id == "owner_insights", !isExternalDischargeActive,
+                       lowerSub.hasPrefix("external_discharge.") {
+                        continue
+                    }
                 }
 
                 let metric = VehicleTelemetryMetric(
@@ -1591,6 +1594,35 @@ public struct VehicleTelemetrySnapshot: Equatable, Sendable {
             // Health booleans
             "suspension.fault": "空气悬架故障",
             "owner_insights.complete": "充电已结束",
+            // Nested schema v7 path mappings (ensures nested subkeys match exactFullLabels directly)
+            "wheel_speed.front_left_quality": "左前轮速数据质量",
+            "wheel_speed.front_right_quality": "右前轮速数据质量",
+            "wheel_speed.rear_left_quality": "左后轮速数据质量",
+            "wheel_speed.rear_right_quality": "右后轮速数据质量",
+            "wheel_speed.rear_quality": "后轮速数据质量",
+            "seats.heating_power_index": "座椅加热功耗指数",
+            "seats.ventilation_power_index": "座椅通风功耗指数",
+            "charging.plug_state_code": "充电枪连接状态码",
+            "charging.status_code": "充电状态码",
+            "charging.ac_mode_code": "交流充电模式码",
+            "charging.dc_mode_code": "直流充电模式码",
+            "charging.stop_reason_code": "停止充电原因码",
+            "charging.complete": "充电已结束",
+            "engine.oil_level_status": "机油液位状态",
+            "engine.coolant_display_pct": "发动机冷却液指示",
+            "coolant.display_pct": "发动机冷却液指示",
+            "vehicle_health.engine_oil_health_pct": "发动机机油健康度",
+            "engine_oil.health_pct": "发动机机油健康度",
+            "low_voltage.lifetime": "12V 小电瓶寿命",
+            "wiper.parked": "雨刮归位状态",
+            "weather.typhoon_level": "台风等级",
+            "weather.wind_level": "风力等级",
+            "weather.sensor_status": "天气传感器状态",
+            "weather.source_label": "天气数据来源",
+            "precipitation.sensor_status": "降雨传感器状态",
+            "precipitation.source_label": "降雨数据来源",
+            "suspension.fault_code": "空悬故障码",
+            "suspension.target_height_level": "目标悬架高度档位",
         ]
         let namespacedKey = namespace.isEmpty ? lower : "\(namespace.lowercased()).\(lower)"
         if let mapped = exactFullLabels[namespacedKey] ?? exactFullLabels[lower] {
