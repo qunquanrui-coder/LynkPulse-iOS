@@ -571,7 +571,7 @@ public struct VehicleTelemetrySnapshot: Equatable, Sendable {
                 let subKey = String(rawKey.dropFirst(prefix.count))
                 let lowerSub = subKey.lowercased()
                 let lowerFullKey = rawKey.lowercased()
-                if shouldHideTechnicalSubKey(namespace: entry.id, subKey: subKey) { continue }
+                if shouldHideTechnicalSubKey(namespace: entry.id, subKey: subKey, includeAllFields: includeAllFields) { continue }
                 guard isMeaningfulValue(subKey: subKey, value: trimmed) else { continue }
 
                 if !includeAllFields {
@@ -764,7 +764,7 @@ public struct VehicleTelemetrySnapshot: Equatable, Sendable {
         return diagnosticTokens.contains(where: { lowerKey.contains($0) })
     }
 
-    private static func shouldHideTechnicalSubKey(namespace: String, subKey: String) -> Bool {
+    private static func shouldHideTechnicalSubKey(namespace: String, subKey: String, includeAllFields: Bool = false) -> Bool {
         let ns = namespace.lowercased()
         let lower = subKey.lowercased()
         let leaf = lower.split(separator: ".").last.map(String.init) ?? lower
@@ -777,32 +777,51 @@ public struct VehicleTelemetrySnapshot: Equatable, Sendable {
         if ns == "powertrain", lower.hasPrefix("elec_motor_2.") || lower == "dc_power.kind" || leaf == "label" {
             return true
         }
-        // `thermal.engine.coolant_display_pct` reports 0% when engine is off (false-alarm noise); `oil_level_status` is raw enum code
-        if ns == "thermal", lower == "engine.coolant_display_pct" || lower == "engine.oil_level_status" {
-            return true
-        }
 
-        let hiddenExact: Set<String> = [
+        // Pure wire-envelope & protocol metadata: always hidden even in full-fields inspection mode
+        let alwaysHiddenExact: Set<String> = [
             "available", "supported", "valid", "ok", "read_only", "readonly",
             "revision", "configrevision", "config_revision",
             "updated_at", "updatedat", "sampled_at", "timestamp", "ts", "age_ms", "age_sec", "agems",
-            "source", "provider", "source_label", "electric_source",
+            "source", "provider", "electric_source",
             "raw", "raw_value", "raw_code", "code", "error", "reason", "schema", "version",
-            "stale", "cached", "fresh", "frame", "kind", "unit",
+            "cached", "fresh", "frame", "kind", "unit",
             "available_count", "field_count", "sample_count", "id", "index",
-            "power_pair_ready", "sensor_status", "unit_confirmed",
-            "physical_mapping_confirmed", "ecu_validity_confirmed",
-            "front_sensor_fan_running", "rear_sensor_fan_running"
+            "power_pair_ready", "unit_confirmed",
+            "physical_mapping_confirmed", "ecu_validity_confirmed"
         ]
-        if hiddenExact.contains(lower) || hiddenExact.contains(leaf) {
+        if alwaysHiddenExact.contains(lower) || alwaysHiddenExact.contains(leaf) {
             return true
         }
-        let hiddenSuffixes = [
+        let alwaysHiddenSuffixes = [
             ".available", ".supported", ".valid", "_available", "_supported", "_valid",
-            "_raw", "_code", "_ts", "_timestamp", "_updated_at", "_age_ms", "_age_sec", "agems",
-            "_quality", "_qf", "_confirmed", "_sensor_fan_running", "_source_label"
+            "_raw", "_ts", "_timestamp", "_updated_at", "_age_ms", "_age_sec", "agems",
+            "_qf", "_confirmed"
         ]
-        return hiddenSuffixes.contains(where: { lower.hasSuffix($0) })
+        if alwaysHiddenSuffixes.contains(where: { lower.hasSuffix($0) }) {
+            return true
+        }
+
+        // In "Show All Fields" mode, keep all real schema v7 quality/status/code/fan diagnostic fields visible
+        if includeAllFields {
+            return false
+        }
+
+        // Default concise owner mode: hide noisy diagnostic quality/code/fan flags
+        if ns == "thermal", lower == "engine.coolant_display_pct" || lower == "engine.oil_level_status" {
+            return true
+        }
+        let defaultHiddenExact: Set<String> = [
+            "source_label", "stale", "sensor_status",
+            "front_sensor_fan_running", "rear_sensor_fan_running"
+        ]
+        if defaultHiddenExact.contains(lower) || defaultHiddenExact.contains(leaf) {
+            return true
+        }
+        let defaultHiddenSuffixes = [
+            "_code", "_quality", "_sensor_fan_running", "_source_label"
+        ]
+        return defaultHiddenSuffixes.contains(where: { lower.hasSuffix($0) })
     }
 
     // Everyday owner metrics that complement the top Hero cards and four-wheel tire diagram.
