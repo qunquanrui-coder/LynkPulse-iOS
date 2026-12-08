@@ -13,27 +13,27 @@
       "bundleIdentifier": "com.qunquanrui.xuewantrial",
       "developerName": "LynkPulse · 个人非商用版",
       "subtitle": "暖沙流金座舱 · 全场景灯语 · 动态壁纸 · 远程看车 · 多屏装机",
-      "version": "2.0.8",
-      "buildVersion": "42",
-      "versionDate": "2026-12-07T08:45:57Z",
-      "versionDescription": "1. 彻底消除车辆页操作按钮与 iPhone Duo 右侧栏的重叠遮挡：将「车况分享海报」与「车况提醒阈值」移入车辆页内顶栏，与「刷新车况」组成三枚统一风格的暖沙圆形按钮（44×44pt 热区），并移除多余的重复「车辆状态」系统导航条。\n2. 精修右侧车控快捷胶囊顶部间距，与右上角系统 Wi-Fi/电量圆环拉开舒适呼吸感。\n3. 修复车辆页「今日能量」油量圆环百分比截断，并将 3x 车况分享海报底部的四轮胎压升级为 2×2 网格，完整展示 kPa 与 bar 双单位。",
-      "downloadURL": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/download/v2.0.8/LynkPulse-unsigned.ipa",
-      "localizedDescription": "领驭 900（LynkPulse）—— 面向领克 900 与自研车机生态的 100% 原生 SwiftUI 独立 iOS 客户端（仅限个人学习与自用，禁止商用）：\n• 暖沙流金座舱视觉 & 四维空间（首页 / 车辆 / 互联 / 我的）：支持白天/黑夜/跟随系统外观、自定义车辆名称与领克 900 车辆线图 5 色定制\n• iPhone Duo 内外屏原生适配：外屏与展开内屏全宽画布 + 右侧双胶囊悬浮栏（车控与工具快捷胶囊 + 主导航胶囊），展开大屏自适应宽列布局\n• 六维车辆状态看板：今日能量双圆环、俯视线稿四轮胎压、空气悬架、电池健康、90 天本地趋势图与暖沙 3x 车况海报\n• 10 项灯语场景控制：支持前/后屏独立配置、7 款原厂与市场注视样式选择、车机灯语库播放与行车安全提示\n• 动态壁纸：远程壁纸状态查看 + 本地 MP4 宽屏循环预览 + 局域网扫码直传车机\n• 车机安装与维护：在线查新版、缓存包校验与删除、ADB 连接后一键清理车机残留缓存、多空间彻底卸载与 4 步无线装机",
+      "version": "2.0.9",
+      "buildVersion": "43",
+      "versionDate": "2026-12-08T03:06:58Z",
+      "versionDescription": "1. 车辆遥测中文字典全面补齐（242 → 314 项精确映射，零重复）：完整覆盖领克 900 车机 11 大命名空间与二级嵌套路径，补齐主动安全介入（ESC / ABS / TCS / 横摆稳定）、四轮轮速数据质量、前后排温度传感器质量与风扇、机油液位状态、空悬故障码、座椅功耗指数、充电原因码、12V 电瓶寿命、雨刮归位与天气等级等精准中文化翻译。\n2. 新增「显示全部车机字段」开关：车辆页「总览」底部提供持久开关，默认保持清爽去噪，开启后即可查看车机下发的全部有效传感器指标（含 0 值、未介入标志与完整状态码/质量诊断项），彻底解决车辆数据显示不完全。\n3. 补齐核心协议层嵌套翻译与全字段解析单元测试，并通过云端全量构建与单测验证。",
+      "downloadURL": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/download/v2.0.9/LynkPulse-unsigned.ipa",
+      "localizedDescription": "领驭 900（LynkPulse）—— 面向领克 900 与自研车机生态的 100% 原生 SwiftUI 独立 iOS 客户端（仅限个人学习与自用，禁止商用）：\n• 暖沙流金座舱视觉 & 四维空间（首页 / 车辆 / 互联 / 我的）：支持白天/黑夜/跟随系统外观、自定义车辆名称与领克 900 车辆线图 5 色定制\n• iPhone Duo 内外屏原生适配：外屏与展开内屏全宽画布 + 右侧双胶囊悬浮栏（车控与工具快捷胶囊 + 主导航胶囊），展开大屏自适应宽列布局\n• 六维车辆状态看板：314 项精准中文化遥测字典、支持一键「显示全部车机字段」、今日能量双圆环、俯视线稿四轮胎压、空气悬架、90 天本地趋势图与暖沙 3x 车况海报\n• 10 项灯语场景控制：支持前/后屏独立配置、7 款原厂与市场注视样式选择、车机灯语库播放与行车安全提示\n• 动态壁纸：远程壁纸状态查看 + 本地 MP4 宽屏循环预览 + 局域网扫码直传车机\n• 车机安装与维护：在线查新版、缓存包校验与删除、ADB 连接后一键清理车机残留缓存、多空间彻底卸载与 4 步无线装机",
       "iconURL": "https://cdn.jsdelivr.net/gh/qunquanrui-coder/LynkPulse-iOS@main/ios-app/LynkPulse/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
       "tintColor": "#94692B",
-      "size": 11107878,
+      "size": 11112579,
       "minOSVersion": "16.0",
       "category": "utilities",
       "versions": [
         {
-          "version": "2.0.8",
-          "buildVersion": "42",
-          "date": "2026-12-07T08:45:57Z",
-          "localizedDescription": "1. 车辆页「分享海报」与「提醒阈值」移入页内顶栏与「刷新」并列，彻底告别 iPhone Duo 右侧胶囊栏遮挡与双标题。\n2. 增大右侧车控快捷胶囊顶部间距，修复油量圆环截断与 3x 海报四轮胎压 2×2 完整展示。",
-          "downloadURL": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/download/v2.0.8/LynkPulse-unsigned.ipa",
-          "size": 11107878,
+          "version": "2.0.9",
+          "buildVersion": "43",
+          "date": "2026-12-08T03:06:58Z",
+          "localizedDescription": "1. 车辆遥测中文字典扩展至 314 项精确映射（补齐全部二级嵌套路径与跨命名空间同名字段消歧）。\n2. 车辆页「总览」底部新增「显示全部车机字段」开关，开启即可完整查看所有 0 值、未介入标志及质量/状态码诊断项。",
+          "downloadURL": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/download/v2.0.9/LynkPulse-unsigned.ipa",
+          "size": 11112579,
           "minOSVersion": "16.0",
-          "sha256": "ea8d2755e60fdafc80c3fe5b029e666a0c13d9f8b98db57e015ebf170a6250e5"
+          "sha256": "dde710db75502236ac4c2afb8544f30568da859a085c2366803b79b80785d81f"
         }
       ],
       "appPermissions": {
@@ -45,19 +45,19 @@
           "NSLocalNetworkUsageDescription": "发现并连接同一热点或局域网内的车机，执行无线安装、行车记录仪视频传输、动态壁纸上传与灯语创作作品推送。"
         }
       },
-      "sha256": "ea8d2755e60fdafc80c3fe5b029e666a0c13d9f8b98db57e015ebf170a6250e5"
+      "sha256": "dde710db75502236ac4c2afb8544f30568da859a085c2366803b79b80785d81f"
     }
   ],
   "news": [
     {
-      "title": "v2.0.8 修复车辆页按钮遮挡与细节精修",
-      "identifier": "lynkpulse-ios-v2-0-8",
-      "caption": "车辆页分享海报与提醒阈值移入页内顶栏告别右侧遮挡，优化右侧胶囊间距、油量圆环百分比与海报四轮胎压排版。",
-      "date": "2026-12-07T08:45:57Z",
+      "title": "v2.0.9 遥测全量中文化与全字段开关",
+      "identifier": "lynkpulse-ios-v2-0-9",
+      "caption": "车辆遥测精确中文翻译增至 314 项（覆盖全部二级嵌套路径），并新增「显示全部车机字段」开关，兼顾日常清爽与全量查看。",
+      "date": "2026-12-08T03:06:58Z",
       "tintColor": "#94692B",
       "notify": true,
       "appID": "com.qunquanrui.xuewantrial",
-      "url": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/tag/v2.0.8"
+      "url": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/tag/v2.0.9"
     }
   ]
 }
