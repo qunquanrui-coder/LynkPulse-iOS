@@ -1537,7 +1537,60 @@ public struct VehicleTelemetrySnapshot: Equatable, Sendable {
             "dashcam.filecount": "记录仪文件数",
             "dashcam.lanip": "记录仪局域网地址",
             "dashcam.mode": "记录仪模式",
-            "dashcam.port": "记录仪端口"
+            "dashcam.port": "记录仪端口",
+            // Driving safety / quality flags (schema v7)
+            "driving.esc_active": "ESC 车身稳定介入",
+            "driving.abs_active": "ABS 防抱死介入",
+            "driving.traction_control_active": "TCS 牵引力控制介入",
+            "driving.yaw_control_active": "横摆稳定控制介入",
+            "stability.esc_active": "ESC 车身稳定介入",
+            "stability.abs_active": "ABS 防抱死介入",
+            "stability.traction_control_active": "TCS 牵引力控制介入",
+            "stability.yaw_control_active": "横摆稳定控制介入",
+            "front_left_quality": "左前轮速数据质量",
+            "front_right_quality": "右前轮速数据质量",
+            "rear_left_quality": "左后轮速数据质量",
+            "rear_right_quality": "右后轮速数据质量",
+            "wheel_quality": "轮速数据质量",
+            "driving.rear_quality": "后轮速数据质量",
+            // Climate sensor quality
+            "climate.front_quality": "前排温度传感器质量",
+            "climate.rear_quality": "后排温度传感器质量",
+            "front_sensor_fan_running": "前排温度传感器风扇",
+            "rear_sensor_fan_running": "后排温度传感器风扇",
+            // Thermal extras
+            "oil_level_status": "机油液位状态",
+            "coolant_display_pct": "发动机冷却液指示",
+            "oil_level_pct": "机油液位",
+            // Suspension extras
+            "fault_code": "空悬故障码",
+            "target_height_level": "目标高度档位",
+            // Tires extras
+            "stale": "数据过期",
+            // Energy usage extras
+            "heating_power_index": "座椅加热功耗指数",
+            "ventilation_power_index": "座椅通风功耗指数",
+            // Owner insights extras
+            "plug_state_code": "充电枪连接状态码",
+            "status_code": "充电状态码",
+            "ac_mode_code": "交流充电模式码",
+            "dc_mode_code": "直流充电模式码",
+            "stop_reason_code": "停止充电原因码",
+            "low_voltage_lifetime": "12V 小电瓶寿命",
+            "engine_oil_health_pct": "发动机机油健康度",
+            // Environment extras
+            "environment.parked": "驻车状态",
+            "environment.sensor_status": "环境传感器状态",
+            "environment.source_label": "环境数据来源",
+            "environment.typhoon_level": "台风等级",
+            "environment.wind_level": "风力等级",
+            "sensor_status": "传感器状态",
+            "source_label": "数据来源",
+            "typhoon_level": "台风等级",
+            "wind_level": "风力等级",
+            // Health booleans
+            "suspension.fault": "空气悬架故障",
+            "owner_insights.complete": "充电已结束",
         ]
         let namespacedKey = namespace.isEmpty ? lower : "\(namespace.lowercased()).\(lower)"
         if let mapped = exactFullLabels[namespacedKey] ?? exactFullLabels[lower] {
