@@ -206,7 +206,7 @@ struct CarAppsView: View {
             AuroraGlyphTile(
                 systemName: failed ? "exclamationmark.triangle.fill" : "info.circle.fill",
                 size: 34,
-                tint: failed ? AuroraFeature.dashcam.badge : AuroraFeature.apps.color
+                tint: failed ? AuroraFeature.dashcam.color : AuroraFeature.apps.color
             )
             VStack(alignment: .leading, spacing: 3) {
                 Text("状态提示")
