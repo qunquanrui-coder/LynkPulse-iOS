@@ -89,10 +89,10 @@ struct ToolsView: View {
     private var summaryHero: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
-                AuroraIconBadge(
-                    systemImage: "wrench.and.screwdriver.fill",
-                    colors: AuroraFeature.tools.badge,
-                    size: 48
+                AuroraGlyphTile(
+                    systemName: "wrench.and.screwdriver.fill",
+                    size: 48,
+                    tint: AuroraFeature.tools.color
                 )
                 VStack(alignment: .leading, spacing: 3) {
                     Text("车机工具箱")
@@ -139,22 +139,20 @@ struct ToolsView: View {
         ) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
-                    AuroraIconBadge(
-                        systemImage: "circle.lefthalf.filled",
-                        colors: AuroraFeature.apps.badge,
-                        size: 34
+                    AuroraGlyphTile(
+                        systemName: "circle.lefthalf.filled",
+                        size: 34,
+                        tint: AuroraFeature.apps.color
                     )
                     Text("主题模式")
                         .font(.body)
                     Spacer(minLength: 0)
                 }
 
-                Picker("主题模式", selection: $appearanceMode) {
-                    Text("跟随系统").tag(0)
-                    Text("深色模式").tag(1)
-                    Text("浅色模式").tag(2)
-                }
-                .pickerStyle(.segmented)
+                AuroraSegmented(
+                    selection: $appearanceMode,
+                    options: [(0, "跟随系统"), (1, "深色模式"), (2, "浅色模式")]
+                )
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -171,10 +169,10 @@ struct ToolsView: View {
                     DiagnosticsView(store: store)
                 } label: {
                     HStack(spacing: 12) {
-                        AuroraIconBadge(
-                            systemImage: "list.bullet.rectangle",
-                            colors: AuroraFeature.tools.badge,
-                            size: 34
+                        AuroraGlyphTile(
+                            systemName: "list.bullet.rectangle",
+                            size: 34,
+                            tint: AuroraFeature.tools.color
                         )
                         Text("查看状态与运行日志")
                             .font(.body)
@@ -218,10 +216,10 @@ struct ToolsView: View {
 
                     PhotosPicker(selection: $qrPhoto, matching: .images) {
                         HStack(spacing: 12) {
-                            AuroraIconBadge(
-                                systemImage: "photo.on.rectangle",
-                                colors: AuroraFeature.market.badge,
-                                size: 34
+                            AuroraGlyphTile(
+                                systemName: "photo.on.rectangle",
+                                size: 34,
+                                tint: AuroraFeature.market.color
                             )
                             Text("从照片读取二维码")
                                 .font(.body)
@@ -381,10 +379,10 @@ struct ToolsView: View {
         ) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 12) {
-                    AuroraIconBadge(
-                        systemImage: "key.fill",
-                        colors: AuroraFeature.remote.badge,
-                        size: 34
+                    AuroraGlyphTile(
+                        systemName: "key.fill",
+                        size: 34,
+                        tint: AuroraFeature.remote.color
                     )
                     VStack(alignment: .leading, spacing: 2) {
                         Text("存储方式")

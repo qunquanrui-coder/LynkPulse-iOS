@@ -143,7 +143,7 @@ struct DashcamView: View {
                 if store.dashcamEndpoint != nil && !filteredVideos.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button(isSelectionMode ? "完成" : "选择") {
-                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            AuroraHaptics.tap()
                             withAnimation(AuroraMotion.gentle) {
                                 isSelectionMode.toggle()
                                 if !isSelectionMode {
@@ -227,10 +227,10 @@ struct DashcamView: View {
 
         return VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .center, spacing: 12) {
-                AuroraIconBadge(
-                    systemImage: isConnected ? "video.fill" : "video.badge.waveform.fill",
-                    colors: AuroraFeature.dashcam.badge,
-                    size: 48
+                AuroraGlyphTile(
+                    systemName: isConnected ? "video.fill" : "video.badge.waveform.fill",
+                    size: 48,
+                    tint: AuroraFeature.dashcam.color
                 )
 
                 VStack(alignment: .leading, spacing: 3) {
@@ -382,7 +382,7 @@ struct DashcamView: View {
                         ForEach(availableSources, id: \.self) { src in
                             let selected = selectedSourceFilter == src
                             Button {
-                                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                AuroraHaptics.tap()
                                 selectedSourceFilter = src
                             } label: {
                                 Text(src)

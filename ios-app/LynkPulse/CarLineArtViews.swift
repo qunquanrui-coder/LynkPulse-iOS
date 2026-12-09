@@ -114,8 +114,9 @@ struct Lynk900SideLineArtView: View {
             bodyPath.addQuadCurve(to: pt(0.142, 0.718), control: pt(0.152, 0.525))
             bodyPath.addLine(to: pt(0.075, 0.715))
 
+            let strokeScale = max(0.85, min(1.4, w / 220.0))
             context.fill(bodyPath, with: .color(stroke.opacity(0.045)))
-            context.stroke(bodyPath, with: .color(stroke.opacity(0.90)), style: StrokeStyle(lineWidth: 1.35, lineCap: .round, lineJoin: .round))
+            context.stroke(bodyPath, with: .color(stroke.opacity(0.90)), style: StrokeStyle(lineWidth: 1.30 * strokeScale, lineCap: .round, lineJoin: .round))
 
             // 3. Flush panoramic greenhouse & roof rail
             var roofRail = Path()

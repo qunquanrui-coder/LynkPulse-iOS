@@ -13,7 +13,6 @@ struct ProfileSettingsView: View {
 
     @State private var showScanner = false
     @State private var showUnbindConfirm = false
-    @State private var showAnnouncementsSheet = false
     @State private var showDiagnosticsSheet = false
     @State private var showRenameSheet = false
     @State private var draftNickname = ""
@@ -29,8 +28,8 @@ struct ProfileSettingsView: View {
     }
 
     private var appVersionLabel: String {
-        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.10"
-        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "44"
+        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.0"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "45"
         return "v\(ver) (Build \(build))"
     }
 
@@ -61,16 +60,6 @@ struct ProfileSettingsView: View {
                         .toolbar {
                             ToolbarItem(placement: .cancellationAction) {
                                 Button("关闭") { showDiagnosticsSheet = false }
-                            }
-                        }
-                }
-            }
-            .sheet(isPresented: $showAnnouncementsSheet) {
-                NavigationStack {
-                    AnnouncementsListSheet(store: store)
-                        .toolbar {
-                            ToolbarItem(placement: .cancellationAction) {
-                                Button("关闭") { showAnnouncementsSheet = false }
                             }
                         }
                 }
@@ -146,26 +135,32 @@ struct ProfileSettingsView: View {
 
             HStack(spacing: 10) {
                 Button {
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    AuroraHaptics.tap()
                     showDiagnosticsSheet = true
                 } label: {
-                    Text("查看诊断日志（\(store.logs.count)）")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 9)
-                        .background(AuroraColor.softSecondaryPill, in: Capsule())
+                    HStack(spacing: 6) {
+                        Image(aurora: .diagnostics)
+                            .symbolRenderingMode(.hierarchical)
+                            .font(.caption.weight(.medium))
+                        Text("查看诊断日志")
+                        Text("\(store.logs.count)")
+                            .font(AuroraType.badge)
+                            .foregroundStyle(AuroraColor.brand)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(AuroraColor.brandTint, in: Capsule())
+                    }
                 }
-                .buttonStyle(AuroraPressStyle(scale: 0.96))
+                .buttonStyle(AuroraButtonStyle(kind: .secondary, size: .compact, fullWidth: false))
 
                 if !store.logs.isEmpty {
                     ShareLink(item: store.formattedLogs) {
-                        Text("导出记录")
-                            .font(.subheadline.weight(.medium))
+                        Label("导出记录", aurora: .export)
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(AuroraColor.brand)
                             .padding(.horizontal, 14)
-                            .padding(.vertical, 9)
-                            .background(AuroraSurface.warmTint(scheme), in: Capsule())
+                            .frame(height: 36)
+                            .overlay(Capsule().stroke(AuroraColor.goldStroke, lineWidth: AuroraStroke.regular))
                     }
                 }
             }
@@ -187,7 +182,7 @@ struct ProfileSettingsView: View {
 
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 12) {
-                    WarmIconTile(systemImage: "car.fill", tint: AuroraColor.brand, size: 42)
+                    AuroraGlyphTile(.vehicle, size: .s44, tint: AuroraColor.brand)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(store.displayVehicleName)
                             .font(.headline.weight(.bold))
@@ -200,16 +195,17 @@ struct ProfileSettingsView: View {
                     Spacer()
                     if store.boundVehicle != nil {
                         Button {
+                            AuroraHaptics.tap()
                             draftNickname = store.customVehicleNickname.isEmpty
                                 ? (store.boundVehicle?.displayName ?? "")
                                 : store.customVehicleNickname
                             showRenameSheet = true
                         } label: {
-                            Label("改名", systemImage: "pencil")
+                            Label("改名", aurora: .edit)
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(AuroraColor.brand)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 6)
+                                .padding(.horizontal, 12)
+                                .frame(height: 36)
                                 .background(AuroraColor.brandTint, in: Capsule())
                         }
                         .buttonStyle(AuroraPressStyle(scale: 0.95))
@@ -217,26 +213,22 @@ struct ProfileSettingsView: View {
                 }
 
                 Button {
-                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                    AuroraHaptics.firm()
                     showScanner = true
                 } label: {
-                    Text("扫码绑定或管理设备")
+                    Label("扫码绑定或管理设备", aurora: .scan)
                 }
                 .buttonStyle(AuroraButtonStyle(kind: .primary))
 
                 if store.boundVehicle != nil {
                     Button {
-                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        AuroraHaptics.warning()
                         showUnbindConfirm = true
                     } label: {
                         Text("解除本机绑定")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.primary)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 44)
-                            .background(AuroraColor.softSecondaryPill, in: Capsule())
                     }
-                    .buttonStyle(AuroraPressStyle(scale: 0.97))
+                    .buttonStyle(AuroraButtonStyle(kind: .dangerSoft))
+                    .padding(.top, 4)
                 }
             }
             .padding(18)
@@ -273,16 +265,27 @@ struct ProfileSettingsView: View {
                     ForEach(CarLineArtColor.allCases) { option in
                         let selected = (option == lineArtColor)
                         Button {
-                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            AuroraHaptics.select()
                             withAnimation(AuroraMotion.gentle) {
                                 lineArtColorRaw = option.rawValue
                             }
                         } label: {
                             HStack(spacing: 12) {
-                                Circle()
-                                    .fill(option.swatchColor)
-                                    .frame(width: 24, height: 24)
-                                    .overlay(Circle().stroke(AuroraColor.cardStroke, lineWidth: 1))
+                                ZStack {
+                                    Circle()
+                                        .fill(option.swatchColor)
+                                        .frame(width: 24, height: 24)
+                                        .overlay(Circle().stroke(AuroraColor.cardStroke, lineWidth: 1))
+                                    if selected {
+                                        Circle()
+                                            .stroke(AuroraColor.brand, lineWidth: 2)
+                                            .frame(width: 30, height: 30)
+                                        Image(systemName: "checkmark")
+                                            .font(.system(size: 11, weight: .bold))
+                                            .foregroundStyle(option == .daybreakWhite ? AuroraColor.brand : Color.white)
+                                    }
+                                }
+                                .frame(width: 30, height: 30)
 
                                 Text(option.title)
                                     .font(.subheadline.weight(selected ? .semibold : .regular))
@@ -291,20 +294,16 @@ struct ProfileSettingsView: View {
                                 Spacer()
 
                                 if selected {
-                                    Image(systemName: "checkmark.circle.fill")
+                                    Image(aurora: .success, selected: true)
                                         .font(.body)
                                         .foregroundStyle(AuroraColor.brand)
                                 }
                             }
                             .padding(.horizontal, 14)
-                            .padding(.vertical, 13)
+                            .padding(.vertical, 12)
                             .background(
                                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .fill(selected ? AuroraSurface.heroHighlight(scheme) : AuroraSurface.warmTint(scheme))
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .stroke(selected ? AuroraColor.goldStroke : Color.clear, lineWidth: 1.0)
+                                    .fill(selected ? AuroraColor.selectionFill : AuroraSurface.warmTint(scheme))
                             )
                         }
                         .buttonStyle(AuroraPressStyle(scale: 0.985))
@@ -360,7 +359,7 @@ struct ProfileSettingsView: View {
     private func qualityOptionRow(tag: Int, title: String, detail: String) -> some View {
         let selected = remote.selectedQuality == tag
         return Button {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            AuroraHaptics.select()
             remote.selectedQuality = tag
         } label: {
             HStack(spacing: 12) {
@@ -375,7 +374,7 @@ struct ProfileSettingsView: View {
                 }
                 Spacer(minLength: 8)
                 if selected {
-                    Image(systemName: "checkmark.circle.fill")
+                    Image(aurora: .success, selected: true)
                         .font(.body)
                         .foregroundStyle(AuroraColor.brand)
                 }
@@ -384,11 +383,7 @@ struct ProfileSettingsView: View {
             .padding(.vertical, 13)
             .background(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(selected ? AuroraSurface.heroHighlight(scheme) : AuroraSurface.warmTint(scheme))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(selected ? AuroraColor.goldStroke : Color.clear, lineWidth: 1.0)
+                    .fill(selected ? AuroraColor.selectionFill : AuroraSurface.warmTint(scheme))
             )
         }
         .buttonStyle(AuroraPressStyle(scale: 0.985))
@@ -400,7 +395,7 @@ struct ProfileSettingsView: View {
         let followSystem = Binding<Bool>(
             get: { appearanceMode == 0 },
             set: { isOn in
-                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                AuroraHaptics.select()
                 if isOn {
                     appearanceMode = 0
                 } else {
@@ -430,7 +425,7 @@ struct ProfileSettingsView: View {
                         icon: "sun.max",
                         selected: isLightSelected
                     ) {
-                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        AuroraHaptics.select()
                         appearanceMode = 2
                     }
 
@@ -440,7 +435,7 @@ struct ProfileSettingsView: View {
                         icon: "circle.lefthalf.filled",
                         selected: isDarkSelected
                     ) {
-                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        AuroraHaptics.select()
                         appearanceMode = 1
                     }
                 }
@@ -466,11 +461,12 @@ struct ProfileSettingsView: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     Image(systemName: icon)
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(.primary)
+                        .symbolRenderingMode(.hierarchical)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(selected ? AuroraColor.brand : Color.primary)
                     Spacer()
                     if selected {
-                        Image(systemName: "checkmark.circle.fill")
+                        Image(aurora: .success, selected: true)
                             .font(.body)
                             .foregroundStyle(AuroraColor.brand)
                     }
@@ -489,44 +485,26 @@ struct ProfileSettingsView: View {
             .padding(14)
             .background(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(selected ? AuroraSurface.heroHighlight(scheme) : AuroraSurface.warmTint(scheme))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(selected ? AuroraColor.goldStroke : Color.clear, lineWidth: 1.0)
+                    .fill(selected ? AuroraColor.selectionFill : AuroraSurface.warmTint(scheme))
             )
         }
-        .buttonStyle(AuroraPressStyle(scale: 0.97))
+        .buttonStyle(AuroraPressStyle())
     }
 
     // MARK: - 应用偏好
 
     private var appPreferencesSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: AuroraMetrics.headerToCard) {
             AuroraSectionHeader(
                 title: "应用偏好",
-                subtitle: "公告、工具与版本信息"
+                subtitle: "工具与版本信息"
             )
             .padding(.horizontal, 2)
 
             AuroraGroupedCard {
                 AuroraNavRow(
-                    systemImage: "megaphone",
-                    colors: AuroraFeature.vehicle.badge,
-                    title: "官方公告",
-                    subtitle: "查看官方通知和历史公告"
-                ) {
-                    showAnnouncementsSheet = true
-                    if store.announcements.isEmpty {
-                        store.refreshAnnouncements()
-                    }
-                }
-
-                AuroraInsetDivider()
-
-                AuroraNavRow(
-                    systemImage: "wrench.and.screwdriver",
-                    colors: AuroraFeature.tools.badge,
+                    symbol: .tools,
+                    tint: AuroraFeature.tools.color,
                     title: "车机工具箱",
                     subtitle: "ADB RSA 密钥、APK 校验与二维码解析"
                 ) {
@@ -537,11 +515,11 @@ struct ProfileSettingsView: View {
 
                 if let releaseURL = URL(string: "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases") {
                     Link(destination: releaseURL) {
-                        HStack(spacing: 12) {
-                            AuroraIconBadge(
-                                systemImage: "arrow.up.right.circle",
-                                colors: AuroraFeature.install.badge,
-                                size: 38
+                        HStack(spacing: 14) {
+                            AuroraGlyphTile(
+                                .version,
+                                size: .s34,
+                                tint: AuroraFeature.install.color
                             )
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("检查更新")
@@ -553,77 +531,15 @@ struct ProfileSettingsView: View {
                             }
                             Spacer(minLength: 8)
                             Image(systemName: "chevron.right")
-                                .font(.caption.weight(.semibold))
+                                .font(.footnote.weight(.semibold))
                                 .foregroundStyle(Color(.tertiaryLabel))
                         }
-                        .padding(.horizontal, 14)
+                        .padding(.horizontal, 16)
                         .padding(.vertical, 12)
+                        .frame(minHeight: AuroraMetrics.rowHeight)
                     }
                 }
             }
         }
-    }
-}
-
-// MARK: - Announcements Modal Sheet
-
-private struct AnnouncementsListSheet: View {
-    @ObservedObject var store: AppSessionStore
-
-    private static let dateFormatter: DateFormatter = {
-        let df = DateFormatter()
-        df.dateFormat = "yyyy/MM/dd HH:mm"
-        return df
-    }()
-
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 12) {
-                if store.isLoadingAnnouncements && store.announcements.isEmpty {
-                    ProgressView("正在同步官方公告…")
-                        .padding(.vertical, 40)
-                } else if store.announcements.isEmpty {
-                    AuroraEmptyState(
-                        icon: "megaphone",
-                        title: "暂无官方公告",
-                        message: store.announcementsError ?? "稍后刷新即可查看最新公告。",
-                        actionTitle: "刷新",
-                        action: { store.refreshAnnouncements() }
-                    )
-                    .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
-                } else {
-                    ForEach(store.announcements) { item in
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack {
-                                if item.isOfficial {
-                                    Text("官方")
-                                        .font(.caption2.weight(.bold))
-                                        .foregroundStyle(AuroraColor.brand)
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 3)
-                                        .background(AuroraColor.brandTint, in: Capsule())
-                                }
-                                Spacer()
-                                if let date = item.createdDate {
-                                    Text(Self.dateFormatter.string(from: date))
-                                        .font(.caption2.monospacedDigit())
-                                        .foregroundStyle(.secondary)
-                                }
-                            }
-                            Text(item.text)
-                                .font(.subheadline)
-                                .foregroundStyle(.primary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .padding(16)
-                        .auroraCard(cornerRadius: AuroraMetrics.radiusMD)
-                    }
-                }
-            }
-            .padding(AuroraMetrics.pagePadding)
-        }
-        .background(AuroraBackdrop())
-        .navigationTitle("官方公告")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }

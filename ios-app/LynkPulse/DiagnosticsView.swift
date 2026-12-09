@@ -5,8 +5,8 @@ struct DiagnosticsView: View {
     @ObservedObject var store: AppSessionStore
 
     private var appVersionLabel: String {
-        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.10"
-        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "44"
+        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.0"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "45"
         return build.isEmpty ? "v\(ver)" : "v\(ver) (Build \(build))"
     }
 
@@ -112,10 +112,10 @@ struct DiagnosticsView: View {
     private var summaryHero: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
-                AuroraIconBadge(
-                    systemImage: "waveform.path.ecg.rectangle.fill",
-                    colors: AuroraFeature.tools.badge,
-                    size: 48
+                AuroraGlyphTile(
+                    systemName: "waveform.path.ecg.rectangle.fill",
+                    size: 48,
+                    tint: AuroraFeature.tools.color
                 )
                 VStack(alignment: .leading, spacing: 3) {
                     Text("运行状态")
@@ -190,7 +190,7 @@ struct DiagnosticsView: View {
 
     private func capabilityRow(_ title: String, icon: String, feature: AuroraFeature, done: Bool) -> some View {
         HStack(alignment: .center, spacing: 12) {
-            AuroraIconBadge(systemImage: icon, colors: feature.badge, size: 34)
+            AuroraGlyphTile(systemName: icon, size: 34, tint: feature.color)
             Text(title)
                 .font(.subheadline)
                 .foregroundStyle(.primary)

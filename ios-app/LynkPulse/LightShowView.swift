@@ -67,7 +67,7 @@ struct LightShowView: View {
             }
         }
         .refreshable {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            AuroraHaptics.tap()
             if isMatchedReady {
                 control.syncVehicleStatus()
             } else if store.boundVehicle != nil {
@@ -91,10 +91,11 @@ struct LightShowView: View {
         let scenes = control.lightScenes
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center, spacing: 12) {
-                WarmIconTile(
-                    systemImage: scenes.active ? "bolt.fill" : "sparkles",
+                AuroraGlyphTile(
+                    .lights,
+                    size: .s44,
                     tint: AuroraColor.brand,
-                    size: 44
+                    selected: scenes.active
                 )
 
                 VStack(alignment: .leading, spacing: 3) {
@@ -153,7 +154,7 @@ struct LightShowView: View {
 
             if !isMatchedReady {
                 Button {
-                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                    AuroraHaptics.firm()
                     store.connectVehicleControl()
                 } label: {
                     HStack(spacing: 6) {
@@ -201,7 +202,7 @@ struct LightShowView: View {
 
     private func quickActionChip(_ title: String, icon: String, tint: Color, action: @escaping () -> Void) -> some View {
         Button {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            AuroraHaptics.tap()
             action()
         } label: {
             Label(title, systemImage: icon)
@@ -242,14 +243,15 @@ struct LightShowView: View {
         let isActiveScene = control.lightScenes.activeSceneKey?.lowercased() == slot.rawValue
 
         return Button {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            AuroraHaptics.tap()
             selectedSlot = slot
         } label: {
             HStack(spacing: 14) {
-                WarmIconTile(
-                    systemImage: slot.systemImage,
+                AuroraGlyphTile(
+                    systemName: slot.systemImage,
+                    size: 42,
                     tint: AuroraColor.brand,
-                    size: 42
+                    selected: isActiveScene
                 )
 
                 VStack(alignment: .leading, spacing: 4) {
@@ -296,7 +298,7 @@ struct LightShowView: View {
     private var carLibrarySection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Button {
-                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                AuroraHaptics.tap()
                 withAnimation(AuroraMotion.gentle) {
                     showLibrarySection.toggle()
                 }
@@ -379,7 +381,7 @@ struct LightShowView: View {
                         ) {
                             ForEach(filteredLibrary) { item in
                                 Button {
-                                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                                    AuroraHaptics.firm()
                                     control.playLightShow(item)
                                 } label: {
                                     VStack(alignment: .leading, spacing: 8) {
@@ -585,7 +587,7 @@ private struct LightSceneEditorSheet: View {
     private var currentStatusCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
-                WarmIconTile(systemImage: slot.systemImage, tint: AuroraColor.brand, size: 42)
+                AuroraGlyphTile(systemName: slot.systemImage, size: 42, tint: AuroraColor.brand)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(slot.title)
                         .font(.headline.weight(.bold))
@@ -630,12 +632,10 @@ private struct LightSceneEditorSheet: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
 
-                Picker("生效屏幕", selection: $selectedSide) {
-                    ForEach(LightDisplaySide.allCases) { side in
-                        Text(side.title).tag(side)
-                    }
-                }
-                .pickerStyle(.segmented)
+                AuroraSegmented(
+                    selection: $selectedSide,
+                    options: LightDisplaySide.allCases.map { ($0, $0.title) }
+                )
             }
             .padding(16)
             .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
@@ -655,7 +655,7 @@ private struct LightSceneEditorSheet: View {
                     ForEach(slot.builtinWhitelistKeys, id: \.self) { key in
                         let title = labelForBuiltinKey(key)
                         Button {
-                            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                            AuroraHaptics.firm()
                             control.applyBuiltinLight(scene: slot, key: key, side: selectedSide, label: title)
                         } label: {
                             HStack(spacing: 12) {
@@ -750,7 +750,7 @@ private struct LightSceneEditorSheet: View {
                     ForEach(availableGazeStyles) { opt in
                         let selected = gazeStyle == opt.id
                         Button {
-                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            AuroraHaptics.tap()
                             gazeStyle = opt.id
                         } label: {
                             HStack(spacing: 6) {
@@ -794,7 +794,7 @@ private struct LightSceneEditorSheet: View {
             .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
 
             Button {
-                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                AuroraHaptics.firm()
                 control.setGazeScene(park: gazePark, autohold: gazeAutoHold, style: gazeStyle)
             } label: {
                 Text(bothDisabled ? "保存并停用注视灯语" : "保存注视灯语设置")
@@ -847,7 +847,7 @@ private struct LightSceneEditorSheet: View {
                 VStack(spacing: 8) {
                     ForEach(matchedLibraryItems.prefix(30)) { item in
                         Button {
-                            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                            AuroraHaptics.firm()
                             control.playLightShow(item)
                         } label: {
                             HStack(spacing: 12) {

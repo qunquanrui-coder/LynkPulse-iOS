@@ -68,15 +68,32 @@ struct QRScannerSheet: View {
                     )
                     .ignoresSafeArea(edges: .bottom)
 
-                    QRViewfinderCorners()
-                        .stroke(
-                            Color.white.opacity(0.92),
-                            style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round)
-                        )
-                        .frame(width: 236, height: 236)
-                        .offset(y: -36)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
+                    ZStack {
+                        QRViewfinderCorners()
+                            .stroke(
+                                AuroraColor.brandVivid,
+                                style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round)
+                            )
+
+                        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { context in
+                            let t = context.date.timeIntervalSinceReferenceDate
+                            let yOffset = CGFloat(sin(t * 2.2)) * 96
+                            Rectangle()
+                                .fill(
+                                    LinearGradient(
+                                        colors: [Color.clear, AuroraColor.brandVivid.opacity(0.85), Color.clear],
+                                        startPoint: .leading,
+                                        endPoint: .trailing
+                                    )
+                                )
+                                .frame(width: 204, height: 2)
+                                .offset(y: yOffset)
+                        }
+                    }
+                    .frame(width: 236, height: 236)
+                    .offset(y: -36)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
 
                     VStack(spacing: 12) {
                         Spacer()

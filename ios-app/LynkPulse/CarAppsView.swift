@@ -130,10 +130,10 @@ struct CarAppsView: View {
         if let info = store.connectedDeviceInfo {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 14) {
-                    AuroraIconBadge(
-                        systemImage: "car.fill",
-                        colors: AuroraFeature.apps.badge,
-                        size: 52
+                    AuroraGlyphTile(
+                        systemName: "car.fill",
+                        size: 52,
+                        tint: AuroraFeature.apps.color
                     )
                     VStack(alignment: .leading, spacing: 4) {
                         Text("\(info.manufacturer) \(info.model)")
@@ -203,10 +203,10 @@ struct CarAppsView: View {
     private func noteCard(_ note: String) -> some View {
         let failed = note.contains("失败")
         return HStack(alignment: .top, spacing: 12) {
-            AuroraIconBadge(
-                systemImage: failed ? "exclamationmark.triangle.fill" : "info.circle.fill",
-                colors: failed ? AuroraFeature.dashcam.badge : AuroraFeature.apps.badge,
-                size: 34
+            AuroraGlyphTile(
+                systemName: failed ? "exclamationmark.triangle.fill" : "info.circle.fill",
+                size: 34,
+                tint: failed ? AuroraFeature.dashcam.badge : AuroraFeature.apps.color
             )
             VStack(alignment: .leading, spacing: 3) {
                 Text("状态提示")
@@ -332,12 +332,10 @@ struct CarAppsView: View {
                 subtitle: "共 \(filteredApps.count) 个"
             )
 
-            Picker("筛选", selection: $appFilter) {
-                ForEach(AppFilter.allCases) { item in
-                    Text(item.rawValue).tag(item)
-                }
-            }
-            .pickerStyle(.segmented)
+            AuroraSegmented(
+                selection: $appFilter,
+                options: AppFilter.allCases.map { ($0, $0.rawValue) }
+            )
 
             if filteredApps.isEmpty {
                 AuroraEmptyState(
@@ -387,7 +385,7 @@ private struct CarAppRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 12) {
-                AuroraIconBadge(systemImage: badgeIcon, colors: badgeColors, size: 40)
+                AuroraGlyphTile(systemName: badgeIcon, size: 40, tint: (badgeColors.last ?? AuroraColor.brand))
 
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
@@ -440,7 +438,7 @@ private struct SuiteStatusRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            AuroraIconBadge(systemImage: icon, colors: colors, size: 34)
+            AuroraGlyphTile(systemName: icon, size: 34, tint: (colors.last ?? AuroraColor.brand))
                 .opacity(installed ? 1 : 0.5)
             Text(title)
                 .font(.body)

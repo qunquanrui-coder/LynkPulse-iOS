@@ -152,10 +152,10 @@ struct LightStudioView: View {
 
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center, spacing: 12) {
-                AuroraIconBadge(
-                    systemImage: "wand.and.stars",
-                    colors: AuroraFeature.lights.badge,
-                    size: 46
+                AuroraGlyphTile(
+                    systemName: "wand.and.stars",
+                    size: 46,
+                    tint: AuroraFeature.lights.color
                 )
 
                 VStack(alignment: .leading, spacing: 2) {
@@ -171,7 +171,7 @@ struct LightStudioView: View {
 
                 HStack(spacing: 6) {
                     Button {
-                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        AuroraHaptics.tap()
                         showLEDMatrixGrid.toggle()
                     } label: {
                         Label("点阵", systemImage: showLEDMatrixGrid ? "circle.grid.3x3.fill" : "circle.grid.3x3")
@@ -188,7 +188,7 @@ struct LightStudioView: View {
 
                     if studio.workKind == .dynamicVideo {
                         Button {
-                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            AuroraHaptics.tap()
                             isPlayingPreview.toggle()
                         } label: {
                             Label(isPlayingPreview ? "暂停" : "预览", systemImage: isPlayingPreview ? "pause.fill" : "play.fill")
@@ -307,7 +307,7 @@ struct LightStudioView: View {
                                 let tpl = pair.element
                                 let tint = templateColor(at: pair.offset)
                                 Button {
-                                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                    AuroraHaptics.tap()
                                     studio.applyTemplate(tpl)
                                 } label: {
                                     Label(tpl.title, systemImage: "sparkles")
@@ -329,7 +329,7 @@ struct LightStudioView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
                         Button {
-                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            AuroraHaptics.tap()
                             studio.saveCurrentWorkToLibrary()
                         } label: {
                             Label("收藏当前方案", systemImage: "bookmark.fill")
@@ -349,7 +349,7 @@ struct LightStudioView: View {
                                 ForEach(studio.savedWorks) { saved in
                                     HStack(spacing: 6) {
                                         Button {
-                                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                            AuroraHaptics.tap()
                                             studio.loadSavedWork(saved)
                                         } label: {
                                             HStack(spacing: 5) {
@@ -420,12 +420,10 @@ struct LightStudioView: View {
                     Text("作品类型")
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    Picker("作品类型", selection: $studio.workKind) {
-                        ForEach(LightStudioWorkKind.allCases) { kind in
-                            Text(kind.title).tag(kind)
-                        }
-                    }
-                    .pickerStyle(.segmented)
+                    AuroraSegmented(
+                        selection: $studio.workKind,
+                        options: LightStudioWorkKind.allCases.map { ($0, $0.title) }
+                    )
                 }
 
                 if studio.workKind == .dynamicVideo {
@@ -433,12 +431,12 @@ struct LightStudioView: View {
                         Text("动态时长")
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        Picker("动态时长", selection: $studio.duration) {
-                            ForEach(LightStudioCanvasSpec.supportedDurations, id: \.self) { sec in
-                                Text("\(sec == 2.5 ? "2.5" : String(Int(sec))) 秒").tag(sec)
+                        AuroraSegmented(
+                            selection: $studio.duration,
+                            options: LightStudioCanvasSpec.supportedDurations.map { sec in
+                                (sec, "\(sec == 2.5 ? "2.5" : String(Int(sec))) 秒")
                             }
-                        }
-                        .pickerStyle(.segmented)
+                        )
                     }
                 }
             }
@@ -461,23 +459,23 @@ struct LightStudioView: View {
             .padding(.horizontal, 4)
 
             VStack(alignment: .leading, spacing: 16) {
-                Picker("当前编辑侧", selection: $studio.editingSide) {
-                    Text("前灯（\(LightStudioCanvasSpec.frontWidth)×\(LightStudioCanvasSpec.frontHeight)）").tag(0)
-                    Text("后灯（\(LightStudioCanvasSpec.rearWidth)×\(LightStudioCanvasSpec.rearHeight)）").tag(1)
-                }
-                .pickerStyle(.segmented)
+                AuroraSegmented(
+                    selection: $studio.editingSide,
+                    options: [
+                        (0, "前灯（\(LightStudioCanvasSpec.frontWidth)×\(LightStudioCanvasSpec.frontHeight)）"),
+                        (1, "后灯（\(LightStudioCanvasSpec.rearWidth)×\(LightStudioCanvasSpec.rearHeight)）")
+                    ]
+                )
 
                 if isRear {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("后灯双段排布")
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        Picker("后灯双段排布", selection: $studio.rearConfig.rearLayout) {
-                            ForEach(LightStudioRearLayout.allCases) { layout in
-                                Text(layout.title).tag(layout)
-                            }
-                        }
-                        .pickerStyle(.segmented)
+                        AuroraSegmented(
+                            selection: $studio.rearConfig.rearLayout,
+                            options: LightStudioRearLayout.allCases.map { ($0, $0.title) }
+                        )
                     }
                 }
 
@@ -485,12 +483,10 @@ struct LightStudioView: View {
                     Text("内容来源")
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    Picker("内容来源", selection: sideBinding.mode) {
-                        ForEach(LightStudioSideMode.allCases) { m in
-                            Text(m.title).tag(m)
-                        }
-                    }
-                    .pickerStyle(.segmented)
+                    AuroraSegmented(
+                        selection: sideBinding.mode,
+                        options: LightStudioSideMode.allCases.map { ($0, $0.title) }
+                    )
                 }
 
                 AuroraRowDivider()
@@ -567,7 +563,7 @@ struct LightStudioView: View {
                     ForEach(LightStudioColorPreset.all) { preset in
                         let selected = sideBinding.wrappedValue.colorPresetId == preset.id
                         Button {
-                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            AuroraHaptics.tap()
                             sideBinding.colorPresetId.wrappedValue = preset.id
                         } label: {
                             HStack(spacing: 6) {
@@ -749,12 +745,10 @@ struct LightStudioView: View {
                 Text("片尾不足时长处理")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                Picker("片尾不足时长处理", selection: sideBinding.videoEndBehavior) {
-                    ForEach(LightStudioVideoEndBehavior.allCases) { behavior in
-                        Text(behavior.title).tag(behavior)
-                    }
-                }
-                .pickerStyle(.segmented)
+                AuroraSegmented(
+                    selection: sideBinding.videoEndBehavior,
+                    options: LightStudioVideoEndBehavior.allCases.map { ($0, $0.title) }
+                )
             }
 
             if vidDur > 0.2 && sideBinding.wrappedValue.videoStartTime + studio.duration > vidDur {

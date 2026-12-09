@@ -95,10 +95,10 @@ struct ConnectionView: View {
     private var adbConnectionCard: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center, spacing: 12) {
-                WarmIconTile(
-                    systemImage: isConnected ? "checkmark.shield.fill" : "wifi",
-                    tint: isConnected ? AuroraColor.success : AuroraColor.brand,
-                    size: 44
+                AuroraGlyphTile(
+                    systemName: isConnected ? "checkmark.shield.fill" : "wifi",
+                    size: 44,
+                    tint: isConnected ? AuroraColor.success : AuroraColor.brand
                 )
 
                 VStack(alignment: .leading, spacing: 3) {
@@ -121,7 +121,7 @@ struct ConnectionView: View {
 
             HStack(spacing: 10) {
                 Button {
-                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                    AuroraHaptics.firm()
                     store.startDiscovery(fullSubnet: false)
                 } label: {
                     HStack(spacing: 6) {
@@ -302,10 +302,10 @@ struct ConnectionView: View {
 
                 HStack(spacing: 10) {
                     Button {
-                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                        AuroraHaptics.firm()
                         store.cleanCarResidualCache()
                     } label: {
-                        Label("清理车机残留缓存", systemImage: "sparkles")
+                        Label("清理车机残留缓存", aurora: .cleanCache)
                             .font(.caption.weight(.semibold))
                     }
                     .buttonStyle(AuroraButtonStyle(kind: .secondary, size: .compact))
@@ -316,16 +316,17 @@ struct ConnectionView: View {
                             Button(role: .destructive) {
                                 pendingUninstallKind = kind
                             } label: {
-                                Label("彻底卸载 \(kind.title)", systemImage: "trash.slash")
+                                Label("彻底卸载 \(kind.title)", aurora: .uninstall)
                             }
                         }
                     } label: {
-                        Label("多空间彻底卸载", systemImage: "trash.slash")
+                        Label("多空间彻底卸载", aurora: .uninstall)
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(AuroraColor.danger)
                             .padding(.horizontal, 12)
-                            .padding(.vertical, 9)
-                            .background(AuroraColor.dangerTint, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                            .frame(height: 36)
+                            .background(AuroraColor.dangerSoftFill, in: Capsule())
+                            .overlay(Capsule().stroke(AuroraColor.dangerSoftStroke, lineWidth: AuroraStroke.hairline))
                     }
                     .disabled(store.isInstalling)
                 }
@@ -358,7 +359,7 @@ struct ConnectionView: View {
                     .background(AuroraSurface.warmTint(scheme), in: Capsule())
                 } else {
                     Button {
-                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        AuroraHaptics.tap()
                         store.refreshOfficialCatalog()
                     } label: {
                         Label("查新版", systemImage: "arrow.clockwise")
@@ -508,7 +509,7 @@ struct ConnectionView: View {
                 HStack(spacing: 8) {
                     if showReadRearButton {
                         Button {
-                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            AuroraHaptics.tap()
                             store.selectedUserId = 100
                             store.refreshOfficialCatalog()
                             if isConnected {
@@ -529,23 +530,23 @@ struct ConnectionView: View {
 
                     if cached != nil {
                         Button {
-                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            AuroraHaptics.tap()
                             store.downloadOfficialPackage(kind)
                         } label: {
-                            Label(hasNewerOnline ? "更新到新版" : "重新下载", systemImage: "icloud.and.arrow.down")
+                            Label(hasNewerOnline ? "更新到新版" : "重新下载", aurora: .download)
                                 .font(.caption.weight(.semibold))
                         }
                         .buttonStyle(AuroraButtonStyle(kind: .secondary, size: .compact, fullWidth: false))
                         .disabled(store.downloadingKind != nil || store.isInstalling)
 
                         Button(role: .destructive) {
-                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            AuroraHaptics.warning()
                             store.deleteCachedOfficialPackage(kind)
                         } label: {
-                            Label("删除缓存", systemImage: "trash")
+                            Label("删除缓存", aurora: .deleteCache)
                                 .font(.caption.weight(.semibold))
                         }
-                        .buttonStyle(AuroraButtonStyle(kind: .danger, size: .compact, fullWidth: false))
+                        .buttonStyle(AuroraButtonStyle(kind: .dangerSoft, size: .compact, fullWidth: false))
                         .disabled(store.downloadingKind == kind || store.isInstalling)
                         .accessibilityLabel("删除缓存")
                     }
@@ -553,7 +554,7 @@ struct ConnectionView: View {
             }
 
             Button {
-                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                AuroraHaptics.firm()
                 if cached != nil && isConnected {
                     store.selectedUserId = targetUser
                     store.installOfficialPackage(kind)
@@ -657,11 +658,11 @@ struct ConnectionView: View {
 
                 HStack(spacing: 12) {
                     Button {
-                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        AuroraHaptics.tap()
                         pickingAPK = true
                     } label: {
                         VStack(alignment: .leading, spacing: 12) {
-                            WarmIconTile(systemImage: "plus", tint: AuroraColor.brand, size: 38)
+                            AuroraGlyphTile(systemName: "plus", size: 38, tint: AuroraColor.brand)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("选择安装包")
                                     .font(.subheadline.weight(.bold))
@@ -681,7 +682,7 @@ struct ConnectionView: View {
                         CarAppsView(store: store)
                     } label: {
                         VStack(alignment: .leading, spacing: 12) {
-                            WarmIconTile(systemImage: "square.grid.3x3", tint: AuroraColor.brand, size: 38)
+                            AuroraGlyphTile(systemName: "square.grid.3x3", size: 38, tint: AuroraColor.brand)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("应用管理")
                                     .font(.subheadline.weight(.bold))
@@ -771,7 +772,7 @@ struct ConnectionView: View {
                                 .buttonStyle(.plain)
 
                                 Button(role: .destructive) {
-                                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                    AuroraHaptics.tap()
                                     store.deleteDocumentsAPK(at: fileURL)
                                     documentsFiles = LocalInspection.listDocumentsFiles()
                                 } label: {

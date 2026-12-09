@@ -8,6 +8,14 @@ struct DashboardView: View {
 
     @AppStorage("car_line_art_color") private var lineArtColorRaw: String = CarLineArtColor.classicOrange.rawValue
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.isDuoCoverScreen) private var isDuoScreen
+
+    private var isOfflineStatus: Bool {
+        guard store.boundVehicle != nil, !isVehicleOnline else { return false }
+        if case .error = control.phase { return true }
+        return false
+    }
     @Environment(\.isDuoCoverScreen) private var isDuoScreen
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
@@ -37,7 +45,7 @@ struct DashboardView: View {
             .background(AuroraBackdrop())
             .toolbar(.hidden, for: .navigationBar)
             .refreshable {
-                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                AuroraHaptics.tap()
                 if store.boundVehicle != nil {
                     store.syncBoundVehicleStatus()
                     if control.phase.isReady {
@@ -78,15 +86,17 @@ struct DashboardView: View {
             Spacer(minLength: 0)
 
             Button {
-                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                AuroraHaptics.tap()
                 showScanner = true
             } label: {
-                Image(systemName: "qrcode.viewfinder")
+                Image(aurora: .scan)
+                    .symbolRenderingMode(.hierarchical)
                     .font(.system(size: 17, weight: .medium))
                     .foregroundStyle(.primary)
                     .frame(width: 38, height: 38)
                     .background(AuroraSurface.card(scheme), in: Circle())
                     .overlay(Circle().stroke(AuroraColor.cardStroke, lineWidth: AuroraStroke.hairline))
+                    .auroraShadow(.raised)
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
@@ -103,11 +113,11 @@ struct DashboardView: View {
             control: control,
             lineArtColor: lineArtColor,
             onOpenVehicle: {
-                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                AuroraHaptics.tap()
                 onNavigate(.vehicleInfo)
             },
             onScanBind: {
-                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                AuroraHaptics.tap()
                 showScanner = true
             }
         )
@@ -116,7 +126,8 @@ struct DashboardView: View {
     // MARK: - Quick Controls (2 Large Cards)
 
     private var quickControlSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let latestCarVersion = store.otaMetadata[.lightboxMax]?.versionName
+        return VStack(alignment: .leading, spacing: AuroraMetrics.headerToCard) {
             AuroraSectionHeader(
                 title: "快捷控制",
                 trailing: store.boundVehicle != nil ? "车辆在线时可用" : "绑定后启用"
@@ -127,7 +138,8 @@ struct DashboardView: View {
                 quickControlCard(
                     title: "远程查看",
                     subtitle: "按需建立加密连接",
-                    icon: "eye",
+                    subtitleAccent: false,
+                    symbol: .remote,
                     highlighted: true,
                     disabled: store.boundVehicle == nil
                 ) {
@@ -136,8 +148,9 @@ struct DashboardView: View {
 
                 quickControlCard(
                     title: "车机软件",
-                    subtitle: "安装或更新车机端",
-                    icon: "arrow.down.square",
+                    subtitle: latestCarVersion.map { "发现新版 \($0)" } ?? "安装或更新车机端",
+                    subtitleAccent: latestCarVersion != nil,
+                    symbol: .installer,
                     highlighted: false,
                     disabled: false
                 ) {
@@ -150,29 +163,30 @@ struct DashboardView: View {
     private func quickControlCard(
         title: String,
         subtitle: String,
-        icon: String,
+        subtitleAccent: Bool = false,
+        symbol: AuroraSymbol,
         highlighted: Bool,
         disabled: Bool,
         action: @escaping () -> Void
     ) -> some View {
         Button {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            AuroraHaptics.tap()
             action()
         } label: {
             VStack(alignment: .leading, spacing: 16) {
-                WarmIconTile(
-                    systemImage: icon,
-                    tint: AuroraColor.brand,
-                    size: 42
-                )
+                HStack(alignment: .top) {
+                    AuroraGlyphTile(symbol, size: .s44, tint: AuroraColor.brand)
+                    Spacer(minLength: 0)
+                    AuroraCornerBadge()
+                }
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title)
                         .font(.headline.weight(.bold))
                         .foregroundStyle(.primary)
                     Text(subtitle)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.caption.weight(subtitleAccent ? .medium : .regular))
+                        .foregroundStyle(subtitleAccent ? AuroraColor.brand : Color.secondary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                 }
@@ -183,7 +197,7 @@ struct DashboardView: View {
             .opacity(disabled ? 0.55 : 1.0)
             .contentShape(Rectangle())
         }
-        .buttonStyle(AuroraPressStyle(scale: 0.97))
+        .buttonStyle(AuroraPressStyle())
     }
 
     // MARK: - More Capabilities (Symmetrical 2x2 Grid, No Duplicates)
@@ -195,7 +209,7 @@ struct DashboardView: View {
             count: isWideUnfolded ? 4 : 2
         )
 
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: AuroraMetrics.headerToCard) {
             AuroraSectionHeader(title: "更多能力")
                 .padding(.horizontal, 2)
 
@@ -203,7 +217,7 @@ struct DashboardView: View {
                 capabilityCard(
                     title: "灯语控制",
                     subtitle: "10 项场景配置与播放",
-                    icon: "bolt.fill",
+                    symbol: .lights,
                     badgeText: control.lightScenes.configuredCount > 0 ? "\(control.lightScenes.configuredCount)/10" : nil
                 ) {
                     onNavigate(.lightShow)
@@ -212,7 +226,7 @@ struct DashboardView: View {
                 capabilityCard(
                     title: "行车记录仪",
                     subtitle: "局域网扫码高速导出",
-                    icon: "video"
+                    symbol: .dashcam
                 ) {
                     onNavigate(.dashcam)
                 }
@@ -220,7 +234,7 @@ struct DashboardView: View {
                 capabilityCard(
                     title: "动态壁纸",
                     subtitle: "预览与扫码上传 MP4",
-                    icon: "photo.on.rectangle"
+                    symbol: .wallpaper
                 ) {
                     onNavigate(.wallpaper)
                 }
@@ -228,7 +242,7 @@ struct DashboardView: View {
                 capabilityCard(
                     title: "灯语创作",
                     subtitle: "自定义文字、GIF 点阵",
-                    icon: "wand.and.stars"
+                    symbol: .lightStudio
                 ) {
                     onNavigate(.lightStudio)
                 }
@@ -239,31 +253,32 @@ struct DashboardView: View {
     private func capabilityCard(
         title: String,
         subtitle: String,
-        icon: String,
+        symbol: AuroraSymbol,
         badgeText: String? = nil,
         action: @escaping () -> Void
     ) -> some View {
         Button {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            AuroraHaptics.tap()
             action()
         } label: {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .top) {
-                    WarmIconTile(systemImage: icon, tint: AuroraColor.brand, size: 38)
+                    AuroraGlyphTile(symbol, size: .s38, tint: AuroraColor.brand)
                     Spacer(minLength: 0)
                     if let badgeText {
                         Text(badgeText)
-                            .font(.caption2.monospacedDigit().weight(.semibold))
+                            .font(AuroraType.badge)
                             .foregroundStyle(AuroraColor.brand)
                             .padding(.horizontal, 7)
                             .padding(.vertical, 3)
                             .background(AuroraColor.brandTint, in: Capsule())
+                            .overlay(Capsule().stroke(AuroraColor.goldStroke.opacity(0.45), lineWidth: AuroraStroke.hairline))
                     }
                 }
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title)
-                        .font(.subheadline.weight(.bold))
+                        .font(AuroraType.cardTitle)
                         .foregroundStyle(.primary)
                         .lineLimit(1)
                     Text(subtitle)
@@ -277,7 +292,7 @@ struct DashboardView: View {
             .auroraCard(cornerRadius: AuroraMetrics.radiusMD)
             .contentShape(Rectangle())
         }
-        .buttonStyle(AuroraPressStyle(scale: 0.97))
+        .buttonStyle(AuroraPressStyle())
     }
 }
 
@@ -291,6 +306,14 @@ private struct DashboardVehicleSpaceCard: View {
     let onScanBind: () -> Void
 
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.isDuoCoverScreen) private var isDuoScreen
+
+    private var isOfflineStatus: Bool {
+        guard store.boundVehicle != nil, !isVehicleOnline else { return false }
+        if case .error = control.phase { return true }
+        return false
+    }
 
     private var isVehicleOnline: Bool {
         guard let vehicle = store.boundVehicle else { return false }
@@ -322,59 +345,76 @@ private struct DashboardVehicleSpaceCard: View {
 
     var body: some View {
         if store.boundVehicle != nil {
+            let isWideHero = isDuoScreen && horizontalSizeClass == .regular
             Button(action: onOpenVehicle) {
-                VStack(alignment: .leading, spacing: 13) {
-                    ZStack(alignment: .topLeading) {
-                        HStack {
-                            Spacer()
-                            ZStack {
-                                Circle()
-                                    .fill(
-                                        RadialGradient(
-                                            colors: [
-                                                AuroraColor.brand.opacity(scheme == .dark ? 0.15 : 0.09),
-                                                AuroraSurface.warmTint(scheme).opacity(0.45),
-                                                Color.clear
-                                            ],
-                                            center: .center,
-                                            startRadius: 6,
-                                            endRadius: 82
-                                        )
-                                    )
-                                    .frame(width: 164, height: 164)
-                                    .offset(x: 16, y: -12)
-
-                                Lynk900SideLineArtView(colorChoice: lineArtColor)
-                                    .frame(width: 174)
-                                    .padding(.top, 6)
-                            }
-                        }
-
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(alignment: .bottom, spacing: 12) {
                         VStack(alignment: .leading, spacing: 8) {
                             AuroraStatusPill(
                                 text: statusText,
                                 tint: statusColor,
-                                pulsing: isVehicleOnline
+                                pulsing: isVehicleOnline,
+                                symbol: isOfflineStatus ? .offline : nil
                             )
 
-                            Spacer(minLength: 40)
+                            Spacer(minLength: isWideHero ? 44 : 28)
 
-                            VStack(alignment: .leading, spacing: 3) {
+                            VStack(alignment: .leading, spacing: 4) {
                                 Text(store.displayVehicleName)
                                     .font(.title2.weight(.bold))
                                     .foregroundStyle(.primary)
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.8)
                                 HStack(spacing: 4) {
-                                    Text("安全设备绑定 · 点击查看车况")
+                                    Text("安全设备绑定 · 查看车况")
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
+                                        .lineLimit(1)
                                     Image(systemName: "chevron.right")
                                         .font(.system(size: 9, weight: .semibold))
                                         .foregroundStyle(Color(.tertiaryLabel))
                                 }
                             }
                         }
+                        .layoutPriority(1)
+
+                        Spacer(minLength: 4)
+
+                        ZStack(alignment: .bottom) {
+                            Circle()
+                                .fill(
+                                    RadialGradient(
+                                        colors: [
+                                            AuroraColor.brand.opacity(scheme == .dark ? 0.10 : 0.06),
+                                            Color.clear
+                                        ],
+                                        center: .center,
+                                        startRadius: 8,
+                                        endRadius: isWideHero ? 120 : 80
+                                    )
+                                )
+                                .frame(width: isWideHero ? 240 : 156, height: isWideHero ? 140 : 112)
+
+                            Ellipse()
+                                .fill(
+                                    RadialGradient(
+                                        colors: [
+                                            AuroraColor.brand.opacity(scheme == .dark ? 0.14 : 0.10),
+                                            Color.clear
+                                        ],
+                                        center: .center,
+                                        startRadius: 4,
+                                        endRadius: isWideHero ? 140 : 88
+                                    )
+                                )
+                                .frame(height: 14)
+                                .padding(.horizontal, 10)
+                                .offset(y: -4)
+
+                            Lynk900SideLineArtView(colorChoice: lineArtColor)
+                                .frame(maxWidth: isWideHero ? 340 : 196)
+                        }
+                        .frame(maxWidth: isWideHero ? 360 : 204, alignment: .trailing)
                     }
 
                     AuroraRowDivider()
@@ -389,16 +429,16 @@ private struct DashboardVehicleSpaceCard: View {
                             label: "综合续航",
                             value: control.vehicleTelemetry.totalRangeKm ?? control.vehicleTelemetry.evRangeKm ?? "--"
                         )
-                        .padding(.leading, 12)
+                        .padding(.leading, 14)
                         verticalMetricDivider
                         heroMetricItem(
                             label: "车内温度",
                             value: control.vehicleTelemetry.cabinTemp ?? "--"
                         )
-                        .padding(.leading, 12)
+                        .padding(.leading, 14)
                     }
                 }
-                .padding(17)
+                .padding(18)
                 .clipShape(RoundedRectangle(cornerRadius: AuroraMetrics.radiusXL, style: .continuous))
                 .auroraHeroCard(cornerRadius: AuroraMetrics.radiusXL)
                 .contentShape(Rectangle())
@@ -410,7 +450,7 @@ private struct DashboardVehicleSpaceCard: View {
                     AuroraStatusPill(text: "待扫码绑定", tint: AuroraColor.warning)
                     Spacer()
                     Lynk900SideLineArtView(colorChoice: lineArtColor)
-                        .frame(width: 148)
+                        .frame(width: 176)
                 }
 
                 VStack(alignment: .leading, spacing: 4) {
@@ -430,7 +470,7 @@ private struct DashboardVehicleSpaceCard: View {
                 }
 
                 Button(action: onScanBind) {
-                    Label("扫码绑定车辆", systemImage: "qrcode.viewfinder")
+                    Label("扫码绑定车辆", aurora: .scan)
                 }
                 .buttonStyle(AuroraButtonStyle(kind: .primary))
             }
@@ -442,19 +482,15 @@ private struct DashboardVehicleSpaceCard: View {
     private var verticalMetricDivider: some View {
         Rectangle()
             .fill(AuroraColor.separator)
-            .frame(width: AuroraStroke.hairline, height: 26)
+            .frame(width: AuroraStroke.hairline, height: 28)
     }
 
     private func heroMetricItem(label: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 3) {
+            AuroraValueText(raw: value, style: .large, showsDetail: false)
             Text(label)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
-            Text(value)
-                .font(.system(.headline, design: .rounded).monospacedDigit().weight(.bold))
-                .foregroundStyle(.primary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

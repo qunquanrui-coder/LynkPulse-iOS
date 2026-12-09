@@ -101,7 +101,7 @@ struct WallpaperView: View {
         let wp = control.wallpaperStatus
         return VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
-                WarmIconTile(systemImage: "photo.on.rectangle.angled", tint: AuroraColor.brand, size: 44)
+                AuroraGlyphTile(systemName: "photo.on.rectangle.angled", size: 44, tint: AuroraColor.brand)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("车机壁纸状态")
                         .font(.headline.weight(.bold))
@@ -114,7 +114,7 @@ struct WallpaperView: View {
                 Spacer(minLength: 8)
                 if control.wallpaperStatusSupported {
                     Button {
-                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        AuroraHaptics.tap()
                         if isMatchedReady {
                             control.refreshWallpaperStatus()
                         } else if store.boundVehicle != nil {
@@ -275,7 +275,7 @@ struct WallpaperView: View {
             }
 
             Button {
-                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                AuroraHaptics.firm()
                 scanError = nil
                 showScanner = true
             } label: {

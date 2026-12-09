@@ -292,10 +292,10 @@ struct CarMarketView: View {
     private var marketHeroCard: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center, spacing: 12) {
-                AuroraIconBadge(
-                    systemImage: "bag.fill",
-                    colors: AuroraFeature.market.badge,
-                    size: 48
+                AuroraGlyphTile(
+                    systemName: "bag.fill",
+                    size: 48,
+                    tint: AuroraFeature.market.color
                 )
 
                 VStack(alignment: .leading, spacing: 3) {
@@ -311,7 +311,7 @@ struct CarMarketView: View {
                 Spacer(minLength: 4)
 
                 Button {
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    AuroraHaptics.tap()
                     loadMarket()
                 } label: {
                     Group {
@@ -368,7 +368,7 @@ struct CarMarketView: View {
                     let selected = (selectedCategory == cat)
                     let catFeature = MarketCategoryStyle.feature(for: cat)
                     Button {
-                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        AuroraHaptics.tap()
                         withAnimation(AuroraMotion.gentle) {
                             selectedCategory = cat
                         }
@@ -443,7 +443,7 @@ struct CarMarketView: View {
                         }
 
                         Button {
-                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            AuroraHaptics.tap()
                             selectedApp = app
                         } label: {
                             CarMarketAppRow(app: app, isInstalled: isInstalled)
@@ -569,10 +569,10 @@ private struct MarketAppIconView: View {
     }
 
     private var fallbackBadge: some View {
-        AuroraIconBadge(
-            systemImage: MarketCategoryStyle.icon(for: app.category),
-            colors: catFeature.badge,
-            size: size
+        AuroraGlyphTile(
+            systemName: MarketCategoryStyle.icon(for: app.category),
+            size: size,
+            tint: catFeature.color
         )
     }
 }

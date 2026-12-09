@@ -258,7 +258,7 @@ final class RemoteViewClient: ObservableObject {
                 await MainActor.run {
                     self.isCapturingSnapshot = false
                     self.snapshotFeedback = "已保存高清抓拍到系统相册。"
-                    UINotificationFeedbackGenerator().notificationOccurred(.success)
+                    AuroraHaptics.success()
                     onLog?("远程查看抓拍已保存到相册（\(Int(image.size.width))×\(Int(image.size.height))）。", false)
                 }
             } catch {

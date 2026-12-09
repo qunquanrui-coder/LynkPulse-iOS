@@ -146,10 +146,10 @@ struct RemoteViewScreen: View {
     private func controlsCard(vehicle: BoundVehicle) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center, spacing: 12) {
-                AuroraIconBadge(
-                    systemImage: remote.phase == .streaming ? "video.fill" : "car.front.waves.up",
-                    colors: AuroraFeature.remote.badge,
-                    size: 44
+                AuroraGlyphTile(
+                    systemName: remote.phase == .streaming ? "video.fill" : "car.front.waves.up",
+                    size: 44,
+                    tint: AuroraFeature.remote.color
                 )
 
                 VStack(alignment: .leading, spacing: 2) {
@@ -208,36 +208,35 @@ struct RemoteViewScreen: View {
                 .background(AuroraColor.successTint, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
             }
 
-            Picker("清晰度", selection: $remote.selectedQuality) {
-                Text("流畅").tag(0)
-                Text("高清").tag(1)
-                Text("超清").tag(2)
-            }
-            .pickerStyle(.segmented)
+            AuroraSegmented(
+                selection: $remote.selectedQuality,
+                options: [(0, "流畅"), (1, "高清"), (2, "超清")]
+            )
             .disabled(remote.phase != .idle && !isErrorPhase)
 
             if remote.phase == .idle || isErrorPhase {
                 Button {
-                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                    AuroraHaptics.firm()
                     store.startRemoteView()
                 } label: {
-                    Label("开始远程查看", systemImage: "video.fill")
+                    Label("开始远程查看", aurora: .remote)
                 }
                 .buttonStyle(AuroraButtonStyle(kind: .primary))
             } else {
                 Button(role: .destructive) {
+                    AuroraHaptics.warning()
                     resetZoom()
                     remote.stop(reason: "USER_EXIT")
                 } label: {
                     Label("结束远程查看", systemImage: "stop.fill")
                 }
-                .buttonStyle(AuroraButtonStyle(kind: .danger))
+                .buttonStyle(AuroraButtonStyle(kind: .dangerSoft))
             }
 
             if remote.phase == .streaming {
                 HStack(spacing: 10) {
                     Button {
-                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                        AuroraHaptics.firm()
                         if remote.isTalking {
                             remote.stopTalkback()
                         } else {
@@ -264,7 +263,7 @@ struct RemoteViewScreen: View {
 
                 HStack(spacing: 10) {
                     Button {
-                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        AuroraHaptics.tap()
                         remote.captureSnapshotToPhotos { msg, isErr in
                             store.appendLog(msg, isError: isErr)
                         }
@@ -278,7 +277,7 @@ struct RemoteViewScreen: View {
                     .disabled(remote.isCapturingSnapshot)
 
                     Button {
-                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        AuroraHaptics.tap()
                         isFullscreen = true
                     } label: {
                         Label("全屏沉浸", systemImage: "arrow.up.left.and.arrow.down.right")
@@ -321,7 +320,7 @@ struct RemoteViewScreen: View {
 
                 if remote.isActive {
                     Button {
-                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        AuroraHaptics.tap()
                         remote.requestCameraList()
                     } label: {
                         HStack(spacing: 4) {
@@ -341,20 +340,20 @@ struct RemoteViewScreen: View {
             HStack {
                 Spacer(minLength: 0)
                 VStack(spacing: 12) {
-                    cameraDirectionButton(role: .front, camera: frontCam, icon: "arrow.up.circle.fill")
+                    cameraDirectionButton(role: .front, camera: frontCam, icon: activeRole == .front ? "arrow.up.circle.fill" : "arrow.up.circle")
                         .frame(maxWidth: 190)
 
                     HStack(spacing: 14) {
-                        cameraDirectionButton(role: .left, camera: leftCam, icon: "arrow.left.circle.fill")
+                        cameraDirectionButton(role: .left, camera: leftCam, icon: activeRole == .left ? "arrow.left.circle.fill" : "arrow.left.circle")
                             .frame(maxWidth: 190)
 
                         Lynk900MiniCameraStage(activeRole: activeRole, isStreaming: remote.phase == .streaming)
 
-                        cameraDirectionButton(role: .right, camera: rightCam, icon: "arrow.right.circle.fill")
+                        cameraDirectionButton(role: .right, camera: rightCam, icon: activeRole == .right ? "arrow.right.circle.fill" : "arrow.right.circle")
                             .frame(maxWidth: 190)
                     }
 
-                    cameraDirectionButton(role: .rear, camera: rearCam, icon: "arrow.down.circle.fill")
+                    cameraDirectionButton(role: .rear, camera: rearCam, icon: activeRole == .rear ? "arrow.down.circle.fill" : "arrow.down.circle")
                         .frame(maxWidth: 190)
                 }
                 .frame(maxWidth: 470)
@@ -417,7 +416,7 @@ struct RemoteViewScreen: View {
     }
 
     private func handleSelectCamera(role: RemoteCameraRole, camera: RemoteCameraInfo?) {
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        AuroraHaptics.tap()
         if remote.isActive {
             resetZoom()
             if let cam = camera {
@@ -568,7 +567,7 @@ struct RemoteViewScreen: View {
 
                         HStack(spacing: 8) {
                             Button {
-                                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                AuroraHaptics.tap()
                                 store.savePedestrianAlert()
                             } label: {
                                 Label("保存预警设置", systemImage: "checkmark.circle.fill")
@@ -593,10 +592,10 @@ struct RemoteViewScreen: View {
                 .padding(.top, 4)
             } label: {
                 HStack(spacing: 12) {
-                    AuroraIconBadge(
-                        systemImage: "figure.walk.motion",
-                        colors: AuroraFeature.remote.badge,
-                        size: 36
+                    AuroraGlyphTile(
+                        systemName: "figure.walk.motion",
+                        size: 36,
+                        tint: AuroraFeature.remote.color
                     )
                     VStack(alignment: .leading, spacing: 2) {
                         Text("行人停留预警")
@@ -927,7 +926,7 @@ private struct RemoteFullscreenOverlay: View {
                                 ForEach(fullscreenCameras) { cam in
                                     let isActive = remote.activeCameraId == cam.id || (remote.activeCameraId != nil && remote.activeCameraRole == cam.role)
                                     Button {
-                                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                        AuroraHaptics.tap()
                                         zoomScale = 1.0
                                         lastZoomScale = 1.0
                                         panOffset = .zero

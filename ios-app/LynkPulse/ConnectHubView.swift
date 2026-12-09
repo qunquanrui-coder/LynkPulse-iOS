@@ -8,6 +8,7 @@ struct ConnectHubView: View {
     let onNavigate: (AppDestination) -> Void
 
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(store: AppSessionStore, onNavigate: @escaping (AppDestination) -> Void) {
         self.store = store
@@ -49,7 +50,7 @@ struct ConnectHubView: View {
             .background(AuroraBackdrop())
             .toolbar(.hidden, for: .navigationBar)
             .refreshable {
-                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                AuroraHaptics.tap()
                 if store.boundVehicle != nil {
                     store.connectVehicleControl()
                 }
@@ -90,7 +91,7 @@ struct ConnectHubView: View {
                 Spacer(minLength: 8)
 
                 Button {
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    AuroraHaptics.tap()
                     if store.boundVehicle != nil {
                         if isCarConnected {
                             control.syncVehicleStatus()
@@ -101,31 +102,33 @@ struct ConnectHubView: View {
                         onNavigate(.dashboard)
                     }
                 } label: {
-                    Text(linkStatusText)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(isCarConnected ? AuroraColor.success : Color.secondary)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(
-                            isCarConnected ? AuroraColor.successTint : AuroraSurface.warmTint(scheme),
-                            in: Capsule()
-                        )
+                    AuroraStatusPill(
+                        text: linkStatusText,
+                        tint: isCarConnected ? AuroraColor.success : (control.phase == .connecting || control.phase == .waitingCar ? AuroraColor.warning : Color.secondary),
+                        pulsing: isCarConnected
+                    )
                 }
                 .buttonStyle(AuroraPressStyle(scale: 0.95))
             }
 
             HStack(spacing: 0) {
-                chainNode(title: "手机", active: true)
-                chainLine(active: isServiceReachable || store.boundVehicle != nil)
-                chainNode(title: "安全服务", active: store.boundVehicle != nil)
-                chainLine(active: isCarConnected)
-                chainNode(title: "车辆", active: isCarConnected)
+                chainNode(title: "手机", symbol: .phone, active: true)
+                chainLine(
+                    active: isServiceReachable || store.boundVehicle != nil,
+                    animating: control.phase == .connecting
+                )
+                chainNode(title: "安全服务", symbol: .secureService, active: store.boundVehicle != nil)
+                chainLine(
+                    active: isCarConnected,
+                    animating: control.phase == .waitingCar || control.phase == .connecting
+                )
+                chainNode(title: "车辆", symbol: .vehicle, active: isCarConnected)
             }
-            .padding(.vertical, 2)
+            .padding(.vertical, 4)
 
             if let feedback = control.lastFeedback {
-                HStack(alignment: .top, spacing: 6) {
-                    Image(systemName: control.lastFeedbackIsError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                HStack(alignment: .top, spacing: 8) {
+                    Image(aurora: control.lastFeedbackIsError ? .warning : .success, selected: true)
                         .font(.caption)
                         .foregroundStyle(control.lastFeedbackIsError ? AuroraColor.danger : AuroraColor.success)
                         .padding(.top, 1)
@@ -134,6 +137,15 @@ struct ConnectHubView: View {
                         .foregroundStyle(control.lastFeedbackIsError ? AuroraColor.danger : Color.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, control.lastFeedbackIsError ? 10 : 0)
+                .padding(.vertical, control.lastFeedbackIsError ? 8 : 0)
+                .background(
+                    control.lastFeedbackIsError
+                        ? AnyShapeStyle(AuroraColor.dangerTint)
+                        : AnyShapeStyle(Color.clear),
+                    in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                )
             } else {
                 Text("车辆唤醒后会自动恢复连接")
                     .font(.caption)
@@ -144,32 +156,64 @@ struct ConnectHubView: View {
         .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
     }
 
-    private func chainNode(title: String, active: Bool) -> some View {
+    private func chainNode(title: String, symbol: AuroraSymbol, active: Bool) -> some View {
         VStack(spacing: 7) {
             ZStack {
                 Circle()
                     .fill(active ? AuroraColor.successTint : AuroraSurface.warmTint(scheme))
-                    .frame(width: 26, height: 26)
+                    .frame(width: 32, height: 32)
                 Circle()
-                    .stroke(active ? AuroraColor.success.opacity(0.32) : AuroraColor.cardStroke, lineWidth: AuroraStroke.regular)
-                    .frame(width: 26, height: 26)
-                Circle()
-                    .fill(active ? AuroraColor.success : Color.secondary.opacity(0.6))
-                    .frame(width: 7.5, height: 7.5)
+                    .stroke(active ? AuroraColor.success.opacity(0.32) : AuroraColor.cardStroke, lineWidth: AuroraStroke.hairline)
+                    .frame(width: 32, height: 32)
+                Image(aurora: symbol, selected: active)
+                    .symbolRenderingMode(.hierarchical)
+                    .font(.system(size: 13.5, weight: .medium))
+                    .foregroundStyle(active ? AuroraColor.success : Color(.tertiaryLabel))
             }
             Text(title)
                 .font(.caption)
                 .foregroundStyle(active ? Color.primary : Color.secondary)
         }
-        .frame(width: 62)
+        .frame(width: 64)
     }
 
-    private func chainLine(active: Bool) -> some View {
-        Rectangle()
-            .fill(active ? AuroraColor.success.opacity(0.55) : AuroraColor.separator)
-            .frame(height: 1.5)
-            .frame(maxWidth: .infinity)
-            .padding(.bottom, 20)
+    private func chainLine(active: Bool, animating: Bool) -> some View {
+        ZStack {
+            if active {
+                Rectangle()
+                    .fill(AuroraColor.success.opacity(0.5))
+                    .frame(height: 1.5)
+            } else {
+                GeometryReader { geo in
+                    Path { path in
+                        let y = geo.size.height / 2
+                        path.move(to: CGPoint(x: 0, y: y))
+                        path.addLine(to: CGPoint(x: geo.size.width, y: y))
+                    }
+                    .stroke(
+                        Color(.tertiaryLabel).opacity(0.55),
+                        style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [3, 4])
+                    )
+                }
+                .frame(height: 2)
+            }
+
+            if animating && !active && !reduceMotion {
+                TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { context in
+                    let t = context.date.timeIntervalSinceReferenceDate
+                    let progress = CGFloat((sin(t * 2.6) + 1) * 0.5)
+                    GeometryReader { geo in
+                        Circle()
+                            .fill(AuroraColor.warning)
+                            .frame(width: 5, height: 5)
+                            .position(x: 4 + progress * max(0, geo.size.width - 8), y: geo.size.height / 2)
+                    }
+                }
+                .frame(height: 8)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.bottom, 22)
     }
 
     // MARK: - Remote Services Section
@@ -178,7 +222,7 @@ struct ConnectHubView: View {
         let unbound = store.boundVehicle == nil
         let findCarReady = isCarConnected && control.capabilities.supports(capability: "find_car", action: "announce")
 
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: AuroraMetrics.headerToCard) {
             AuroraSectionHeader(
                 title: "远程服务",
                 subtitle: "通过安全通道连接车辆"
@@ -186,21 +230,11 @@ struct ConnectHubView: View {
             .padding(.horizontal, 2)
 
             Button {
-                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                AuroraHaptics.tap()
                 onNavigate(.remote)
             } label: {
                 HStack(spacing: 14) {
-                    ZStack {
-                        Circle()
-                            .fill(AuroraColor.brandTint)
-                            .frame(width: 44, height: 44)
-                        Circle()
-                            .stroke(AuroraColor.goldStroke, lineWidth: AuroraStroke.regular)
-                            .frame(width: 44, height: 44)
-                        Image(systemName: "record.circle")
-                            .font(.system(size: 19, weight: .semibold))
-                            .foregroundStyle(.primary)
-                    }
+                    AuroraGlyphTile(.remote, size: .s44, tint: AuroraColor.brand)
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text("车外实况")
@@ -219,7 +253,10 @@ struct ConnectHubView: View {
                         Image(systemName: "chevron.right")
                             .font(.caption2.weight(.semibold))
                     }
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(AuroraColor.brand)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 6)
+                    .background(AuroraColor.brandTint, in: Capsule())
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 14)
@@ -231,26 +268,27 @@ struct ConnectHubView: View {
                     RoundedRectangle(cornerRadius: AuroraMetrics.radiusLG, style: .continuous)
                         .stroke(AuroraColor.goldStroke, lineWidth: 1.0)
                 )
+                .auroraShadow(.card)
                 .opacity(unbound ? 0.55 : 1.0)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(AuroraPressStyle(scale: 0.98))
+            .buttonStyle(AuroraPressStyle())
 
             HStack(spacing: 12) {
                 Button {
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    AuroraHaptics.tap()
                     onNavigate(.lightShow)
                 } label: {
                     VStack(alignment: .leading, spacing: 12) {
-                        WarmIconTile(
-                            systemImage: "bolt.fill",
-                            tint: AuroraColor.brand,
-                            size: 38
-                        )
+                        HStack(alignment: .top) {
+                            AuroraGlyphTile(.lights, size: .s38, tint: AuroraColor.brand)
+                            Spacer(minLength: 0)
+                            AuroraCornerBadge()
+                        }
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text("灯语控制")
-                                .font(.subheadline.weight(.bold))
+                                .font(AuroraType.cardTitle)
                                 .foregroundStyle(.primary)
                             Text("查看与配置车辆场景")
                                 .font(.caption2)
@@ -264,10 +302,10 @@ struct ConnectHubView: View {
                     .opacity(unbound ? 0.55 : 1.0)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(AuroraPressStyle(scale: 0.97))
+                .buttonStyle(AuroraPressStyle())
 
                 Button {
-                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                    AuroraHaptics.firm()
                     if findCarReady {
                         control.announceFindCar()
                     } else if store.boundVehicle != nil {
@@ -275,15 +313,24 @@ struct ConnectHubView: View {
                     }
                 } label: {
                     VStack(alignment: .leading, spacing: 12) {
-                        WarmIconTile(
-                            systemImage: "paperplane",
-                            tint: findCarReady ? AuroraColor.brand : Color.secondary,
-                            size: 38
-                        )
+                        HStack(alignment: .top) {
+                            AuroraGlyphTile(
+                                .findCar,
+                                size: .s38,
+                                tint: findCarReady ? AuroraColor.brand : Color.secondary,
+                                disabled: !findCarReady
+                            )
+                            Spacer(minLength: 0)
+                            if !findCarReady {
+                                Image(aurora: .locked)
+                                    .font(.caption.weight(.medium))
+                                    .foregroundStyle(Color(.tertiaryLabel))
+                            }
+                        }
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text("寻车")
-                                .font(.subheadline.weight(.bold))
+                                .font(AuroraType.cardTitle)
                                 .foregroundStyle(findCarReady ? Color.primary : Color.secondary)
                             Text(findCarReady ? "播放定位提示音" : "车辆在线后可用")
                                 .font(.caption2)
@@ -297,7 +344,7 @@ struct ConnectHubView: View {
                     .opacity(unbound ? 0.55 : 1.0)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(AuroraPressStyle(scale: 0.97))
+                .buttonStyle(AuroraPressStyle())
             }
         }
     }
@@ -305,7 +352,7 @@ struct ConnectHubView: View {
     // MARK: - Car Tools Grouped Section
 
     private var carToolsSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: AuroraMetrics.headerToCard) {
             AuroraSectionHeader(
                 title: "车机工具",
                 subtitle: "使用本地能力时请连接车机热点"
@@ -314,8 +361,8 @@ struct ConnectHubView: View {
 
             AuroraGroupedCard {
                 AuroraNavRow(
-                    systemImage: "video",
-                    colors: AuroraFeature.dashcam.badge,
+                    symbol: .dashcam,
+                    tint: AuroraFeature.dashcam.color,
                     title: "行车记录仪",
                     subtitle: "扫码读取车机存储中的录像"
                 ) {
@@ -325,8 +372,8 @@ struct ConnectHubView: View {
                 AuroraInsetDivider()
 
                 AuroraNavRow(
-                    systemImage: "arrow.down.square",
-                    colors: AuroraFeature.install.badge,
+                    symbol: .installer,
+                    tint: AuroraFeature.install.color,
                     title: "车机安装",
                     subtitle: "安装与管理中控屏、吸顶屏应用"
                 ) {
@@ -336,8 +383,8 @@ struct ConnectHubView: View {
                 AuroraInsetDivider()
 
                 AuroraNavRow(
-                    systemImage: "photo.on.rectangle",
-                    colors: AuroraFeature.market.badge,
+                    symbol: .wallpaper,
+                    tint: AuroraFeature.market.color,
                     title: "动态壁纸",
                     subtitle: control.wallpaperStatus.hasData ? control.wallpaperStatus.summaryText : "查看车机壁纸状态、预览与扫码上传 MP4"
                 ) {
@@ -347,8 +394,8 @@ struct ConnectHubView: View {
                 AuroraInsetDivider()
 
                 AuroraNavRow(
-                    systemImage: "wand.and.stars",
-                    colors: AuroraFeature.lights.badge,
+                    symbol: .lightStudio,
+                    tint: AuroraFeature.lights.color,
                     title: "灯语创作",
                     subtitle: "自定义文字、GIF 与车机直传"
                 ) {
@@ -358,8 +405,8 @@ struct ConnectHubView: View {
                 AuroraInsetDivider()
 
                 AuroraNavRow(
-                    systemImage: "bag",
-                    colors: AuroraFeature.apps.badge,
+                    symbol: .market,
+                    tint: AuroraFeature.apps.color,
                     title: "应用市场",
                     subtitle: "精选领克 900 车机适配软件"
                 ) {

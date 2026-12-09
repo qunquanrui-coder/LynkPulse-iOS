@@ -36,21 +36,7 @@ enum AppDestination: String, CaseIterable, Identifiable, Hashable {
     }
 
     var systemImage: String {
-        switch self {
-        case .dashboard: return "house"
-        case .vehicleInfo: return "car"
-        case .connect: return "arrow.left.arrow.right"
-        case .profile: return "person.circle"
-        case .remote: return "video"
-        case .lightShow: return "bolt.fill"
-        case .installer: return "arrow.down.square"
-        case .dashcam: return "video.badge.waveform"
-        case .wallpaper: return "photo.on.rectangle"
-        case .carMarket: return "bag"
-        case .carApps: return "square.grid.2x2"
-        case .lightStudio: return "wand.and.stars"
-        case .tools: return "wrench.and.screwdriver"
-        }
+        symbol.outline
     }
 
     var isPrimaryTab: Bool {
@@ -96,15 +82,16 @@ private struct AuroraSidebarRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            AuroraIconBadge(
-                systemImage: destination.systemImage,
-                colors: AuroraFeature.feature(for: destination).badge,
-                size: 28
+            AuroraGlyphTile(
+                destination.symbol,
+                size: .s28,
+                tint: AuroraFeature.color(for: destination),
+                selected: isSelected
             )
 
             Text(destination.title)
                 .font(isSelected ? .body.weight(.semibold) : .body)
-                .foregroundStyle(.primary)
+                .foregroundStyle(isSelected ? AuroraColor.brand : Color.primary)
 
             Spacer(minLength: 0)
         }
@@ -154,7 +141,7 @@ private struct AdaptiveRootView: View {
                                 }
                                 .listRowBackground(
                                     selectedDestination == dest
-                                        ? AuroraColor.brandTint
+                                        ? AuroraColor.selectionFill
                                         : Color.clear
                                 )
                             }
@@ -167,7 +154,7 @@ private struct AdaptiveRootView: View {
                                 }
                                 .listRowBackground(
                                     selectedDestination == dest
-                                        ? AuroraColor.brandTint
+                                        ? AuroraColor.selectionFill
                                         : Color.clear
                                 )
                             }
@@ -183,10 +170,10 @@ private struct AdaptiveRootView: View {
             } else {
                 // 标准 iPhone（底部 4 栏）与 iPhone Duo 外屏 / 展开内屏（全宽画布 + 右侧悬浮胶囊导航轨）
                 let tabItems: [(destination: AppDestination, title: String, icon: String)] = [
-                    (.dashboard, "首页", "house"),
-                    (.vehicleInfo, "车辆", "car"),
-                    (.connect, "互联", "arrow.left.arrow.right"),
-                    (.profile, "我的", "person.circle")
+                    (.dashboard, "首页", AppDestination.dashboard.symbol.outline),
+                    (.vehicleInfo, "车辆", AppDestination.vehicleInfo.symbol.outline),
+                    (.connect, "互联", AppDestination.connect.symbol.outline),
+                    (.profile, "我的", AppDestination.profile.symbol.outline)
                 ]
 
                 // 主内容区严格遵循系统安全区，绝不与全屏 ignoresSafeArea 兄弟节点混放，避免顶部被负向偏移裁切
