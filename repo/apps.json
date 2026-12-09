@@ -13,27 +13,27 @@
       "bundleIdentifier": "com.qunquanrui.xuewantrial",
       "developerName": "LynkPulse · 个人非商用版",
       "subtitle": "暖沙流金座舱 · 全场景灯语 · 动态壁纸 · 远程看车 · 多屏装机",
-      "version": "2.1.0",
-      "buildVersion": "45",
-      "versionDate": "2026-12-09T02:54:22Z",
-      "versionDescription": "1. 色彩与材质精修：移除跳出色系的粉紫次要按钮，统一回归暖沙流金；新增 dangerSoft 柔和危险态按钮、卡片双层柔和阴影，升级底部栏与 Duo 双胶囊为暖色毛玻璃 + 无描边实底滑块选中态。\n2. 图标体系统一：建立全应用 AuroraSymbols 注册表（iOS 16 运行时回退兜底），统一车外实况、行车记录仪、灯语控制、车机安装等全功能线性/实心图标与 AuroraGlyphTile 图标块。\n3. 排版与组件升级：新增大数字+小单位等宽数值组件 AuroraValueText（彻底消除胎压截断）与暖色滑块分段器 AuroraSegmented（替换全应用 11 处系统冷灰分段器），全应用触感收敛至 AuroraHaptics。\n4. 核心页面精修：首页主卡放大领克 900 线稿并加地面柔光；车辆页升级森绿/琥珀 9pt 能量环与入场动画、异常高亮胎压格；互联页升级图标链路节点与虚线脉冲动画；我的/设置页移除「应用偏好」中的「官方公告」菜单项并升级色板选中态；扫码框升级流金四角与扫描光带。",
-      "downloadURL": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/download/v2.1.0/LynkPulse-unsigned.ipa",
+      "version": "2.1.1",
+      "buildVersion": "46",
+      "versionDate": "2026-12-09T03:37:17Z",
+      "versionDescription": "1. 彻底清除车底与车身异常阴影：移除首页车辆主卡背后错位叠加的圆形光晕与发黄模糊椭圆，改为紧贴轮胎接地点的极细渐隐地平线与双轮正下方克制接地微影。\n2. 领克 900 100% 原生 SwiftUI 动态矢量线图：新增 0.85s 入场与换色手绘描边动画（配笔尖流金光点）、破晓之光日行灯 + 前脸像素灯带迎宾流光 + 贯穿式尾灯宝石红呼吸（充电中自动切换森绿流动光束），以及每 4.8s 掠过车顶弧线与腰线的流金扫光，后台自动停帧并支持系统「减弱动态效果」。",
+      "downloadURL": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/download/v2.1.1/LynkPulse-unsigned.ipa",
       "localizedDescription": "领驭 900（LynkPulse）—— 面向领克 900 与自研车机生态的 100% 原生 SwiftUI 独立 iOS 客户端（仅限个人学习与自用，禁止商用）：\n• 暖沙流金座舱视觉 & 四维空间（首页 / 车辆 / 互联 / 我的）：支持白天/黑夜/跟随系统外观、自定义车辆名称与领克 900 车辆线图 5 色定制\n• iPhone Duo 内外屏原生适配：外屏与展开内屏全宽画布 + 右侧双胶囊悬浮栏（车控与工具快捷胶囊 + 主导航胶囊），展开大屏自适应宽列布局\n• 六维车辆状态看板：314 项精准中文化遥测字典、支持一键「显示全部车机字段」、今日能量双圆环、俯视线稿四轮胎压、空气悬架、90 天本地趋势图与暖沙 3x 车况海报\n• 10 项灯语场景控制：支持前/后屏独立配置、7 款原厂与市场注视样式选择、车机灯语库播放与行车安全提示\n• 动态壁纸：远程壁纸状态查看 + 本地 MP4 宽屏循环预览 + 局域网扫码直传车机\n• 车机安装与维护：在线查新版、缓存包校验与删除、ADB 连接后一键清理车机残留缓存、多空间彻底卸载与 4 步无线装机",
       "iconURL": "https://cdn.jsdelivr.net/gh/qunquanrui-coder/LynkPulse-iOS@main/ios-app/LynkPulse/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
       "tintColor": "#94692B",
-      "size": 11139190,
+      "size": 11144303,
       "minOSVersion": "16.0",
       "category": "utilities",
       "versions": [
         {
-          "version": "2.1.0",
-          "buildVersion": "45",
-          "date": "2026-12-09T02:54:22Z",
-          "localizedDescription": "全量暖沙流金 UI 精修：统一全应用图标体系与图标块、新增暖色滑块分段器与大数字小单位排版、首页大线稿主卡重排、车辆 9pt 双能量环与异常胎压高亮、互联图标链路、Duo 毛玻璃滑块导航，并移除「应用偏好」中的「官方公告」菜单。",
-          "downloadURL": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/download/v2.1.0/LynkPulse-unsigned.ipa",
-          "size": 11139190,
+          "version": "2.1.1",
+          "buildVersion": "46",
+          "date": "2026-12-09T03:37:17Z",
+          "localizedDescription": "彻底清除首页车底异常阴影，并将领克 900 侧面线图升级为原生 SwiftUI 矢量动态图（手绘描边入场、破晓之光与贯穿尾灯车况联动呼吸、充电森绿流光及车身轮廓流金扫光）。",
+          "downloadURL": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/download/v2.1.1/LynkPulse-unsigned.ipa",
+          "size": 11144303,
           "minOSVersion": "16.0",
-          "sha256": "cdb6697e52213e2aebc0f0fab1326d5fd524cd2fecbfcda1ee037658bd949cf0"
+          "sha256": "c93e7ce9f28fcb11d75cc5f9ab62199b8f4355d66c740827589323ec07bd9441"
         }
       ],
       "appPermissions": {
@@ -45,19 +45,19 @@
           "NSLocalNetworkUsageDescription": "发现并连接同一热点或局域网内的车机，执行无线安装、行车记录仪视频传输、动态壁纸上传与灯语创作作品推送。"
         }
       },
-      "sha256": "cdb6697e52213e2aebc0f0fab1326d5fd524cd2fecbfcda1ee037658bd949cf0"
+      "sha256": "c93e7ce9f28fcb11d75cc5f9ab62199b8f4355d66c740827589323ec07bd9441"
     }
   ],
   "news": [
     {
-      "title": "v2.1.0 暖沙流金全量 UI 精修与图标统一",
-      "identifier": "lynkpulse-ios-v2-1-0",
-      "caption": "统一全应用图标与图标块、升级毛玻璃滑块导航与暖色分段控件、重排首页大线稿主卡与车辆 9pt 双能量环，并精简「官方公告」入口。",
-      "date": "2026-12-09T02:54:22Z",
+      "title": "v2.1.1 清除车底异常阴影 & 领克 900 动态矢量车图",
+      "identifier": "lynkpulse-ios-v2-1-1",
+      "caption": "移除车身错位阴影，升级领克 900 侧面线稿为原生 SwiftUI 矢量动态图：手绘描边、破晓之光与尾灯呼吸、充电森绿光束与流金轮廓扫光。",
+      "date": "2026-12-09T03:37:17Z",
       "tintColor": "#94692B",
       "notify": true,
       "appID": "com.qunquanrui.xuewantrial",
-      "url": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/tag/v2.1.0"
+      "url": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/tag/v2.1.1"
     }
   ]
 }
