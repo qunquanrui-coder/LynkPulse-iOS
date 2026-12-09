@@ -8,14 +8,6 @@ struct DashboardView: View {
 
     @AppStorage("car_line_art_color") private var lineArtColorRaw: String = CarLineArtColor.classicOrange.rawValue
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Environment(\.isDuoCoverScreen) private var isDuoScreen
-
-    private var isOfflineStatus: Bool {
-        guard store.boundVehicle != nil, !isVehicleOnline else { return false }
-        if case .error = control.phase { return true }
-        return false
-    }
     @Environment(\.isDuoCoverScreen) private var isDuoScreen
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
