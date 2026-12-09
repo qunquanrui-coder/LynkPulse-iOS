@@ -307,6 +307,16 @@ private struct DashboardVehicleSpaceCard: View {
         return false
     }
 
+    private var carMotionState: CarLineArtMotionState {
+        if let cs = control.vehicleTelemetry.chargingState,
+           cs.contains("充电中"), !cs.contains("预约") {
+            return .charging
+        }
+        if isVehicleOnline { return .online }
+        if isOfflineStatus { return .offline }
+        return .standby
+    }
+
     private var isVehicleOnline: Bool {
         guard let vehicle = store.boundVehicle else { return false }
         return control.phase.isReady && control.connectedBindingId == vehicle.bindingId
@@ -372,40 +382,11 @@ private struct DashboardVehicleSpaceCard: View {
 
                         Spacer(minLength: 4)
 
-                        ZStack(alignment: .bottom) {
-                            Circle()
-                                .fill(
-                                    RadialGradient(
-                                        colors: [
-                                            AuroraColor.brand.opacity(scheme == .dark ? 0.10 : 0.06),
-                                            Color.clear
-                                        ],
-                                        center: .center,
-                                        startRadius: 8,
-                                        endRadius: isWideHero ? 120 : 80
-                                    )
-                                )
-                                .frame(width: isWideHero ? 240 : 156, height: isWideHero ? 140 : 112)
-
-                            Ellipse()
-                                .fill(
-                                    RadialGradient(
-                                        colors: [
-                                            AuroraColor.brand.opacity(scheme == .dark ? 0.14 : 0.10),
-                                            Color.clear
-                                        ],
-                                        center: .center,
-                                        startRadius: 4,
-                                        endRadius: isWideHero ? 140 : 88
-                                    )
-                                )
-                                .frame(height: 14)
-                                .padding(.horizontal, 10)
-                                .offset(y: -4)
-
-                            Lynk900SideLineArtView(colorChoice: lineArtColor)
-                                .frame(maxWidth: isWideHero ? 340 : 196)
-                        }
+                        Lynk900SideLineArtView(
+                            colorChoice: lineArtColor,
+                            state: carMotionState,
+                            animated: true
+                        )
                         .frame(maxWidth: isWideHero ? 360 : 204, alignment: .trailing)
                     }
 
