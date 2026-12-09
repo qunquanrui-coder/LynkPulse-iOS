@@ -28,8 +28,8 @@ struct ProfileSettingsView: View {
     }
 
     private var appVersionLabel: String {
-        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.1"
-        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "46"
+        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.2"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "47"
         return "v\(ver) (Build \(build))"
     }
 
@@ -258,7 +258,7 @@ struct ProfileSettingsView: View {
 
                 Lynk900SideLineArtView(colorChoice: lineArtColor, state: .online, animated: true)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 112)
+                    .frame(height: 138)
                     .padding(.vertical, 4)
 
                 VStack(spacing: 10) {
