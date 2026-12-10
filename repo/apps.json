@@ -13,27 +13,27 @@
       "bundleIdentifier": "com.qunquanrui.xuewantrial",
       "developerName": "LynkPulse · 个人非商用版",
       "subtitle": "暖沙流金座舱 · 全场景灯语 · 动态壁纸 · 远程看车 · 多屏装机",
-      "version": "2.1.2",
-      "buildVersion": "47",
-      "versionDate": "2026-12-09T04:30:16Z",
-      "versionDescription": "1. 首页与设置页全面换装高精度领克 900 3/4 透视工业钢笔线稿（透明模板高清资产），完整还原破晓之光双竖日行灯、前脸交互像素灯幕、前门垂直光之翼饰板、三排座椅轮廓与 21 寸多辐轮毂，支持 5 色原厂车漆与深浅双模自动着色，彻底告别异常阴影。\n2. 精准像素对齐叠加动态矢量灯效：在线亮起破晓之光呼吸 + 前脸像素灯幕迎宾流光 + 贯穿尾灯微红呼吸，充电切换森绿光束，每 4.8s 仅在钢笔线条内掠过流金扫光，入场与换色带柔和渐显动画。\n3. 车辆概览四轮胎压中心同步升级同风格高精度领克 900 俯视 CAD 钢笔线稿（含车顶激光雷达、双片天幕与对称后视镜），同样支持 5 色车漆自适应。",
-      "downloadURL": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/download/v2.1.2/LynkPulse-unsigned.ipa",
-      "localizedDescription": "领驭 900（LynkPulse）—— 面向领克 900 与自研车机生态的 100% 原生 SwiftUI 独立 iOS 客户端（仅限个人学习与自用，禁止商用）：\n• 暖沙流金座舱视觉 & 四维空间（首页 / 车辆 / 互联 / 我的）：支持白天/黑夜/跟随系统外观、自定义车辆名称与领克 900 车辆线图 5 色定制\n• iPhone Duo 内外屏原生适配：外屏与展开内屏全宽画布 + 右侧双胶囊悬浮栏（车控与工具快捷胶囊 + 主导航胶囊），展开大屏自适应宽列布局\n• 六维车辆状态看板：314 项精准中文化遥测字典、支持一键「显示全部车机字段」、今日能量双圆环、俯视线稿四轮胎压、空气悬架、90 天本地趋势图与暖沙 3x 车况海报\n• 10 项灯语场景控制：支持前/后屏独立配置、7 款原厂与市场注视样式选择、车机灯语库播放与行车安全提示\n• 动态壁纸：远程壁纸状态查看 + 本地 MP4 宽屏循环预览 + 局域网扫码直传车机\n• 车机安装与维护：在线查新版、缓存包校验与删除、ADB 连接后一键清理车机残留缓存、多空间彻底卸载与 4 步无线装机",
+      "version": "2.2.0",
+      "buildVersion": "48",
+      "versionDate": "2026-12-10T06:03:59Z",
+      "versionDescription": "1. 工业钢笔车图 v2 细节补全：首页与设置页 3/4 钢笔车图补齐车顶瞭望塔式激光雷达与引擎盖领克几何车标（0 像素漂移，现有破晓日行灯/像素灯幕/尾灯/充电流光精准咬合）；车辆概览俯视 CAD 线图补全引擎盖中央几何车标。\n2. 暖沙流金定制图标与全新桌面图标：为 12 项核心功能入口装入双模（白天/黑夜自适应）拉丝流金微立体图标；App 桌面图标同步焕新为暖沙流金破晓之光像素灯幕风格。\n3. 双模按钮与控件体系重塑：主按钮升级拉丝青铜/香槟流金渐变与顶部微高光，修复黑夜模式香槟金主按钮文字对比度（深炭黑字直达 AAA 可读性）；新增悬浮珍珠圆底按钮、流金进度条与暖沙流光骨架屏。\n4. 全部 9 个二级页气质统一与多端适配补齐：升级暖沙半透明导航栏与统一圆底关闭键，补齐 5 个二级页的 iPhone Duo/iPad 宽屏响应式容器，彻底清零全工程 18 处冷灰系统填充色与硬编码跳色。\n5. 车外实况 360° 舞台、车况分享海报 2.0 与表单焕新：360° 舞台升级为俯视钢笔线稿 v2 + 36 刻度暖沙同心雷达盘；车况分享海报 2.0 融入 3/4 钢笔车图 v2 与暖沙双能量环；预警阈值、车辆改名、记录仪手动地址升级为暖沙卡片式表单，并清理 560+ 行历史冗余代码。",
+      "downloadURL": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/download/v2.2.0/LynkPulse-unsigned.ipa",
+      "localizedDescription": "领驭 900（LynkPulse）—— 面向领克 900 与自研车机生态的 100% 原生 SwiftUI 独立 iOS 客户端（仅限个人学习与自用，禁止商用）：\n• 暖沙流金座舱视觉 & 四维空间（首页 / 车辆 / 互联 / 我的）：双模拉丝流金定制图标、流金破晓桌面图标、全套 9 个二级页统一暖沙顶栏、白天/黑夜/跟随系统外观、自定义车辆名称与领克 900 工业钢笔车图（含激光雷达与车标）5 色定制\n• iPhone Duo 内外屏原生适配：外屏与展开内屏全宽画布 + 右侧双胶囊悬浮栏（车控与工具快捷胶囊 + 主导航胶囊），全页面展开大屏自适应宽列布局\n• 六维车辆状态看板：314 项精准中文化遥测字典、支持一键「显示全部车机字段」、今日能量双圆环、俯视线稿四轮胎压、空气悬架、90 天本地趋势图与暖沙 3x 车况海报 2.0\n• 远程看车与 10 项灯语场景控制：360° 俯视线稿雷达刻度舞台、前/后屏独立配置、7 款原厂与市场注视样式选择、车机灯语库播放与行车安全提示\n• 动态壁纸与灯语创作：远程壁纸状态查看 + 本地 MP4 宽屏循环预览 + 局域网扫码直传车机\n• 车机安装与维护：在线查新版、流金进度条实时下载与推送、缓存包校验与删除、ADB 连接后一键清理车机残留缓存、多空间彻底卸载与 4 步无线装机",
       "iconURL": "https://cdn.jsdelivr.net/gh/qunquanrui-coder/LynkPulse-iOS@main/ios-app/LynkPulse/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
       "tintColor": "#94692B",
-      "size": 11375141,
+      "size": 12237031,
       "minOSVersion": "16.0",
       "category": "utilities",
       "versions": [
         {
-          "version": "2.1.2",
-          "buildVersion": "47",
-          "date": "2026-12-09T04:30:16Z",
-          "localizedDescription": "首页、设置页与车辆概览全面换装工业级领克 900 3/4 透视与俯视高清钢笔线稿（5 色车漆透明模板资产），精准叠加动态矢量车灯光效与线条流金扫光。",
-          "downloadURL": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/download/v2.1.2/LynkPulse-unsigned.ipa",
-          "size": 11375141,
+          "version": "2.2.0",
+          "buildVersion": "48",
+          "date": "2026-12-10T06:03:59Z",
+          "localizedDescription": "补全首页与车辆页工业钢笔车图激光雷达与引擎盖车标；全新 12 枚双模流金定制图标与流金破晓桌面图标；双模拉丝按钮、流金进度条、暖沙骨架屏与 9 个二级页统一暖沙顶栏；升级 360° 俯视线稿雷达舞台、车况海报 2.0 与暖沙卡片式表单。",
+          "downloadURL": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/download/v2.2.0/LynkPulse-unsigned.ipa",
+          "size": 12237031,
           "minOSVersion": "16.0",
-          "sha256": "103bcb08ae7bf0452c24a5bf13456c6e6e59cb40da85b39578f8874585b6cd33"
+          "sha256": "d84e0716786bcf730f3aa81daec3ff6e619edfb9b2c7ccaee03d712a2f9ad7a6"
         }
       ],
       "appPermissions": {
@@ -45,19 +45,19 @@
           "NSLocalNetworkUsageDescription": "发现并连接同一热点或局域网内的车机，执行无线安装、行车记录仪视频传输、动态壁纸上传与灯语创作作品推送。"
         }
       },
-      "sha256": "103bcb08ae7bf0452c24a5bf13456c6e6e59cb40da85b39578f8874585b6cd33"
+      "sha256": "d84e0716786bcf730f3aa81daec3ff6e619edfb9b2c7ccaee03d712a2f9ad7a6"
     }
   ],
   "news": [
     {
-      "title": "v2.1.2 工业级领克 900 钢笔线稿全面焕新",
-      "identifier": "lynkpulse-ios-v2-1-2",
-      "caption": "首页与车辆概览同步换装高精度 3/4 透视与俯视领克 900 钢笔线稿（支持 5 色车漆自适应），精准叠加动态矢量车灯与流金扫光。",
-      "date": "2026-12-09T04:30:16Z",
+      "title": "v2.2.0 暖沙流金全栈美学焕新与车图细节补全",
+      "identifier": "lynkpulse-ios-v2-2-0",
+      "caption": "补全首页与车辆页钢笔车图激光雷达及引擎盖车标，全新 12 枚双模流金定制图标与流金破晓桌面图标，统一 9 个二级页暖沙顶栏并升级 360° 雷达舞台与海报 2.0。",
+      "date": "2026-12-10T06:03:59Z",
       "tintColor": "#94692B",
       "notify": true,
       "appID": "com.qunquanrui.xuewantrial",
-      "url": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/tag/v2.1.2"
+      "url": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/tag/v2.2.0"
     }
   ]
 }
