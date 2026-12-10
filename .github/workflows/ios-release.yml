@@ -131,13 +131,6 @@ jobs:
               --title "领驭 900（LynkPulse）${TAG} (Build ${build_num})" \
               --notes-file "$RUNNER_TEMP/release-notes.md"
           fi
-          for old_tag in $(gh release list --limit 100 --json tagName --jq '.[].tagName'); do
-            if [ "$old_tag" != "$TAG" ]; then
-              echo "Deleting previous release: $old_tag"
-              gh release delete "$old_tag" --yes --cleanup-tag || true
-            fi
-          done
-
   simulator-smoke:
     needs: build
     runs-on: xcode-27
