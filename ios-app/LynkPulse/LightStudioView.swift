@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 struct LightStudioView: View {
     @ObservedObject var store: AppSessionStore
     @ObservedObject var studio: LightStudioDraftStore
+    @Environment(\.colorScheme) private var scheme
 
     init(store: AppSessionStore) {
         self.store = store
@@ -44,20 +45,17 @@ struct LightStudioView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: AuroraMetrics.pageSpacing) {
                 previewHeroSection
                 templatesAndFavoritesSection
                 metadataSection
                 sideEditorSection
                 exportAndSendSection
             }
-            .padding(.horizontal, AuroraMetrics.pagePadding)
-            .padding(.top, 8)
-            .padding(.bottom, 32)
+            .auroraPageContainer(topPadding: 10, bottomPadding: 32)
         }
         .background(AuroraBackdrop())
         .auroraAccent(AuroraFeature.lights.color)
-        .navigationTitle("灯语创作工作室")
         .onReceive(previewTimer) { _ in
             guard isPlayingPreview else { return }
             let targetDuration = max(1.0, studio.workKind == .staticImage ? 2.5 : studio.duration)
@@ -153,8 +151,8 @@ struct LightStudioView: View {
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center, spacing: 12) {
                 AuroraGlyphTile(
-                    systemName: "wand.and.stars",
-                    size: 46,
+                    .lightStudio,
+                    size: .s44,
                     tint: AuroraFeature.lights.color
                 )
 
@@ -180,7 +178,7 @@ struct LightStudioView: View {
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)
                             .background(
-                                (showLEDMatrixGrid ? AuroraFeature.lights.color.opacity(0.14) : Color(.tertiarySystemFill)),
+                                (showLEDMatrixGrid ? AuroraColor.brandTint : AuroraSurface.warmTint(scheme)),
                                 in: Capsule()
                             )
                     }
@@ -269,7 +267,7 @@ struct LightStudioView: View {
                             .fill(Color.white.opacity(0.32))
                             .frame(width: 1, height: 10)
                         Text("车标")
-                            .font(.system(size: 8, weight: .bold))
+                            .font(.caption2.weight(.bold))
                             .foregroundStyle(.white.opacity(0.82))
                             .padding(.horizontal, 5)
                             .padding(.vertical, 1)
@@ -374,7 +372,7 @@ struct LightStudioView: View {
                                     }
                                     .padding(.horizontal, 11)
                                     .padding(.vertical, 7)
-                                    .background(Color(.tertiarySystemFill), in: Capsule())
+                                    .background(AuroraSurface.warmTint(scheme), in: Capsule())
                                 }
                             }
                         }
@@ -414,7 +412,7 @@ struct LightStudioView: View {
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 11)
-                .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                .background(AuroraSurface.warmTint(scheme), in: RoundedRectangle(cornerRadius: AuroraMetrics.radiusSM, style: .continuous))
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text("作品类型")
@@ -552,7 +550,7 @@ struct LightStudioView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 11)
-        .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+        .background(AuroraSurface.warmTint(scheme), in: RoundedRectangle(cornerRadius: AuroraMetrics.radiusSM, style: .continuous))
 
         VStack(alignment: .leading, spacing: 8) {
             Text("灯珠颜色")
@@ -578,7 +576,7 @@ struct LightStudioView: View {
                             .padding(.horizontal, 11)
                             .padding(.vertical, 7)
                             .background(
-                                (selected ? AuroraFeature.lights.color.opacity(0.14) : Color(.tertiarySystemFill)),
+                                (selected ? AuroraColor.brandTint : AuroraSurface.warmTint(scheme)),
                                 in: Capsule()
                             )
                             .overlay(
@@ -635,7 +633,7 @@ struct LightStudioView: View {
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 6)
                                     .background(
-                                        (active ? AuroraFeature.lights.color.opacity(0.14) : Color(.tertiarySystemFill)),
+                                        (active ? AuroraColor.brandTint : AuroraSurface.warmTint(scheme)),
                                         in: Capsule()
                                     )
                             }
@@ -817,8 +815,7 @@ struct LightStudioView: View {
             VStack(alignment: .leading, spacing: 12) {
                 if isExporting {
                     VStack(alignment: .leading, spacing: 8) {
-                        ProgressView(value: exportProgress)
-                            .tint(AuroraFeature.lights.color)
+                        AuroraProgressBar(value: exportProgress, showPercentage: true)
                         Text(studio.exportStatus ?? "正在导出…")
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -840,8 +837,7 @@ struct LightStudioView: View {
                     } label: {
                         HStack(spacing: 8) {
                             if isTransferring {
-                                ProgressView()
-                                    .tint(.white)
+                                AuroraInlineSpinner(onPrimary: true)
                             } else {
                                 Image(systemName: "qrcode.viewfinder")
                             }

@@ -40,7 +40,7 @@ struct LightShowView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: AuroraMetrics.pageSpacing) {
                 if store.boundVehicle != nil {
                     statusControlCard
                     tenScenesSection
@@ -159,9 +159,7 @@ struct LightShowView: View {
                 } label: {
                     HStack(spacing: 6) {
                         if control.phase == .connecting {
-                            ProgressView()
-                                .tint(.white)
-                                .controlSize(.small)
+                            AuroraInlineSpinner(onPrimary: true)
                         } else {
                             Image(systemName: "antenna.radiowaves.left.and.right")
                         }
@@ -555,8 +553,15 @@ private struct LightSceneEditorSheet: View {
             .navigationTitle(slot.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("关闭") { dismiss() }
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    AuroraCircleIconButton(
+                        symbol: .close,
+                        accessibilityLabel: "关闭",
+                        diameter: 32,
+                        iconSize: 12.5
+                    ) {
+                        dismiss()
+                    }
                 }
             }
             .onAppear {
@@ -760,7 +765,7 @@ private struct LightSceneEditorSheet: View {
                                         .foregroundStyle(selected ? AuroraColor.brand : Color.primary)
                                         .lineLimit(1)
                                     Text(opt.sourceTag)
-                                        .font(.system(size: 10))
+                                        .font(.caption2)
                                         .foregroundStyle(.secondary)
                                         .lineLimit(1)
                                 }

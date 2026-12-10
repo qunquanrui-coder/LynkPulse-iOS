@@ -26,7 +26,7 @@ struct DashboardView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 15) {
+                VStack(alignment: .leading, spacing: AuroraMetrics.pageSpacingCompact) {
                     topBrandHeader
                     vehicleHeroCard
                     quickControlSection
@@ -77,23 +77,13 @@ struct DashboardView: View {
 
             Spacer(minLength: 0)
 
-            Button {
-                AuroraHaptics.tap()
+            AuroraCircleIconButton(
+                symbol: .scan,
+                accessibilityLabel: "扫一扫",
+                iconSize: 17
+            ) {
                 showScanner = true
-            } label: {
-                Image(aurora: .scan)
-                    .symbolRenderingMode(.hierarchical)
-                    .font(.system(size: 17, weight: .medium))
-                    .foregroundStyle(.primary)
-                    .frame(width: 38, height: 38)
-                    .background(AuroraSurface.card(scheme), in: Circle())
-                    .overlay(Circle().stroke(AuroraColor.cardStroke, lineWidth: AuroraStroke.hairline))
-                    .auroraShadow(.raised)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
             }
-            .buttonStyle(AuroraPressStyle(scale: 0.93))
-            .accessibilityLabel("扫一扫")
         }
     }
 
@@ -373,7 +363,7 @@ private struct DashboardVehicleSpaceCard: View {
                                         .foregroundStyle(.secondary)
                                         .lineLimit(1)
                                     Image(systemName: "chevron.right")
-                                        .font(.system(size: 9, weight: .semibold))
+                                        .font(.caption2.weight(.semibold))
                                         .foregroundStyle(Color(.tertiaryLabel))
                                 }
                             }

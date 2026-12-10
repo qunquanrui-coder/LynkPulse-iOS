@@ -33,6 +33,29 @@ enum AuroraPalette {
         startPoint: .leading,
         endPoint: .trailing
     )
+
+    /// 主按钮拉丝流金渐变（白天深青铜流金）
+    static let primaryButtonLight = LinearGradient(
+        colors: [
+            Color(red: 0.655, green: 0.475, blue: 0.205),
+            Color(red: 0.518, green: 0.357, blue: 0.129)
+        ],
+        startPoint: .top,
+        endPoint: .bottom
+    )
+
+    /// 主按钮拉丝香槟渐变（黑夜温润香槟金，配深炭黑字）
+    static let primaryButtonDark = LinearGradient(
+        colors: [
+            Color(red: 0.902, green: 0.761, blue: 0.494),
+            Color(red: 0.776, green: 0.592, blue: 0.298)
+        ],
+        startPoint: .top,
+        endPoint: .bottom
+    )
+
+    /// 黑夜香槟金主按钮深炭黑文字色（WCAG AAA 高对比度）
+    static let onGoldDarkText = Color(red: 0.098, green: 0.086, blue: 0.067)
 }
 
 // MARK: - Semantic Colors (白天清晰 / 黑夜沉浸双模)
@@ -245,6 +268,7 @@ enum AuroraChart {
 // MARK: - Layout Metrics, Stroke & Motion Tokens
 
 enum AuroraMetrics {
+    static let radiusXS: CGFloat = 8
     static let radiusSM: CGFloat = 12
     static let radiusMD: CGFloat = 16
     static let radiusLG: CGFloat = 20
@@ -259,7 +283,11 @@ enum AuroraMetrics {
     static let space24: CGFloat = 24
 
     static let pagePadding: CGFloat = 16
+    static let cardPaddingCompact: CGFloat = 14
     static let cardPadding: CGFloat = 16
+    static let cardPaddingHero: CGFloat = 18
+    static let pageSpacingCompact: CGFloat = 16
+    static let pageSpacing: CGFloat = 18
     static let sectionSpacing: CGFloat = 24
     static let itemSpacing: CGFloat = 12
     static let rowHeight: CGFloat = 48
@@ -486,30 +514,7 @@ struct AuroraSectionHeader: View {
     }
 }
 
-// MARK: - Components
-
-/// 兼容包装：统一转发到 AuroraGlyphTile（v2.1 起新代码请直接使用 AuroraGlyphTile）
-struct AuroraIconBadge: View {
-    let systemImage: String
-    let colors: [Color]
-    var size: CGFloat = 40
-    var cornerRadius: CGFloat = 12
-
-    var body: some View {
-        AuroraGlyphTile(systemName: systemImage, size: size, tint: colors.last ?? AuroraColor.brand)
-    }
-}
-
-/// 兼容包装：统一转发到 AuroraGlyphTile
-struct WarmIconTile: View {
-    let systemImage: String
-    var tint: Color = AuroraColor.brand
-    var size: CGFloat = 42
-
-    var body: some View {
-        AuroraGlyphTile(systemName: systemImage, size: size, tint: tint)
-    }
-}
+// MARK: - Status Pill
 
 struct AuroraStatusPill: View {
     let text: String
@@ -617,13 +622,13 @@ struct AuroraButtonStyle: ButtonStyle {
                 switch kind {
                 case .primary:
                     ZStack {
-                        shape.fill(accent)
+                        shape.fill(scheme == .dark ? AuroraPalette.primaryButtonDark : AuroraPalette.primaryButtonLight)
                         if !configuration.isPressed {
                             shape.fill(
                                 LinearGradient(
-                                    colors: [Color.white.opacity(0.10), Color.clear],
+                                    colors: [Color.white.opacity(scheme == .dark ? 0.24 : 0.16), Color.clear],
                                     startPoint: .top,
-                                    endPoint: .bottom
+                                    endPoint: .center
                                 )
                             )
                         }
@@ -639,6 +644,12 @@ struct AuroraButtonStyle: ButtonStyle {
                 }
             }
             .overlay(shape.stroke(stroke, lineWidth: strokeWidth))
+            .shadow(
+                color: (kind == .primary && isEnabled)
+                    ? Color(red: 0.45, green: 0.30, blue: 0.10).opacity(scheme == .dark ? 0.28 : 0.18)
+                    : Color.clear,
+                radius: 8, x: 0, y: 3
+            )
             .contentShape(shape)
             .opacity(isEnabled ? 1 : 0.45)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
@@ -647,7 +658,8 @@ struct AuroraButtonStyle: ButtonStyle {
 
     private var foreground: Color {
         switch kind {
-        case .primary: return Color.white
+        case .primary:
+            return scheme == .dark ? AuroraPalette.onGoldDarkText : Color.white
         case .secondary:
             return onDarkSurface ? Color.white : Color.primary
         case .ghost:
@@ -659,8 +671,8 @@ struct AuroraButtonStyle: ButtonStyle {
 
     private var stroke: Color {
         switch kind {
-        case .primary: return Color.clear
-        case .secondary: return onDarkSurface ? Color.white.opacity(0.18) : Color.clear
+        case .primary: return scheme == .dark ? Color.white.opacity(0.28) : Color.white.opacity(0.16)
+        case .secondary: return onDarkSurface ? Color.white.opacity(0.18) : AuroraColor.goldStroke.opacity(0.45)
         case .ghost: return onDarkSurface ? Color.white.opacity(0.34) : AuroraColor.goldStroke
         case .danger: return onDarkSurface ? Color.white.opacity(0.24) : AuroraColor.danger.opacity(0.30)
         case .dangerSoft: return onDarkSurface ? Color.white.opacity(0.20) : AuroraColor.dangerSoftStroke
@@ -669,8 +681,8 @@ struct AuroraButtonStyle: ButtonStyle {
 
     private var strokeWidth: CGFloat {
         switch kind {
-        case .primary: return 0
-        case .secondary: return onDarkSurface ? AuroraStroke.hairline : 0
+        case .primary: return AuroraStroke.hairline
+        case .secondary: return AuroraStroke.hairline
         case .ghost, .danger: return AuroraStroke.regular
         case .dangerSoft: return AuroraStroke.hairline
         }
@@ -821,6 +833,7 @@ struct AuroraInsetDivider: View {
 }
 
 struct AuroraNavRow<Trailing: View>: View {
+    let symbol: AuroraSymbol?
     let systemImage: String
     let colors: [Color]
     let title: String
@@ -838,6 +851,7 @@ struct AuroraNavRow<Trailing: View>: View {
         action: @escaping () -> Void,
         @ViewBuilder trailing: @escaping () -> Trailing
     ) {
+        self.symbol = symbol
         self.systemImage = symbol.outline
         self.colors = [tint]
         self.title = title
@@ -856,6 +870,7 @@ struct AuroraNavRow<Trailing: View>: View {
         action: @escaping () -> Void,
         @ViewBuilder trailing: @escaping () -> Trailing
     ) {
+        self.symbol = nil
         self.systemImage = systemImage
         self.colors = colors
         self.title = title
@@ -871,11 +886,19 @@ struct AuroraNavRow<Trailing: View>: View {
             action()
         } label: {
             HStack(spacing: 14) {
-                AuroraGlyphTile(
-                    systemName: systemImage,
-                    size: AuroraGlyphTile.Size.s34.rawValue,
-                    tint: colors.last ?? AuroraColor.brand
-                )
+                if let symbol {
+                    AuroraGlyphTile(
+                        symbol,
+                        size: .s34,
+                        tint: colors.last ?? AuroraColor.brand
+                    )
+                } else {
+                    AuroraGlyphTile(
+                        systemName: systemImage,
+                        size: AuroraGlyphTile.Size.s34.rawValue,
+                        tint: colors.last ?? AuroraColor.brand
+                    )
+                }
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
@@ -1249,17 +1272,60 @@ struct AuroraDuoSideRail: View {
     }
 }
 
+// MARK: - Unified Warm Sheet Chrome (v2.2 二级页统一暖沙顶栏 + 圆形 ✕ 关闭键)
+
+struct AuroraSheetContainer<Content: View>: View {
+    let title: String
+    var onDismiss: (() -> Void)? = nil
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        NavigationStack {
+            content()
+                .navigationTitle(title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    if let onDismiss {
+                        ToolbarItem(placement: .navigationBarTrailing) {
+                            AuroraCircleIconButton(
+                                symbol: .close,
+                                accessibilityLabel: "关闭",
+                                diameter: 32,
+                                iconSize: 12.5,
+                                action: onDismiss
+                            )
+                        }
+                    }
+                }
+        }
+    }
+}
+
 // MARK: - UIKit Appearance
 
 enum AuroraAppearance {
     static func apply() {
+        let warmBarBg = UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(red: 0.067, green: 0.063, blue: 0.055, alpha: 0.92)
+                : UIColor(red: 0.957, green: 0.945, blue: 0.918, alpha: 0.92)
+        }
+        let warmSeparator = UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(red: 1.0, green: 0.96, blue: 0.88, alpha: 0.10)
+                : UIColor(red: 0.545, green: 0.490, blue: 0.404, alpha: 0.14)
+        }
+
         let nav = UINavigationBarAppearance()
         nav.configureWithDefaultBackground()
+        nav.backgroundColor = warmBarBg
+        nav.shadowColor = warmSeparator
         nav.titleTextAttributes = [.foregroundColor: UIColor.label]
         nav.largeTitleTextAttributes = [.foregroundColor: UIColor.label]
 
         let navEdge = UINavigationBarAppearance()
         navEdge.configureWithTransparentBackground()
+        navEdge.shadowColor = .clear
         navEdge.titleTextAttributes = [.foregroundColor: UIColor.label]
         navEdge.largeTitleTextAttributes = [.foregroundColor: UIColor.label]
 

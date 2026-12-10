@@ -4,8 +4,8 @@ import UIKit
 
 struct DashcamView: View {
     @ObservedObject var store: AppSessionStore
-    var onDismiss: (() -> Void)? = nil
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.colorScheme) private var scheme
 
     @State private var showScanner = false
     @State private var manualAddress = ""
@@ -100,122 +100,119 @@ struct DashcamView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 18) {
-                    connectionHeroCard
+        ScrollView {
+            VStack(spacing: AuroraMetrics.pageSpacing) {
+                connectionHeroCard
 
-                    if let downloadingId = store.dashcamDownloadingId {
-                        activeDownloadCard(downloadingId: downloadingId)
-                    }
-
-                    if store.dashcamEndpoint != nil {
-                        gallerySection
-                    }
-
-                    Text("录像通过车机热点直接传输到手机，不经过云端后台或互联网。")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 4)
+                if let downloadingId = store.dashcamDownloadingId {
+                    activeDownloadCard(downloadingId: downloadingId)
                 }
-                .auroraPageContainer(
-                    topPadding: 10,
-                    bottomPadding: (isSelectionMode && !selectedVideos.isEmpty) ? 96 : 28
-                )
-            }
-            .background(AuroraBackdrop())
-            .auroraAccent(AuroraColor.brand)
-            .navigationTitle("行车记录仪")
-            .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $searchText, prompt: "搜索录像文件名、分类或视角")
-            .refreshable {
+
                 if store.dashcamEndpoint != nil {
-                    store.refreshDashcamVideos()
+                    gallerySection
                 }
+
+                Text("录像通过车机热点直接传输到手机，不经过云端后台或互联网。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 4)
             }
-            .toolbar {
-                if let onDismiss {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("关闭") { onDismiss() }
-                    }
-                }
-                if store.dashcamEndpoint != nil && !filteredVideos.isEmpty {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button(isSelectionMode ? "完成" : "选择") {
-                            AuroraHaptics.tap()
-                            withAnimation(AuroraMotion.gentle) {
-                                isSelectionMode.toggle()
-                                if !isSelectionMode {
-                                    selectedVideoIds.removeAll()
-                                }
+            .auroraPageContainer(
+                topPadding: 10,
+                bottomPadding: (isSelectionMode && !selectedVideos.isEmpty) ? 96 : 28
+            )
+        }
+        .background(AuroraBackdrop())
+        .auroraAccent(AuroraColor.brand)
+        .searchable(text: $searchText, prompt: "搜索录像文件名、分类或视角")
+        .refreshable {
+            if store.dashcamEndpoint != nil {
+                store.refreshDashcamVideos()
+            }
+        }
+        .toolbar {
+            if store.dashcamEndpoint != nil && !filteredVideos.isEmpty {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button(isSelectionMode ? "完成" : "选择") {
+                        AuroraHaptics.tap()
+                        withAnimation(AuroraMotion.gentle) {
+                            isSelectionMode.toggle()
+                            if !isSelectionMode {
+                                selectedVideoIds.removeAll()
                             }
                         }
-                        .fontWeight(isSelectionMode ? .semibold : .regular)
-                        .disabled(store.dashcamDownloadingId != nil)
                     }
+                    .fontWeight(isSelectionMode ? .semibold : .regular)
+                    .disabled(store.dashcamDownloadingId != nil)
                 }
             }
-            .safeAreaInset(edge: .bottom) {
-                if isSelectionMode && !selectedVideos.isEmpty {
-                    batchActionBar
-                }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if isSelectionMode && !selectedVideos.isEmpty {
+                batchActionBar
             }
-            .onChange(of: store.dashcamVideos) { _ in
-                if !availableSources.contains(selectedSourceFilter) {
-                    selectedSourceFilter = "全部"
-                }
-                let validIds = Set(store.dashcamVideos.map(\.id))
-                selectedVideoIds = selectedVideoIds.intersection(validIds)
+        }
+        .onChange(of: store.dashcamVideos) { _ in
+            if !availableSources.contains(selectedSourceFilter) {
+                selectedSourceFilter = "全部"
             }
-            .sheet(isPresented: $showScanner) {
-                QRScannerSheet { code in
-                    store.handleDashcamQRCode(code)
-                }
+            let validIds = Set(store.dashcamVideos.map(\.id))
+            selectedVideoIds = selectedVideoIds.intersection(validIds)
+        }
+        .sheet(isPresented: $showScanner) {
+            QRScannerSheet { code in
+                store.handleDashcamQRCode(code)
             }
-            .sheet(isPresented: $showManualSheet) {
-                NavigationStack {
-                    Form {
-                        Section("输入车机记录仪局域网地址") {
+        }
+        .sheet(isPresented: $showManualSheet) {
+            AuroraSheetContainer(title: "手动输入地址", onDismiss: { showManualSheet = false }) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: AuroraMetrics.pageSpacing) {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("车机记录仪局域网地址")
+                                .font(AuroraType.sectionTitle)
+                                .foregroundStyle(.primary)
+
                             TextField("例如 192.168.43.1:18080", text: $manualAddress)
                                 .keyboardType(.URL)
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
+                                .auroraField()
+
                             Text("仅支持私有局域网/车机热点 IPv4 地址（10.x / 172.16-31.x / 192.168.x）。")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
-                        .auroraListRow()
-                    }
-                    .auroraListBackground()
-                    .navigationTitle("手动输入地址")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("取消") { showManualSheet = false }
+                        .padding(AuroraMetrics.cardPadding)
+                        .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
+
+                        Button {
+                            AuroraHaptics.tap()
+                            store.connectDashcamManual(manualAddress)
+                            showManualSheet = false
+                        } label: {
+                            Text("连接记录仪")
                         }
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("连接") {
-                                store.connectDashcamManual(manualAddress)
-                                showManualSheet = false
-                            }
-                        }
+                        .buttonStyle(AuroraButtonStyle(kind: .primary))
                     }
+                    .auroraPageContainer(topPadding: 14, bottomPadding: 28)
                 }
+                .background(AuroraBackdrop())
                 .auroraAccent(AuroraFeature.dashcam.color)
             }
-            .sheet(item: $previewVideo) { video in
-                if let ep = store.dashcamEndpoint {
-                    DashcamPlayerSheet(
-                        endpoint: ep,
-                        video: video,
-                        isSaved: store.isDashcamVideoSaved(video),
-                        onSave: {
-                            previewVideo = nil
-                            store.downloadDashcamVideo(video)
-                        }
-                    )
-                }
+        }
+        .sheet(item: $previewVideo) { video in
+            if let ep = store.dashcamEndpoint {
+                DashcamPlayerSheet(
+                    endpoint: ep,
+                    video: video,
+                    isSaved: store.isDashcamVideoSaved(video),
+                    onSave: {
+                        previewVideo = nil
+                        store.downloadDashcamVideo(video)
+                    }
+                )
             }
         }
     }
@@ -228,9 +225,10 @@ struct DashcamView: View {
         return VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .center, spacing: 12) {
                 AuroraGlyphTile(
-                    systemName: isConnected ? "video.fill" : "video.badge.waveform.fill",
-                    size: 48,
-                    tint: AuroraFeature.dashcam.color
+                    .dashcam,
+                    size: .s44,
+                    tint: AuroraFeature.dashcam.color,
+                    selected: isConnected
                 )
 
                 VStack(alignment: .leading, spacing: 3) {
@@ -295,8 +293,8 @@ struct DashcamView: View {
                 }
                 .padding(10)
                 .background(
-                    (store.dashcamError == nil ? Color(.tertiarySystemFill) : AuroraColor.warningTint),
-                    in: RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    (store.dashcamError == nil ? AuroraSurface.warmTint(scheme) : AuroraColor.warningTint),
+                    in: RoundedRectangle(cornerRadius: AuroraMetrics.radiusSM, style: .continuous)
                 )
             }
 
@@ -353,8 +351,7 @@ struct DashcamView: View {
                     .foregroundStyle(AuroraFeature.dashcam.color)
             }
 
-            ProgressView(value: store.dashcamDownloadProgress)
-                .tint(AuroraFeature.dashcam.color)
+            AuroraProgressBar(value: store.dashcamDownloadProgress)
 
             HStack {
                 Text(store.dashcamDownloadStatus ?? "正在传输 \(downloadingId)…")
@@ -387,11 +384,11 @@ struct DashcamView: View {
                             } label: {
                                 Text(src)
                                     .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(selected ? Color.white : Color.primary)
+                                    .foregroundStyle(selected ? (scheme == .dark ? AuroraPalette.onGoldDarkText : Color.white) : Color.primary)
                                     .padding(.horizontal, 14)
                                     .padding(.vertical, 8)
                                     .background(
-                                        selected ? AuroraFeature.dashcam.color : Color(.secondarySystemGroupedBackground),
+                                        selected ? AuroraFeature.dashcam.color : AuroraSurface.card(scheme),
                                         in: Capsule()
                                     )
                                     .overlay(
@@ -429,15 +426,7 @@ struct DashcamView: View {
             }
 
             if store.isLoadingDashcam {
-                HStack(spacing: 12) {
-                    ProgressView()
-                    Text("正在从车机读取录像画廊…")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                }
-                .padding(18)
-                .auroraCard()
+                AuroraSkeletonCard(message: "正在从车机读取录像画廊…", rows: 3)
             } else if filteredVideos.isEmpty {
                 AuroraEmptyState(
                     icon: "film.stack",
@@ -589,7 +578,7 @@ private struct DashcamGalleryCard: View {
                     .overlay {
                         if isSelectionMode {
                             Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                                .font(.system(size: 28, weight: .semibold))
+                                .font(.title.weight(.semibold))
                                 .foregroundStyle(isSelected ? AuroraFeature.dashcam.color : Color.white.opacity(0.85))
                                 .background(
                                     Circle()
@@ -598,7 +587,7 @@ private struct DashcamGalleryCard: View {
                                 )
                         } else {
                             Image(systemName: "play.fill")
-                                .font(.system(size: 16, weight: .bold))
+                                .font(.callout.weight(.bold))
                                 .foregroundStyle(.white)
                                 .frame(width: 38, height: 38)
                                 .background(.ultraThinMaterial, in: Circle())
@@ -695,8 +684,8 @@ private struct DashcamGalleryCard: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 7)
                     .background(
-                        (isDownloading || anyDownloading ? Color(.tertiarySystemFill) : buttonTint.opacity(0.12)),
-                        in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        (isDownloading || anyDownloading ? AuroraColor.softSecondaryPill : buttonTint.opacity(0.12)),
+                        in: RoundedRectangle(cornerRadius: AuroraMetrics.radiusSM, style: .continuous)
                     )
                 }
                 .buttonStyle(AuroraPressStyle(scale: 0.97))
@@ -724,7 +713,7 @@ private struct DashcamPlayerSheet: View {
     @State private var statusObservation: NSKeyValueObservation?
 
     var body: some View {
-        NavigationStack {
+        AuroraSheetContainer(title: "录像预览", onDismiss: { dismiss() }) {
             VStack(spacing: 0) {
                 if let streamError {
                     AuroraEmptyState(
@@ -771,13 +760,6 @@ private struct DashcamPlayerSheet: View {
                 .overlay(alignment: .top) { AuroraRowDivider() }
             }
             .auroraAccent(AuroraFeature.dashcam.color)
-            .navigationTitle("录像预览")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("关闭") { dismiss() }
-                }
-            }
             .onAppear {
                 if let asset = DashcamClient.shared.makePreviewAsset(endpoint: endpoint, video: video) {
                     let item = AVPlayerItem(asset: asset)

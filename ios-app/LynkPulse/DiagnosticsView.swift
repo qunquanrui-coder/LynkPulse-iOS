@@ -5,8 +5,8 @@ struct DiagnosticsView: View {
     @ObservedObject var store: AppSessionStore
 
     private var appVersionLabel: String {
-        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.2"
-        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "47"
+        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.2.0"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "48"
         return build.isEmpty ? "v\(ver)" : "v\(ver) (Build \(build))"
     }
 
@@ -16,7 +16,7 @@ struct DiagnosticsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 20) {
+            VStack(spacing: AuroraMetrics.pageSpacing) {
                 summaryHero
 
                 VStack(alignment: .leading, spacing: 10) {
@@ -28,48 +28,48 @@ struct DiagnosticsView: View {
 
                     AuroraGroupedCard {
                         capabilityRow(
-                            "多彩苹果原生视觉与外观主题切换（跟随系统 / 深色模式 / 浅色模式）",
-                            icon: "paintpalette.fill", feature: .tools, done: true
+                            "暖沙流金座舱视觉与外观主题切换（跟随系统 / 黑夜 / 白天）",
+                            symbol: .tools, feature: .tools, done: true
                         )
                         AuroraInsetDivider()
                         capabilityRow(
-                            "车辆信息自定义座舱看板：油电续航条、矢量四轮胎压、触控趋势图（含每日里程）与一键分享海报",
-                            icon: "car.fill", feature: .vehicle, done: true
+                            "车辆信息自定义座舱看板：油电续航条、工业钢笔四轮胎压、触控趋势图与一键分享海报",
+                            symbol: .vehicle, feature: .vehicle, done: true
                         )
                         AuroraInsetDivider()
                         capabilityRow(
                             "远程查看 WebRTC 多镜头、全屏 4x 缩放、帧级高清抓拍、远程喊话与内嵌行人停留预警",
-                            icon: "video.fill", feature: .remote, done: true
+                            symbol: .remote, feature: .remote, done: true
                         )
                         AuroraInsetDivider()
                         capabilityRow(
                             "远程灯语视觉网格、悬浮快捷控灯坞、车机内置灯效、凝视开关与寻车播报",
-                            icon: "sparkles", feature: .lights, done: true
+                            symbol: .lights, feature: .lights, done: true
                         )
                         AuroraInsetDivider()
                         capabilityRow(
                             "灯语创作工作室：自定义 TTF/OTF 字体（≤10MB）、字号/速度滑块、实车 LED 点阵预览与 GIF/视频导入",
-                            icon: "textformat", feature: .lights, done: true
+                            symbol: .lightStudio, feature: .lights, done: true
                         )
                         AuroraInsetDivider()
                         capabilityRow(
                             "行车记录仪热点直连：HTTP Range 断点续传、按日期分组双列画廊与多选批量保存到相册",
-                            icon: "video.badge.waveform", feature: .dashcam, done: true
+                            symbol: .dashcam, feature: .dashcam, done: true
                         )
                         AuroraInsetDivider()
                         capabilityRow(
-                            "原生 Swift ADB TCP / RSA-2048 认证、三步极光安装引导与多屏空间（user 12 / 13 / 100）维护",
-                            icon: "terminal.fill", feature: .install, done: true
+                            "原生 Swift ADB TCP / RSA-2048 认证、极光安装引导与多屏空间（user 12 / 13 / 100）维护",
+                            symbol: .installer, feature: .install, done: true
                         )
                         AuroraInsetDivider()
                         capabilityRow(
                             "车机应用市场、自定义 APK 推送、清除数据与悬浮窗/无障碍权限体检",
-                            icon: "bag.fill", feature: .market, done: true
+                            symbol: .market, feature: .market, done: true
                         )
                         AuroraInsetDivider()
                         capabilityRow(
-                            "iOS 16+ 原生 Siri 快捷指令（AppIntents）、深链唤起与 iPhone Duo 折叠屏分栏自适应",
-                            icon: "square.grid.2x2.fill", feature: .apps, done: true
+                            "iOS 16+ 原生 Siri 快捷指令（AppIntents）、深链唤起与 iPhone Duo 折叠屏双胶囊自适应",
+                            symbol: .apps, feature: .apps, done: true
                         )
                     }
                 }
@@ -81,28 +81,30 @@ struct DiagnosticsView: View {
                     logCard
                 }
             }
-            .padding(.horizontal, AuroraMetrics.pagePadding)
-            .padding(.top, 10)
-            .padding(.bottom, 28)
+            .auroraPageContainer(topPadding: 10, bottomPadding: 28)
         }
         .background(AuroraBackdrop())
         .auroraAccent(AuroraFeature.tools.color)
         .navigationTitle("状态与日志")
         .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
+            ToolbarItemGroup(placement: .navigationBarLeading) {
                 Button {
+                    AuroraHaptics.tap()
                     UIPasteboard.general.string = store.formattedLogs
                 } label: {
-                    Image(systemName: "doc.on.doc")
+                    Image(aurora: .copy)
                 }
                 .disabled(store.logs.isEmpty)
+                .accessibilityLabel("复制日志")
 
                 Button(role: .destructive) {
+                    AuroraHaptics.warning()
                     store.clearLogs()
                 } label: {
-                    Image(systemName: "trash")
+                    Image(aurora: .deleteCache)
                 }
                 .disabled(store.logs.isEmpty)
+                .accessibilityLabel("清空日志")
             }
         }
     }
@@ -113,8 +115,8 @@ struct DiagnosticsView: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
                 AuroraGlyphTile(
-                    systemName: "waveform.path.ecg.rectangle.fill",
-                    size: 48,
+                    .diagnostics,
+                    size: .s44,
                     tint: AuroraFeature.tools.color
                 )
                 VStack(alignment: .leading, spacing: 3) {
@@ -188,9 +190,9 @@ struct DiagnosticsView: View {
 
     // MARK: - Rows
 
-    private func capabilityRow(_ title: String, icon: String, feature: AuroraFeature, done: Bool) -> some View {
+    private func capabilityRow(_ title: String, symbol: AuroraSymbol, feature: AuroraFeature, done: Bool) -> some View {
         HStack(alignment: .center, spacing: 12) {
-            AuroraGlyphTile(systemName: icon, size: 34, tint: feature.color)
+            AuroraGlyphTile(symbol, size: .s34, tint: feature.color)
             Text(title)
                 .font(.subheadline)
                 .foregroundStyle(.primary)

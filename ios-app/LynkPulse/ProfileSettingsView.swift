@@ -28,15 +28,15 @@ struct ProfileSettingsView: View {
     }
 
     private var appVersionLabel: String {
-        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.2"
-        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "47"
+        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.2.0"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "48"
         return "v\(ver) (Build \(build))"
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: AuroraMetrics.pageSpacing) {
                     headerView
                     diagnosticsSection
                     vehicleConnectionSection
@@ -55,43 +55,43 @@ struct ProfileSettingsView: View {
                 }
             }
             .sheet(isPresented: $showDiagnosticsSheet) {
-                NavigationStack {
+                AuroraSheetContainer(title: "运行诊断日志", onDismiss: { showDiagnosticsSheet = false }) {
                     DiagnosticsView(store: store)
-                        .toolbar {
-                            ToolbarItem(placement: .cancellationAction) {
-                                Button("关闭") { showDiagnosticsSheet = false }
-                            }
-                        }
                 }
             }
             .sheet(isPresented: $showRenameSheet) {
-                NavigationStack {
-                    Form {
-                        Section {
-                            TextField(store.boundVehicle?.displayName ?? "领驭 900", text: $draftNickname)
-                        } header: {
-                            Text("车辆本地显示名称")
-                        } footer: {
-                            Text("仅修改当前手机内的显示名称（留空则恢复默认名称「\(store.boundVehicle?.displayName ?? "领驭 900")」）。")
-                        }
-                        .auroraListRow()
-                    }
-                    .auroraListBackground()
-                    .navigationTitle("修改车辆名称")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("取消") { showRenameSheet = false }
-                        }
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("保存") {
+                AuroraSheetContainer(title: "修改车辆名称", onDismiss: { showRenameSheet = false }) {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: AuroraMetrics.pageSpacing) {
+                            VStack(alignment: .leading, spacing: 10) {
+                                Text("车辆本地显示名称")
+                                    .font(AuroraType.sectionTitle)
+                                    .foregroundStyle(.primary)
+
+                                TextField(store.boundVehicle?.displayName ?? "领驭 900", text: $draftNickname)
+                                    .auroraField()
+
+                                Text("仅修改当前手机内的显示名称，留空则恢复默认名称「\(store.boundVehicle?.displayName ?? "领驭 900")」。")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .padding(AuroraMetrics.cardPadding)
+                            .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
+
+                            Button {
+                                AuroraHaptics.success()
                                 store.saveCustomVehicleNickname(draftNickname)
                                 showRenameSheet = false
+                            } label: {
+                                Text("保存车辆名称")
                             }
+                            .buttonStyle(AuroraButtonStyle(kind: .primary))
                         }
+                        .auroraPageContainer(topPadding: 14, bottomPadding: 28)
                     }
+                    .background(AuroraBackdrop())
+                    .auroraAccent(AuroraColor.brand)
                 }
-                .auroraAccent(AuroraColor.brand)
             }
             .confirmationDialog(
                 "确认解除本机与该车辆的绑定？",
@@ -281,7 +281,7 @@ struct ProfileSettingsView: View {
                                             .stroke(AuroraColor.brand, lineWidth: 2)
                                             .frame(width: 30, height: 30)
                                         Image(systemName: "checkmark")
-                                            .font(.system(size: 11, weight: .bold))
+                                            .font(.caption2.weight(.bold))
                                             .foregroundStyle(option == .daybreakWhite ? AuroraColor.brand : Color.white)
                                     }
                                 }
@@ -302,7 +302,7 @@ struct ProfileSettingsView: View {
                             .padding(.horizontal, 14)
                             .padding(.vertical, 12)
                             .background(
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                RoundedRectangle(cornerRadius: AuroraMetrics.radiusSM, style: .continuous)
                                     .fill(selected ? AuroraColor.selectionFill : AuroraSurface.warmTint(scheme))
                             )
                         }

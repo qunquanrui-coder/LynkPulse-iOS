@@ -39,7 +39,7 @@ struct WallpaperView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: AuroraMetrics.pageSpacing) {
                 wallpaperStatusCard
                 localPreviewCard
                 mp4UploadCard
@@ -101,7 +101,7 @@ struct WallpaperView: View {
         let wp = control.wallpaperStatus
         return VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
-                AuroraGlyphTile(systemName: "photo.on.rectangle.angled", size: 44, tint: AuroraColor.brand)
+                AuroraGlyphTile(.wallpaper, size: .s44, tint: AuroraColor.brand)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("车机壁纸状态")
                         .font(.headline.weight(.bold))

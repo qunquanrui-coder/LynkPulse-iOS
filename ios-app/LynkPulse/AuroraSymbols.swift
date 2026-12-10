@@ -1,25 +1,46 @@
 import SwiftUI
 import UIKit
 
-// MARK: - 领驭 900 · 统一图标注册表
+// MARK: - 领驭 900 · 统一图标注册表（v2.2 暖沙流金双模定制 + SF Symbol 回退）
 //
 // 规则：
-//   1. 默认线性（outline）图标；仅选中态、状态结果、播放类实心按钮使用 .fill。
-//   2. 一个功能只对应一个符号，所有页面统一从这里读取。
-//   3. 运行时检测：若某符号在当前系统不存在，自动回退到兼容符号，保证 iOS 16 不出现空白图标。
+//   1. 核心 12 项功能入口（size >= 34 的 AuroraGlyphTile）自动渲染双模拉丝流金定制资产，
+//      深浅色由 Assets.xcassets (Any / Dark) 原生无感切换。
+//   2. 小尺寸、导航栏与辅助图标统一使用线性 SF Symbol；选中态/状态结果使用 .fill。
+//   3. 运行时检测：若某 SF Symbol 在当前系统不存在，自动回退到 iOS 16 兼容符号。
 
 enum AuroraSymbol: String, CaseIterable {
     // 主导航
     case home, vehicle, connect, profile
-    // 功能
+    // 核心功能
     case remote, dashcam, lights, lightStudio, wallpaper
     case installer, market, apps, findCar, tools, toolsMenu
     // 操作
-    case scan, share, alertThreshold, cleanCache, uninstall, deleteCache
+    case close, scan, share, alertThreshold, cleanCache, uninstall, deleteCache
     case refresh, download, edit, copy, export, externalLink
+    case play, stop, search, folder, wifi, shieldCheck, key, cpu, grid
     // 状态 / 链路
     case offline, phone, secureService, diagnostics, version
-    case warning, success, info, locked
+    case warning, success, info, locked, videoOff, boltOff
+
+    /// 12 枚「暖沙流金」拉丝微立体双模定制图标资产名（仅用于大尺寸功能卡片入口）
+    var customAssetName: String? {
+        switch self {
+        case .remote: return "AuroraIcon_remote"
+        case .installer: return "AuroraIcon_installer"
+        case .lights: return "AuroraIcon_lights"
+        case .dashcam: return "AuroraIcon_dashcam"
+        case .wallpaper: return "AuroraIcon_wallpaper"
+        case .lightStudio: return "AuroraIcon_lightStudio"
+        case .findCar: return "AuroraIcon_findCar"
+        case .market: return "AuroraIcon_market"
+        case .scan: return "AuroraIcon_scan"
+        case .tools: return "AuroraIcon_tools"
+        case .vehicle: return "AuroraIcon_vehicle"
+        case .diagnostics: return "AuroraIcon_diagnostics"
+        default: return nil
+        }
+    }
 
     private var spec: (outline: String, filled: String, fallback: String) {
         switch self {
@@ -38,6 +59,7 @@ enum AuroraSymbol: String, CaseIterable {
         case .findCar: return ("location.viewfinder", "location.viewfinder", "location")
         case .tools: return ("wrench.adjustable", "wrench.adjustable.fill", "wrench.and.screwdriver")
         case .toolsMenu: return ("circle.grid.2x2", "circle.grid.2x2.fill", "square.grid.2x2")
+        case .close: return ("xmark", "xmark", "xmark")
         case .scan: return ("qrcode.viewfinder", "qrcode.viewfinder", "qrcode")
         case .share: return ("square.and.arrow.up", "square.and.arrow.up.fill", "square.and.arrow.up")
         case .alertThreshold: return ("bell.badge", "bell.badge.fill", "bell")
@@ -50,6 +72,15 @@ enum AuroraSymbol: String, CaseIterable {
         case .copy: return ("doc.on.doc", "doc.on.doc.fill", "doc.on.doc")
         case .export: return ("square.and.arrow.up.on.square", "square.and.arrow.up.on.square.fill", "square.and.arrow.up")
         case .externalLink: return ("arrow.up.right", "arrow.up.right", "arrow.up.right")
+        case .play: return ("play", "play.fill", "play.fill")
+        case .stop: return ("stop", "stop.fill", "stop.fill")
+        case .search: return ("magnifyingglass", "magnifyingglass", "magnifyingglass")
+        case .folder: return ("folder", "folder.fill", "folder")
+        case .wifi: return ("wifi", "wifi", "wifi")
+        case .shieldCheck: return ("checkmark.shield", "checkmark.shield.fill", "checkmark.shield")
+        case .key: return ("key", "key.fill", "key")
+        case .cpu: return ("cpu", "cpu.fill", "cpu")
+        case .grid: return ("circle.grid.3x3", "circle.grid.3x3.fill", "circle.grid.3x3")
         case .offline: return ("wifi.slash", "wifi.slash", "wifi.slash")
         case .phone: return ("iphone", "iphone", "iphone")
         case .secureService: return ("lock.shield", "lock.shield.fill", "lock.shield")
@@ -59,6 +90,8 @@ enum AuroraSymbol: String, CaseIterable {
         case .success: return ("checkmark.circle", "checkmark.circle.fill", "checkmark.circle")
         case .info: return ("info.circle", "info.circle.fill", "info.circle")
         case .locked: return ("lock", "lock.fill", "lock")
+        case .videoOff: return ("video.slash", "video.slash.fill", "video.slash")
+        case .boltOff: return ("bolt.slash", "bolt.slash.fill", "bolt.slash")
         }
     }
 

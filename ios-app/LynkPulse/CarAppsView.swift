@@ -10,6 +10,7 @@ struct CarAppsView: View {
     }
 
     @ObservedObject var store: AppSessionStore
+    @Environment(\.colorScheme) private var scheme
     @State private var searchText = ""
     @State private var appFilter: AppFilter = .all
     @State private var pendingUninstallApp: CarInstalledApp?
@@ -38,9 +39,11 @@ struct CarAppsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 20) {
+            VStack(spacing: AuroraMetrics.pageSpacing) {
                 spaceSection
-                if let status = store.carMaintenanceStatus {
+                if store.isRefreshingCarApps && store.carMaintenanceStatus == nil && store.carThirdPartyApps.isEmpty {
+                    AuroraSkeletonCard(message: "正在扫描 user \(activeUserId) 应用与权限状态…", rows: 3)
+                } else if let status = store.carMaintenanceStatus {
                     healthSection(status)
                 } else if let note = store.carMaintenanceNote {
                     noteCard(note)
@@ -49,9 +52,7 @@ struct CarAppsView: View {
                     appsSection
                 }
             }
-            .padding(.horizontal, AuroraMetrics.pagePadding)
-            .padding(.top, 8)
-            .padding(.bottom, 28)
+            .auroraPageContainer(topPadding: 10, bottomPadding: 28)
         }
         .background(AuroraBackdrop())
         .auroraAccent(AuroraFeature.apps.color)
@@ -131,8 +132,8 @@ struct CarAppsView: View {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 14) {
                     AuroraGlyphTile(
-                        systemName: "car.fill",
-                        size: 52,
+                        .vehicle,
+                        size: .s52,
                         tint: AuroraFeature.apps.color
                     )
                     VStack(alignment: .leading, spacing: 4) {
@@ -170,16 +171,16 @@ struct CarAppsView: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 6)
-                .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: AuroraMetrics.radiusMD, style: .continuous))
+                .background(AuroraSurface.warmTint(scheme), in: RoundedRectangle(cornerRadius: AuroraMetrics.radiusMD, style: .continuous))
 
                 Button {
                     store.refreshCarAppsAndHealth()
                 } label: {
                     HStack(spacing: 8) {
                         if store.isRefreshingCarApps {
-                            ProgressView()
+                            AuroraInlineSpinner(onPrimary: true)
                         } else {
-                            Image(systemName: "arrow.clockwise.circle.fill")
+                            Image(aurora: .refresh)
                         }
                         Text(store.isRefreshingCarApps ? "正在读取 user \(activeUserId) 应用与权限状态…" : "扫描 user \(activeUserId) 应用与权限体检")
                     }
@@ -204,9 +205,10 @@ struct CarAppsView: View {
         let failed = note.contains("失败")
         return HStack(alignment: .top, spacing: 12) {
             AuroraGlyphTile(
-                systemName: failed ? "exclamationmark.triangle.fill" : "info.circle.fill",
-                size: 34,
-                tint: failed ? AuroraFeature.dashcam.color : AuroraFeature.apps.color
+                failed ? .warning : .info,
+                size: .s34,
+                tint: failed ? AuroraFeature.dashcam.color : AuroraFeature.apps.color,
+                selected: true
             )
             VStack(alignment: .leading, spacing: 3) {
                 Text("状态提示")
@@ -242,7 +244,7 @@ struct CarAppsView: View {
 
             AuroraGroupedCard {
                 SuiteStatusRow(
-                    icon: "lightbulb.fill",
+                    symbol: .lights,
                     colors: AuroraFeature.lights.badge,
                     title: "车机主程序（中控）",
                     installed: status.lightboxInstalled,
@@ -250,7 +252,7 @@ struct CarAppsView: View {
                 )
                 AuroraInsetDivider()
                 SuiteStatusRow(
-                    icon: "rectangle.topthird.inset.filled",
+                    symbol: .installer,
                     colors: AuroraFeature.remote.badge,
                     title: "后排吸顶屏服务",
                     installed: status.rearInstalled,
@@ -258,7 +260,7 @@ struct CarAppsView: View {
                 )
                 AuroraInsetDivider()
                 SuiteStatusRow(
-                    icon: "photo.fill",
+                    symbol: .wallpaper,
                     colors: AuroraFeature.install.badge,
                     title: "动态壁纸组件",
                     installed: status.wallpaperInstalled,
@@ -376,16 +378,16 @@ private struct CarAppRow: View {
         return AuroraFeature.apps.badge
     }
 
-    private var badgeIcon: String {
-        if !app.isInstalled { return "exclamationmark.triangle.fill" }
-        if app.isLightboxFamily { return "lightbulb.fill" }
-        return "square.grid.2x2.fill"
+    private var badgeSymbol: AuroraSymbol {
+        if !app.isInstalled { return .warning }
+        if app.isLightboxFamily { return .lights }
+        return .apps
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 12) {
-                AuroraGlyphTile(systemName: badgeIcon, size: 40, tint: (badgeColors.last ?? AuroraColor.brand))
+                AuroraGlyphTile(badgeSymbol, size: .s38, tint: (badgeColors.last ?? AuroraColor.brand))
 
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
@@ -430,7 +432,7 @@ private struct CarAppRow: View {
 }
 
 private struct SuiteStatusRow: View {
-    let icon: String
+    let symbol: AuroraSymbol
     let colors: [Color]
     let title: String
     let installed: Bool
@@ -438,7 +440,7 @@ private struct SuiteStatusRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            AuroraGlyphTile(systemName: icon, size: 34, tint: (colors.last ?? AuroraColor.brand))
+            AuroraGlyphTile(symbol, size: .s34, tint: (colors.last ?? AuroraColor.brand))
                 .opacity(installed ? 1 : 0.5)
             Text(title)
                 .font(.body)

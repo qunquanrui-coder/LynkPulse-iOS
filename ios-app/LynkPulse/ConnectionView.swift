@@ -5,7 +5,6 @@ import UniformTypeIdentifiers
 
 struct ConnectionView: View {
     @ObservedObject var store: AppSessionStore
-    var onDismiss: (() -> Void)? = nil
 
     @Environment(\.colorScheme) private var scheme
     @FocusState private var editing: Field?
@@ -21,72 +20,63 @@ struct ConnectionView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 18) {
-                    adbConnectionCard
-                    if let info = store.connectedDeviceInfo {
-                        deviceInfoSection(info)
-                    }
-                    installProgressFeedback
-                    official4StepCardsSection
-                    otherAppsSection
-                    preFlightSafetyCard
+        ScrollView {
+            VStack(spacing: AuroraMetrics.pageSpacing) {
+                adbConnectionCard
+                if let info = store.connectedDeviceInfo {
+                    deviceInfoSection(info)
                 }
-                .auroraPageContainer(topPadding: 10, bottomPadding: 28)
+                installProgressFeedback
+                official4StepCardsSection
+                otherAppsSection
+                preFlightSafetyCard
             }
-            .background(AuroraBackdrop())
-            .auroraAccent(AuroraColor.brand)
-            .navigationTitle("车机安装")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                if let onDismiss {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("关闭") { onDismiss() }
-                    }
+            .auroraPageContainer(topPadding: 10, bottomPadding: 28)
+        }
+        .background(AuroraBackdrop())
+        .auroraAccent(AuroraColor.brand)
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("完成") { editing = nil }
+            }
+        }
+        .sheet(isPresented: $pickingAPK) {
+            DocumentAPKPicker(
+                onPick: { url in
+                    pickingAPK = false
+                    store.importCustomAPK(from: url)
+                },
+                onCancel: {
+                    pickingAPK = false
                 }
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("完成") { editing = nil }
+            )
+        }
+        .onAppear {
+            store.refreshNetworkInfo()
+            store.reloadCachedOfficialAPKs()
+            documentsFiles = LocalInspection.listDocumentsFiles()
+            if store.otaMetadata.isEmpty && !store.isCheckingOTA {
+                store.refreshOfficialCatalog()
+            }
+        }
+        .confirmationDialog(
+            "彻底卸载并清理多空间残留？",
+            isPresented: Binding(
+                get: { pendingUninstallKind != nil },
+                set: { if !$0 { pendingUninstallKind = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            if let kind = pendingUninstallKind {
+                Button("彻底卸载 \(kind.title)", role: .destructive) {
+                    pendingUninstallKind = nil
+                    store.uninstallOfficialPackage(kind)
                 }
             }
-            .sheet(isPresented: $pickingAPK) {
-                DocumentAPKPicker(
-                    onPick: { url in
-                        pickingAPK = false
-                        store.importCustomAPK(from: url)
-                    },
-                    onCancel: {
-                        pickingAPK = false
-                    }
-                )
-            }
-            .onAppear {
-                store.refreshNetworkInfo()
-                store.reloadCachedOfficialAPKs()
-                documentsFiles = LocalInspection.listDocumentsFiles()
-                if store.otaMetadata.isEmpty && !store.isCheckingOTA {
-                    store.refreshOfficialCatalog()
-                }
-            }
-            .confirmationDialog(
-                "彻底卸载并清理多空间残留？",
-                isPresented: Binding(
-                    get: { pendingUninstallKind != nil },
-                    set: { if !$0 { pendingUninstallKind = nil } }
-                ),
-                titleVisibility: .visible
-            ) {
-                if let kind = pendingUninstallKind {
-                    Button("彻底卸载 \(kind.title)", role: .destructive) {
-                        pendingUninstallKind = nil
-                        store.uninstallOfficialPackage(kind)
-                    }
-                }
-                Button("取消", role: .cancel) { pendingUninstallKind = nil }
-            } message: {
-                Text("将从车机全部用户空间（user 0 / 12 / 13 / 100）卸载该组件，用于解决覆盖安装签名冲突问题。")
-            }
+            Button("取消", role: .cancel) { pendingUninstallKind = nil }
+        } message: {
+            Text("将从车机全部用户空间（user 0 / 12 / 13 / 100）卸载该组件，用于解决覆盖安装签名冲突问题。")
         }
     }
 
@@ -96,9 +86,10 @@ struct ConnectionView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center, spacing: 12) {
                 AuroraGlyphTile(
-                    systemName: isConnected ? "checkmark.shield.fill" : "wifi",
-                    size: 44,
-                    tint: isConnected ? AuroraColor.success : AuroraColor.brand
+                    isConnected ? .shieldCheck : .installer,
+                    size: .s44,
+                    tint: isConnected ? AuroraColor.success : AuroraColor.brand,
+                    selected: isConnected
                 )
 
                 VStack(alignment: .leading, spacing: 3) {
@@ -126,7 +117,7 @@ struct ConnectionView: View {
                 } label: {
                     HStack(spacing: 6) {
                         if store.isScanning {
-                            ProgressView().tint(.white).controlSize(.small)
+                            AuroraInlineSpinner(onPrimary: true)
                         } else {
                             Image(systemName: "dot.radiowaves.left.and.right")
                         }
@@ -403,8 +394,7 @@ struct ConnectionView: View {
 
             if let downloading = store.downloadingKind {
                 VStack(alignment: .leading, spacing: 8) {
-                    ProgressView(value: store.downloadProgress)
-                        .tint(AuroraColor.brand)
+                    AuroraProgressBar(value: store.downloadProgress, showPercentage: true)
                     HStack {
                         Text(store.downloadStatus ?? "正在下载 \(downloading.title)…")
                             .font(.caption)
@@ -662,7 +652,7 @@ struct ConnectionView: View {
                         pickingAPK = true
                     } label: {
                         VStack(alignment: .leading, spacing: 12) {
-                            AuroraGlyphTile(systemName: "plus", size: 38, tint: AuroraColor.brand)
+                            AuroraGlyphTile(.installer, size: .s38, tint: AuroraColor.brand)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("选择安装包")
                                     .font(.subheadline.weight(.bold))
@@ -682,7 +672,7 @@ struct ConnectionView: View {
                         CarAppsView(store: store)
                     } label: {
                         VStack(alignment: .leading, spacing: 12) {
-                            AuroraGlyphTile(systemName: "square.grid.3x3", size: 38, tint: AuroraColor.brand)
+                            AuroraGlyphTile(.apps, size: .s38, tint: AuroraColor.brand)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("应用管理")
                                     .font(.subheadline.weight(.bold))
@@ -805,8 +795,7 @@ struct ConnectionView: View {
     private var installProgressFeedback: some View {
         if store.isInstalling {
             VStack(alignment: .leading, spacing: 8) {
-                ProgressView(value: store.installProgress)
-                    .tint(AuroraColor.brand)
+                AuroraProgressBar(value: store.installProgress, showPercentage: true)
                 Text(store.installStatus ?? "正在向车机推送并安装…")
                     .font(.caption)
                     .foregroundStyle(.secondary)

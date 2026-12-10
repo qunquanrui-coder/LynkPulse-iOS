@@ -92,16 +92,9 @@ struct VehicleInfoView: View {
         )
     }
 
-    private var heroGridColumns: [GridItem] {
-        if horizontalSizeClass == .regular {
-            return Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
-        }
-        return [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
-    }
-
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: AuroraMetrics.pageSpacing) {
                 if let vehicle = store.boundVehicle {
                     warmStatusTopHeader(vehicle: vehicle)
 
@@ -154,6 +147,7 @@ struct VehicleInfoView: View {
             if store.boundVehicle != nil {
                 VehiclePosterPreviewSheet(
                     vehicleName: store.displayVehicleName,
+                    lineArtColor: lineArtColor,
                     snapshot: control.vehicleTelemetry,
                     metrics: control.telemetryMetrics,
                     thresholds: control.alertThresholds,
@@ -227,23 +221,12 @@ struct VehicleInfoView: View {
 
                 HStack(spacing: 2) {
                     if !control.vehicleTelemetry.isEmpty {
-                        Button {
-                            AuroraHaptics.tap()
+                        AuroraCircleIconButton(
+                            symbol: .share,
+                            accessibilityLabel: "生成车况分享海报"
+                        ) {
                             showPosterSheet = true
-                        } label: {
-                            Image(aurora: .share)
-                                .symbolRenderingMode(.hierarchical)
-                                .font(.system(size: 15, weight: .medium))
-                                .foregroundStyle(.primary)
-                                .frame(width: 38, height: 38)
-                                .background(AuroraSurface.card(scheme), in: Circle())
-                                .overlay(Circle().stroke(AuroraColor.cardStroke, lineWidth: AuroraStroke.hairline))
-                                .auroraShadow(.raised)
-                                .frame(minWidth: 44, minHeight: 44)
-                                .contentShape(Rectangle())
                         }
-                        .buttonStyle(AuroraPressStyle(scale: 0.93))
-                        .accessibilityLabel("生成车况分享海报")
                     }
 
                     Button {
@@ -253,11 +236,16 @@ struct VehicleInfoView: View {
                         ZStack(alignment: .topTrailing) {
                             Image(aurora: .alertThreshold, selected: !activeAlerts.isEmpty)
                                 .symbolRenderingMode(.hierarchical)
-                                .font(.system(size: 15, weight: .medium))
+                                .font(.callout.weight(.medium))
                                 .foregroundStyle(activeAlerts.isEmpty ? AuroraColor.brand : AuroraColor.warning)
                                 .frame(width: 38, height: 38)
                                 .background(AuroraSurface.card(scheme), in: Circle())
-                                .overlay(Circle().stroke(AuroraColor.cardStroke, lineWidth: AuroraStroke.hairline))
+                                .overlay(
+                                    Circle().stroke(
+                                        AuroraColor.goldStroke.opacity(scheme == .dark ? 0.42 : 0.52),
+                                        lineWidth: AuroraStroke.hairline
+                                    )
+                                )
                                 .auroraShadow(.raised)
                             if !activeAlerts.isEmpty {
                                 Circle()
@@ -287,10 +275,15 @@ struct VehicleInfoView: View {
                             isSpinning: control.pendingCommandLabel != nil || control.phase == .connecting,
                             size: 15
                         )
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(scheme == .dark ? AuroraColor.brand : Color.primary)
                         .frame(width: 38, height: 38)
                         .background(AuroraSurface.card(scheme), in: Circle())
-                        .overlay(Circle().stroke(AuroraColor.cardStroke, lineWidth: AuroraStroke.hairline))
+                        .overlay(
+                            Circle().stroke(
+                                AuroraColor.goldStroke.opacity(scheme == .dark ? 0.42 : 0.52),
+                                lineWidth: AuroraStroke.hairline
+                            )
+                        )
                         .auroraShadow(.raised)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
@@ -584,7 +577,7 @@ struct VehicleInfoView: View {
                         .frame(width: 5.5, height: 5.5)
                 } else {
                     Image(aurora: .warning, selected: true)
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(AuroraType.badge)
                         .foregroundStyle(tint)
                 }
                 Text(tire?.positionTitle ?? label)
@@ -604,10 +597,10 @@ struct VehicleInfoView: View {
         .padding(.vertical, 10)
         .background(
             boxFill,
-            in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+            in: RoundedRectangle(cornerRadius: AuroraMetrics.radiusSM, style: .continuous)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: AuroraMetrics.radiusSM, style: .continuous)
                 .stroke(severity == .normal ? AuroraColor.cardStroke.opacity(0.55) : tint.opacity(0.45), lineWidth: severity == .normal ? AuroraStroke.hairline : AuroraStroke.regular)
         )
         .accessibilityElement(children: .combine)
@@ -780,112 +773,8 @@ struct VehicleInfoView: View {
                 .buttonStyle(AuroraButtonStyle(kind: .primary, size: .compact))
             }
         }
-        .padding(16)
+        .padding(AuroraMetrics.cardPadding)
         .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
-    }
-
-    // MARK: - Bright Header & Refresh Controls Card
-
-    private func statusHeaderCard(vehicle: BoundVehicle) -> some View {
-        let isMatchedReady = control.phase.isReady && control.connectedBindingId == vehicle.bindingId
-
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .center, spacing: 12) {
-                AuroraGlyphTile(
-                    systemName: "gauge.with.dots.needle.67percent",
-                    size: 48,
-                    tint: AuroraFeature.vehicle.color
-                )
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(vehicle.vehicleName)
-                        .font(.title3.weight(.bold))
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-
-                    Text(control.statusDetail)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-
-                    if let updated = control.lastVehicleInfoUpdatedAt {
-                        HStack(spacing: 6) {
-                            Text("同步于 \(Self.timeFormatter.string(from: updated))（\(Self.relativeFormatter.localizedString(for: updated, relativeTo: Date()))）")
-                                .font(.caption2.monospacedDigit())
-                                .foregroundStyle(control.isShowingCachedTelemetry ? AuroraColor.warning : Color.secondary)
-                            if control.isShowingCachedTelemetry {
-                                AuroraStatusPill(text: "离线缓存", tint: AuroraColor.warning, showDot: false)
-                            }
-                        }
-                    }
-                }
-
-                Spacer(minLength: 4)
-
-                AuroraStatusPill(
-                    text: control.phase.title,
-                    tint: phaseColor,
-                    pulsing: isMatchedReady
-                )
-            }
-
-            if let feedback = control.lastFeedback {
-                HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: control.lastFeedbackIsError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-                        .font(.caption)
-                        .foregroundStyle(control.lastFeedbackIsError ? AuroraColor.danger : AuroraColor.success)
-                        .padding(.top, 1)
-                    Text(feedback)
-                        .font(.caption)
-                        .foregroundStyle(control.lastFeedbackIsError ? AuroraColor.danger : Color.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                }
-                .padding(10)
-                .background(
-                    (control.lastFeedbackIsError ? AuroraColor.dangerTint : AuroraColor.successTint),
-                    in: RoundedRectangle(cornerRadius: 11, style: .continuous)
-                )
-            }
-
-            HStack(spacing: 10) {
-                Button {
-                    AuroraHaptics.firm()
-                    if isMatchedReady {
-                        control.requestVehicleInfoStatus()
-                    } else {
-                        store.connectVehicleControl()
-                    }
-                } label: {
-                    HStack(spacing: 6) {
-                        if control.pendingCommandLabel != nil || control.phase == .connecting {
-                            ProgressView()
-                                .tint(.white)
-                                .controlSize(.small)
-                        } else {
-                            Image(systemName: "arrow.clockwise")
-                        }
-                        Text(isMatchedReady ? "刷新实时车况" : "连接并读取车况")
-                    }
-                }
-                .buttonStyle(AuroraButtonStyle(kind: .primary))
-                .disabled(control.pendingCommandLabel != nil)
-
-                if control.phase != .idle {
-                    Button(role: .destructive) {
-                        control.disconnect()
-                    } label: {
-                        Text("断开")
-                    }
-                    .buttonStyle(AuroraButtonStyle(kind: .danger, fullWidth: false))
-                }
-            }
-
-            Toggle("页面打开时每 15 秒自动同步车况", isOn: $autoRefreshEnabled)
-                .font(.footnote)
-        }
-        .padding(18)
-        .auroraHeroCard()
     }
 
     // MARK: - Custom Threshold Alerts Card
@@ -924,182 +813,12 @@ struct VehicleInfoView: View {
                     }
                     Spacer(minLength: 0)
                 }
-                .padding(11)
-                .background(alertBg, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .padding(12)
+                .background(alertBg, in: RoundedRectangle(cornerRadius: AuroraMetrics.radiusSM, style: .continuous))
             }
         }
-        .padding(16)
+        .padding(AuroraMetrics.cardPadding)
         .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
-    }
-
-    // MARK: - Dual-Segment EV + Fuel Energy Banner
-
-    @ViewBuilder
-    private func flagshipEnergyBannerSection(
-        snapshot: VehicleTelemetrySnapshot,
-        metrics: VehicleTelemetryNumericMetrics
-    ) -> some View {
-        let hasEnergyBanner = metrics.totalRangeKm != nil || metrics.evRangeKm != nil || metrics.batterySocPct != nil || metrics.fuelPct != nil
-        if hasEnergyBanner {
-            VehicleDualEnergyCard(snapshot: snapshot, metrics: metrics, thresholds: control.alertThresholds)
-        }
-    }
-
-    // MARK: - Hero KPI Grid (Apple Health Colorful Summary Cards)
-
-    @ViewBuilder
-    private func heroHighlightsCard(
-        snapshot: VehicleTelemetrySnapshot,
-        metrics: VehicleTelemetryNumericMetrics
-    ) -> some View {
-        let cards = buildHeroCards(snapshot, metrics: metrics)
-        if !cards.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                AuroraSectionHeader(title: "核心车况速览")
-                    .padding(.horizontal, 4)
-
-                LazyVGrid(columns: heroGridColumns, spacing: 10) {
-                    ForEach(cards) { card in
-                        let tint = card.isAlert ? AuroraColor.warning : card.accent
-                        VStack(alignment: .leading, spacing: 10) {
-                            HStack(spacing: 8) {
-                                Image(systemName: card.icon)
-                                    .font(.caption.weight(.bold))
-                                    .foregroundStyle(tint)
-                                    .frame(width: 26, height: 26)
-                                    .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-
-                                Text(card.title)
-                                    .font(.caption.weight(.medium))
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-
-                                Spacer(minLength: 0)
-
-                                if card.isAlert {
-                                    Image(systemName: "exclamationmark.circle.fill")
-                                        .font(.caption)
-                                        .foregroundStyle(AuroraColor.warning)
-                                }
-                            }
-
-                            Text(card.value)
-                                .font(.system(.title3, design: .rounded).monospacedDigit().weight(.bold))
-                                .foregroundStyle(card.isAlert ? AuroraColor.warning : Color.primary)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(14)
-                        .auroraCard(cornerRadius: AuroraMetrics.radiusMD)
-                    }
-                }
-            }
-        }
-    }
-
-    // MARK: - Four-Wheel Visual Car Diagram Card
-
-    private func tirePressureCard(
-        tires: [VehicleTireReading],
-        metrics: VehicleTelemetryNumericMetrics
-    ) -> some View {
-        let fl = tires.first(where: { $0.id == "fl" }) ?? tires.first
-        let fr = tires.first(where: { $0.id == "fr" }) ?? (tires.count > 1 ? tires[1] : nil)
-        let rl = tires.first(where: { $0.id == "rl" }) ?? (tires.count > 2 ? tires[2] : nil)
-        let rr = tires.first(where: { $0.id == "rr" }) ?? (tires.count > 3 ? tires[3] : nil)
-
-        let flSev = control.alertThresholds.tireSeverity(pressureBar: metrics.tirePressuresBar["fl"], rawStatus: fl?.status)
-        let frSev = control.alertThresholds.tireSeverity(pressureBar: metrics.tirePressuresBar["fr"], rawStatus: fr?.status)
-        let rlSev = control.alertThresholds.tireSeverity(pressureBar: metrics.tirePressuresBar["rl"], rawStatus: rl?.status)
-        let rrSev = control.alertThresholds.tireSeverity(pressureBar: metrics.tirePressuresBar["rr"], rawStatus: rr?.status)
-
-        return VStack(alignment: .leading, spacing: 12) {
-            AuroraSectionHeader(
-                title: "四轮胎压与胎温",
-                trailing: String(format: "安全 %.1f~%.1f bar", control.alertThresholds.minTirePressureBar, control.alertThresholds.maxTirePressureBar)
-            )
-            .padding(.horizontal, 4)
-
-            HStack(alignment: .center, spacing: 14) {
-                VStack(spacing: 26) {
-                    if let fl { tireCalloutCard(fl, severity: flSev, align: .leading) }
-                    if let rl { tireCalloutCard(rl, severity: rlSev, align: .leading) }
-                }
-                .frame(maxWidth: .infinity)
-
-                Lynk900TopDownSilhouette(
-                    flSeverity: flSev,
-                    frSeverity: frSev,
-                    rlSeverity: rlSev,
-                    rrSeverity: rrSev
-                )
-
-                VStack(spacing: 26) {
-                    if let fr { tireCalloutCard(fr, severity: frSev, align: .trailing) }
-                    if let rr { tireCalloutCard(rr, severity: rrSev, align: .trailing) }
-                }
-                .frame(maxWidth: .infinity)
-            }
-            .padding(16)
-            .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
-        }
-    }
-
-    private func tireCalloutCard(
-        _ tire: VehicleTireReading,
-        severity: TelemetryAlertSeverity,
-        align: HorizontalAlignment
-    ) -> some View {
-        let statusTint: Color = {
-            switch severity {
-            case .normal: return AuroraColor.success
-            case .warning: return AuroraColor.warning
-            case .critical: return AuroraColor.danger
-            }
-        }()
-
-        return VStack(alignment: align, spacing: 3) {
-            HStack(spacing: 4) {
-                if align == .leading {
-                    Circle().fill(statusTint).frame(width: 6, height: 6)
-                }
-                Text(tire.positionTitle)
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                if align == .trailing {
-                    Circle().fill(statusTint).frame(width: 6, height: 6)
-                }
-            }
-
-            Text(tire.pressure ?? "--")
-                .font(.system(.subheadline, design: .rounded).monospacedDigit().weight(.bold))
-                .foregroundStyle(severity == .normal ? Color.primary : statusTint)
-                .lineLimit(2)
-                .minimumScaleFactor(0.8)
-
-            if let temp = tire.temperature {
-                Text("胎温 \(temp)")
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(.secondary)
-            }
-
-            if let status = tire.status {
-                Text(severity == .warning && status == "正常" ? "偏离阈值" : status)
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(statusTint)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: align == .leading ? .leading : .trailing)
-        .padding(10)
-        .background(
-            (severity == .normal ? Color(.tertiarySystemFill) : statusTint.opacity(0.11)),
-            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .stroke(severity == .normal ? Color.clear : statusTint.opacity(0.45), lineWidth: 1)
-        )
     }
 
     // MARK: - EV vs Engine Mileage Share Card
@@ -1146,7 +865,7 @@ struct VehicleInfoView: View {
                     }
                 }
                 .frame(height: 10)
-                .background(Color(.tertiarySystemFill), in: Capsule())
+                .background(AuroraSurface.warmTint(scheme), in: Capsule())
 
                 HStack {
                     Label(String(format: "纯电 %.0f km", share.evTotalKm), systemImage: "bolt.fill")
@@ -1446,8 +1165,8 @@ struct VehicleInfoView: View {
             } label: {
                 HStack(spacing: 12) {
                     AuroraGlyphTile(
-                        systemName: "slider.horizontal.3",
-                        size: 34,
+                        .tools,
+                        size: .s34,
                         tint: AuroraFeature.tools.color
                     )
                     VStack(alignment: .leading, spacing: 2) {
@@ -1461,24 +1180,32 @@ struct VehicleInfoView: View {
                 }
             }
         }
-        .padding(16)
+        .padding(AuroraMetrics.cardPadding)
         .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
     }
 
+    @ViewBuilder
     private var waitingTelemetryCard: some View {
-        AuroraEmptyState(
-            icon: "waveform.path.ecg",
-            title: "正在等待车况数据",
-            message: control.phase.isReady
-                ? "车控通道已连上，正在等待车机回报电量、续航、油量、里程与胎压等实时数据…"
-                : "点击上方「连接并读取车况」或下拉刷新，即可获取电量、续航、油量、里程与胎压。"
-        )
-        .auroraCard(cornerRadius: AuroraMetrics.radiusXL)
+        if control.phase == .connecting || control.phase == .waitingCar || control.phase.isReady {
+            AuroraSkeletonCard(
+                message: control.phase.isReady
+                    ? "车控通道已连上，正在读取电量、续航、油量与四轮胎压…"
+                    : "正在唤醒车辆并同步实时车况数据…",
+                rows: 4
+            )
+        } else {
+            AuroraEmptyState(
+                icon: AuroraSymbol.diagnostics.outline,
+                title: "正在等待车况数据",
+                message: "点击右上角刷新按钮或下拉页面，即可同步电量、续航、油量、里程与四轮胎压。"
+            )
+            .auroraCard(cornerRadius: AuroraMetrics.radiusXL)
+        }
     }
 
     private var unboundVehicleCard: some View {
         AuroraEmptyState(
-            icon: "car.badge.gearshape",
+            icon: AuroraSymbol.vehicle.outline,
             title: "尚未绑定车辆",
             message: "请先在「首页」扫描车机端绑定二维码，绑定后即可远程查看续航、油量、里程、电量与胎压状态。"
         )
@@ -1505,71 +1232,13 @@ struct VehicleInfoView: View {
         }
         return yyyyMMdd
     }
-
-    // MARK: - Helpers
-
-    private struct HeroMetricCard: Identifiable {
-        let id: String
-        let title: String
-        let value: String
-        let icon: String
-        let accent: Color
-        let isAlert: Bool
-    }
-
-    private func buildHeroCards(
-        _ s: VehicleTelemetrySnapshot,
-        metrics: VehicleTelemetryNumericMetrics
-    ) -> [HeroMetricCard] {
-        var list: [HeroMetricCard] = []
-        if let v = s.odometerKm {
-            list.append(.init(id: "odo", title: "累计里程", value: v, icon: "speedometer", accent: AuroraFeature.apps.color, isAlert: false))
-        }
-        if let v = s.chargingState {
-            list.append(.init(id: "charge", title: "充电状态", value: v, icon: "bolt.fill", accent: AuroraColor.success, isAlert: false))
-        }
-        if let v = s.gear {
-            list.append(.init(id: "gear", title: "当前挡位", value: v, icon: "gearshape.2.fill", accent: AuroraFeature.lights.color, isAlert: false))
-        }
-        if let v = s.driveMode {
-            list.append(.init(id: "drive_mode", title: "驾驶模式", value: v, icon: "steeringwheel", accent: AuroraFeature.install.color, isAlert: false))
-        }
-        if let v = s.cabinTemp {
-            list.append(.init(id: "cabin", title: "车内温度", value: v, icon: "thermometer.medium", accent: AuroraFeature.market.color, isAlert: false))
-        }
-        if let v = s.outsideTemp {
-            list.append(.init(id: "outside", title: "车外温度", value: v, icon: "cloud.sun.fill", accent: Color(.systemMint), isAlert: false))
-        }
-        if let v = s.suspensionHeight {
-            list.append(.init(id: "susp", title: "空气悬架", value: v, icon: "arrow.up.and.down.circle", accent: Color(.systemPurple), isAlert: false))
-        }
-        if let v = s.lowVoltageV {
-            list.append(.init(
-                id: "lv",
-                title: "12V 小电瓶",
-                value: v,
-                icon: "battery.100",
-                accent: AuroraFeature.remote.color,
-                isAlert: control.alertThresholds.isLowVoltageAlert(metrics.lowVoltageV)
-            ))
-        }
-        return list
-    }
-
-    private var phaseColor: Color {
-        switch control.phase {
-        case .idle: return Color.secondary
-        case .connecting, .waitingCar: return AuroraColor.warning
-        case .ready: return AuroraColor.success
-        case .error: return AuroraColor.danger
-        }
-    }
 }
 
-// MARK: - 1-Tap Shareable Car Status Poster Sheet (Bright Apple Fitness Summary Style)
+// MARK: - 1-Tap Shareable Car Status Poster Sheet 2.0 (Warm Sand-Gold Luxury)
 
 private struct VehiclePosterPreviewSheet: View {
     let vehicleName: String
+    let lineArtColor: CarLineArtColor
     let snapshot: VehicleTelemetrySnapshot
     let metrics: VehicleTelemetryNumericMetrics
     let thresholds: VehicleAlertThresholds
@@ -1585,6 +1254,7 @@ private struct VehiclePosterPreviewSheet: View {
     private var posterView: some View {
         VehicleSharePosterCard(
             vehicleName: vehicleName,
+            lineArtColor: lineArtColor,
             snapshot: snapshot,
             metrics: metrics,
             thresholds: thresholds,
@@ -1593,14 +1263,14 @@ private struct VehiclePosterPreviewSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
+        AuroraSheetContainer(title: "车况分享海报", onDismiss: { dismiss() }) {
             ScrollView {
-                VStack(spacing: 18) {
+                VStack(spacing: AuroraMetrics.pageSpacing) {
                     posterView
-                        .shadow(color: Color.black.opacity(0.08), radius: 18, x: 0, y: 8)
+                        .auroraShadow(.raised)
 
                     if let saveFeedback {
-                        Label(saveFeedback, systemImage: saveIsError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                        Label(saveFeedback, aurora: saveIsError ? .warning : .success, selected: true)
                             .font(.caption.weight(.medium))
                             .foregroundStyle(saveIsError ? AuroraColor.danger : AuroraColor.success)
                     }
@@ -1609,36 +1279,33 @@ private struct VehiclePosterPreviewSheet: View {
                         Button {
                             savePosterToPhotos()
                         } label: {
-                            Label(isSaving ? "保存中…" : "保存到相册", systemImage: "square.and.arrow.down")
+                            Label(isSaving ? "保存中…" : "保存到相册", aurora: .download)
                         }
                         .buttonStyle(AuroraButtonStyle(kind: .primary))
                         .disabled(isSaving || renderedImage == nil)
 
                         if let url = shareFileURL {
                             ShareLink(item: url, preview: SharePreview("\(vehicleName) 车况海报")) {
-                                Label("分享给车友", systemImage: "square.and.arrow.up")
+                                Label("分享给车友", aurora: .share)
                                     .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(AuroraFeature.vehicle.color)
+                                    .foregroundStyle(.primary)
                                     .frame(maxWidth: .infinity)
-                                    .frame(height: 50)
-                                    .background(AuroraFeature.vehicle.color.opacity(0.13), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                    .frame(height: 48)
+                                    .background(AuroraColor.softSecondaryPill, in: Capsule(style: .continuous))
+                                    .overlay(
+                                        Capsule(style: .continuous)
+                                            .stroke(AuroraColor.goldStroke.opacity(0.45), lineWidth: AuroraStroke.hairline)
+                                    )
                             }
                             .buttonStyle(AuroraPressStyle())
                         }
                     }
                     .padding(.horizontal, 4)
                 }
-                .padding(20)
+                .auroraPageContainer(topPadding: 14, bottomPadding: 28)
             }
             .background(AuroraBackdrop())
             .auroraAccent(AuroraFeature.vehicle.color)
-            .navigationTitle("车况分享海报")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("关闭") { dismiss() }
-                }
-            }
             .onAppear {
                 renderPosterImage()
             }
@@ -1690,7 +1357,7 @@ private struct VehiclePosterPreviewSheet: View {
                     PHAssetChangeRequest.creationRequestForAsset(from: image)
                 }
                 await MainActor.run {
-                    AuroraHaptics.firm()
+                    AuroraHaptics.success()
                     saveIsError = false
                     saveFeedback = "高清车况海报已保存到 iPhone 系统相册。"
                 }
@@ -1706,6 +1373,7 @@ private struct VehiclePosterPreviewSheet: View {
 
 private struct VehicleSharePosterCard: View {
     let vehicleName: String
+    let lineArtColor: CarLineArtColor
     let snapshot: VehicleTelemetrySnapshot
     let metrics: VehicleTelemetryNumericMetrics
     let thresholds: VehicleAlertThresholds
@@ -1718,10 +1386,14 @@ private struct VehicleSharePosterCard: View {
     }()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 12) {
-                AuroraGlyphTile(.vehicle, size: .s44, tint: AuroraFeature.vehicle.color)
-                VStack(alignment: .leading, spacing: 2) {
+        let evPct = min(1, max(0, (metrics.batterySocPct ?? 0) / 100.0))
+        let fuelPct = min(1, max(0, (metrics.fuelPct ?? 0) / 100.0))
+        let fuelLow = thresholds.isLowFuelAlert(metrics.fuelPct)
+        let headlineRaw = snapshot.totalRangeKm ?? snapshot.evRangeKm ?? snapshot.batteryPercent ?? "--"
+
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top, spacing: 10) {
+                VStack(alignment: .leading, spacing: 3) {
                     Text(vehicleName)
                         .font(.title3.weight(.bold))
                         .foregroundStyle(.primary)
@@ -1730,19 +1402,62 @@ private struct VehicleSharePosterCard: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-                Spacer()
+                Spacer(minLength: 8)
                 Text(Self.stampFormatter.string(from: updatedAt))
-                    .font(.caption2.monospacedDigit())
+                    .font(AuroraType.badge)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 9)
                     .padding(.vertical, 5)
-                    .background(Color.black.opacity(0.05), in: Capsule())
+                    .background(AuroraSurface.warmTint(.light), in: Capsule())
             }
 
-            VehicleDualEnergyCard(snapshot: snapshot, metrics: metrics, thresholds: thresholds, animated: false)
+            // 工业钢笔 3/4 车图（含激光雷达 + 引擎盖车标，自动跟随 5 色原厂车漆）
+            Lynk900SideLineArtView(colorChoice: lineArtColor, state: .online, animated: false)
+                .frame(maxWidth: .infinity)
+                .frame(height: 118)
+                .padding(.vertical, 2)
+
+            // 暖沙双能量环 + 综合续航主数值
+            HStack(spacing: 12) {
+                posterRing(
+                    value: snapshot.batteryPercent ?? "--",
+                    label: "纯电",
+                    progress: evPct,
+                    tint: AuroraColor.success
+                )
+
+                VStack(spacing: 4) {
+                    Text("综合续航")
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(.secondary)
+                    AuroraValueText(raw: headlineRaw, style: .large, showsDetail: false, alignment: .center)
+                    if let gear = snapshot.gear {
+                        Text(gear)
+                            .font(AuroraType.badge)
+                            .foregroundStyle(.primary)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 3)
+                            .background(AuroraSurface.warmTint(.light), in: Capsule())
+                    }
+                }
+                .frame(maxWidth: .infinity)
+
+                posterRing(
+                    value: snapshot.fuelLevel ?? "--",
+                    label: "油量",
+                    progress: fuelPct,
+                    tint: fuelLow ? AuroraColor.danger : AuroraColor.warning
+                )
+            }
+            .padding(AuroraMetrics.cardPaddingCompact)
+            .background(AuroraSurface.card(.light), in: RoundedRectangle(cornerRadius: AuroraMetrics.radiusMD, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: AuroraMetrics.radiusMD, style: .continuous)
+                    .stroke(AuroraColor.cardStroke, lineWidth: AuroraStroke.hairline)
+            )
 
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                posterStatTile("累计里程", snapshot.odometerKm ?? "--", icon: "speedometer", tint: AuroraFeature.apps.color)
+                posterStatTile("累计里程", snapshot.odometerKm ?? "--", icon: "speedometer", tint: AuroraColor.brand)
                 posterStatTile("纯电出行占比", metrics.powertrainShare?.evPercentText ?? (snapshot.chargingState ?? "--"), icon: "bolt.fill", tint: AuroraColor.success)
                 posterStatTile("12V 小电瓶", snapshot.lowVoltageV ?? "--", icon: "battery.100", tint: AuroraColor.warning)
                 posterStatTile("车内 / 车外温度", "\(snapshot.cabinTemp ?? "--") / \(snapshot.outsideTemp ?? "--")", icon: "thermometer.medium", tint: AuroraFeature.market.color)
@@ -1765,7 +1480,7 @@ private struct VehicleSharePosterCard: View {
                         }
                         .padding(.horizontal, 10)
                         .padding(.vertical, 8)
-                        .background(AuroraSurface.warmTint(.light), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .background(AuroraSurface.warmTint(.light), in: RoundedRectangle(cornerRadius: AuroraMetrics.radiusSM, style: .continuous))
                     }
                 }
             }
@@ -1777,14 +1492,39 @@ private struct VehicleSharePosterCard: View {
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                 Spacer()
-                Text("v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.2")")
+                Text("v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.2.0")")
                     .font(.caption2.monospaced().weight(.semibold))
                     .foregroundStyle(AuroraFeature.vehicle.color)
             }
         }
-        .padding(20)
+        .padding(AuroraMetrics.cardPaddingHero)
         .frame(width: 348)
-        .auroraHeroCard(cornerRadius: 24, tint: AuroraFeature.vehicle.color)
+        .auroraHeroCard(cornerRadius: AuroraMetrics.radiusXL, tint: AuroraFeature.vehicle.color)
+    }
+
+    private func posterRing(value: String, label: String, progress: Double, tint: Color) -> some View {
+        ZStack {
+            Circle()
+                .stroke(tint.opacity(0.16), lineWidth: 5.5)
+            if progress > 0.001 {
+                Circle()
+                    .trim(from: 0, to: progress)
+                    .stroke(tint, style: StrokeStyle(lineWidth: 5.5, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
+            VStack(spacing: 1) {
+                Text(value)
+                    .font(.caption.monospacedDigit().weight(.bold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                Text(label)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 6)
+        }
+        .frame(width: 68, height: 68)
     }
 
     private func posterStatTile(_ title: String, _ value: String, icon: String, tint: Color) -> some View {
@@ -1805,439 +1545,132 @@ private struct VehicleSharePosterCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(11)
-        .background(AuroraSurface.warmTint(.light), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(AuroraSurface.warmTint(.light), in: RoundedRectangle(cornerRadius: AuroraMetrics.radiusSM, style: .continuous))
     }
 }
 
-// MARK: - Reusable Dual-Energy Card (Bright Apple Fitness Activity-Ring Style)
-
-struct VehicleDualEnergyCard: View {
-    let snapshot: VehicleTelemetrySnapshot
-    let metrics: VehicleTelemetryNumericMetrics
-    let thresholds: VehicleAlertThresholds
-    var animated: Bool = true
-
-    var body: some View {
-        let evKm = max(0, metrics.evRangeKm ?? 0)
-        let fuelKm = max(0, metrics.fuelRangeKm ?? 0)
-        let totalKm = max(evKm + fuelKm, metrics.totalRangeKm ?? 0)
-        let evShare = totalKm > 0 ? min(1.0, max(0.0, evKm / totalKm)) : 0.0
-        let evLow = thresholds.isLowEvRangeAlert(metrics.evRangeKm)
-        let fuelLow = thresholds.isLowFuelAlert(metrics.fuelPct)
-        let headlineRaw = snapshot.totalRangeKm ?? snapshot.evRangeKm ?? snapshot.batteryPercent ?? "--"
-        let headlineParts = splitHeadlineValueAndUnit(headlineRaw)
-
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 10) {
-                if let socText = snapshot.batteryPercent {
-                    AuroraEnergyRing(
-                        icon: "battery.100.bolt",
-                        label: "电量",
-                        value: ringValueText(socText, pct: metrics.batterySocPct),
-                        progress: min(1, max(0, (metrics.batterySocPct ?? 0) / 100.0)),
-                        tint: AuroraColor.success,
-                        isAlert: false,
-                        animated: animated
-                    )
-                }
-
-                VStack(spacing: 4) {
-                    let hasRange = snapshot.totalRangeKm != nil || snapshot.evRangeKm != nil
-                    Text(hasRange ? "综合续航里程" : "当前表显电量")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(.secondary)
-
-                    HStack(alignment: .firstTextBaseline, spacing: 3) {
-                        Text(headlineParts.number)
-                            .font(.system(.largeTitle, design: .rounded).monospacedDigit().weight(.bold))
-                            .foregroundStyle(.primary)
-                        if !headlineParts.unit.isEmpty {
-                            Text(headlineParts.unit)
-                                .font(.system(.footnote, design: .rounded).weight(.semibold))
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.78)
-
-                    if let gear = snapshot.gear {
-                        Text(gear)
-                            .font(.caption2.weight(.bold))
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 3)
-                            .background(Color(.tertiarySystemFill), in: Capsule())
-                            .foregroundStyle(.primary)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-
-                if let fuelText = snapshot.fuelLevel {
-                    AuroraEnergyRing(
-                        icon: "fuelpump.fill",
-                        label: "油量",
-                        value: ringValueText(fuelText, pct: metrics.fuelPct),
-                        progress: min(1, max(0, (metrics.fuelPct ?? 0) / 100.0)),
-                        tint: fuelLow ? AuroraColor.danger : AuroraColor.warning,
-                        isAlert: fuelLow,
-                        animated: animated
-                    )
-                }
-            }
-
-            if totalKm > 0 {
-                AuroraRowDivider()
-
-                VStack(spacing: 8) {
-                    GeometryReader { geo in
-                        let w = max(1, geo.size.width)
-                        HStack(spacing: 3) {
-                            if evKm > 0 {
-                                Capsule()
-                                    .fill(LinearGradient(
-                                        colors: [AuroraColor.success, AuroraColor.success.opacity(0.76)],
-                                        startPoint: .leading,
-                                        endPoint: .trailing
-                                    ))
-                                    .frame(width: max(8, w * CGFloat(evShare)))
-                            }
-                            if fuelKm > 0 {
-                                Capsule()
-                                    .fill(AuroraPalette.fuelGradient)
-                            }
-                        }
-                    }
-                    .frame(height: 10)
-                    .background(Color(.tertiarySystemFill), in: Capsule())
-
-                    HStack {
-                        if let evText = snapshot.evRangeKm {
-                            HStack(spacing: 5) {
-                                Circle().fill(AuroraColor.success).frame(width: 7, height: 7)
-                                Text("纯电 \(evText)")
-                                    .font(.caption.monospacedDigit().weight(.semibold))
-                                    .foregroundStyle(evLow ? AuroraColor.warning : AuroraColor.success)
-                            }
-                        }
-                        Spacer()
-                        if let fuelText = snapshot.fuelRangeKm {
-                            HStack(spacing: 5) {
-                                Circle().fill(AuroraColor.warning).frame(width: 7, height: 7)
-                                Text("燃油 \(fuelText)")
-                                    .font(.caption.monospacedDigit().weight(.semibold))
-                                    .foregroundStyle(AuroraColor.warning)
-                            }
-                        }
-                    }
-                }
-            }
-
-            if let fuelRaw = snapshot.fuelLevel, fuelRaw.contains("L") {
-                Text("油箱余量 \(fuelRaw)")
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .center)
-            }
-        }
-        .padding(18)
-        .auroraCard(cornerRadius: AuroraMetrics.radiusXL)
-    }
-
-    private func ringValueText(_ raw: String, pct: Double?) -> String {
-        guard let pct else { return raw }
-        return "\(Int(pct.rounded()))%"
-    }
-
-    private func splitHeadlineValueAndUnit(_ raw: String) -> (number: String, unit: String) {
-        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.hasSuffix(" km") {
-            return (String(trimmed.dropLast(3)).trimmingCharacters(in: .whitespaces), "km")
-        }
-        if trimmed.hasSuffix("km") {
-            return (String(trimmed.dropLast(2)).trimmingCharacters(in: .whitespaces), "km")
-        }
-        return (trimmed, "")
-    }
-}
-
-// MARK: - Energy Ring Gauge (Apple Fitness Ring Style)
-
-private struct AuroraEnergyRing: View {
-    let icon: String
-    let label: String
-    let value: String
-    let progress: Double
-    let tint: Color
-    let isAlert: Bool
-    var animated: Bool = true
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var appeared = false
-
-    private let ringSize: CGFloat = 78
-    private let lineWidth: CGFloat = 6.5
-
-    private var shownProgress: Double {
-        let clamped = min(1, max(0, progress))
-        if animated && !reduceMotion && !appeared {
-            return 0
-        }
-        return clamped
-    }
-
-    var body: some View {
-        ZStack {
-            Circle()
-                .stroke(tint.opacity(0.16), lineWidth: lineWidth)
-
-            if shownProgress > 0.001 {
-                Circle()
-                    .trim(from: 0, to: shownProgress)
-                    .stroke(
-                        tint,
-                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
-                    )
-                    .rotationEffect(.degrees(-90))
-            }
-
-            VStack(spacing: 1) {
-                Text(value)
-                    .font(.system(.callout, design: .rounded).monospacedDigit().weight(.bold))
-                    .foregroundStyle(isAlert ? AuroraColor.danger : Color.primary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.78)
-                HStack(spacing: 2) {
-                    Image(systemName: icon)
-                        .font(.system(size: 8, weight: .semibold))
-                        .foregroundStyle(tint)
-                    Text(label)
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .padding(.horizontal, 8)
-        }
-        .frame(width: ringSize, height: ringSize)
-        .onAppear {
-            guard animated, !reduceMotion, !appeared else {
-                appeared = true
-                return
-            }
-            withAnimation(.spring(response: 0.85, dampingFraction: 0.82)) {
-                appeared = true
-            }
-        }
-        .animation(.easeOut(duration: 0.50), value: progress)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(label) \(value)")
-    }
-}
-
-// MARK: - Top-Down Lynk & Co 900 Studio Stage for Four-Wheel TPMS
-
-private struct Lynk900TopDownSilhouette: View {
-    let flSeverity: TelemetryAlertSeverity
-    let frSeverity: TelemetryAlertSeverity
-    let rlSeverity: TelemetryAlertSeverity
-    let rrSeverity: TelemetryAlertSeverity
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.colorScheme) private var colorScheme
-
-    @State private var pulseAlert = false
-    @State private var tappedBounce = false
-
-    private var hasAlert: Bool {
-        [flSeverity, frSeverity, rlSeverity, rrSeverity].contains { $0 != .normal }
-    }
-
-    var body: some View {
-        VStack(spacing: 5) {
-            Text("↑ 车头")
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(.secondary)
-
-            ZStack {
-                Capsule()
-                    .fill(Color(.tertiarySystemFill))
-                    .frame(width: 102, height: 190)
-
-                VStack(spacing: 74) {
-                    HStack(spacing: 78) {
-                        wheelIndicator(flSeverity, isLeft: true)
-                        wheelIndicator(frSeverity, isLeft: false)
-                    }
-                    HStack(spacing: 78) {
-                        wheelIndicator(rlSeverity, isLeft: true)
-                        wheelIndicator(rrSeverity, isLeft: false)
-                    }
-                }
-                .offset(y: 4)
-
-                Image("Lynk900TopDown")
-                    .resizable()
-                    .interpolation(.high)
-                    .scaledToFit()
-                    .frame(width: 94, height: 180)
-                    .scaleEffect(tappedBounce ? 0.97 : 1.0)
-                    .shadow(
-                        color: Color.black.opacity(colorScheme == .dark ? 0.45 : 0.18),
-                        radius: 8,
-                        x: 0,
-                        y: 4
-                    )
-            }
-            .frame(width: 112, height: 196)
-            .contentShape(Rectangle())
-            .onTapGesture {
-                AuroraHaptics.tap()
-                withAnimation(.spring(response: 0.25, dampingFraction: 0.6)) {
-                    tappedBounce = true
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-                        tappedBounce = false
-                    }
-                }
-            }
-            .accessibilityLabel("领克 900 四轮胎压俯视图")
-
-            Text("车尾")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-        }
-        .onAppear {
-            guard !reduceMotion, hasAlert else { return }
-            withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) {
-                pulseAlert = true
-            }
-        }
-    }
-
-    private func wheelIndicator(_ sev: TelemetryAlertSeverity, isLeft: Bool) -> some View {
-        let color: Color = {
-            switch sev {
-            case .normal: return AuroraColor.success
-            case .warning: return AuroraColor.warning
-            case .critical: return AuroraColor.danger
-            }
-        }()
-        let isAlert = sev != .normal
-
-        return HStack(spacing: 2) {
-            if isLeft {
-                Capsule()
-                    .fill(color.opacity(0.65))
-                    .frame(width: 7, height: 1.5)
-            }
-            RoundedRectangle(cornerRadius: 3, style: .continuous)
-                .fill(color)
-                .frame(width: 6, height: 26)
-                .scaleEffect(isAlert && pulseAlert ? 1.15 : 1.0)
-            if !isLeft {
-                Capsule()
-                    .fill(color.opacity(0.65))
-                    .frame(width: 7, height: 1.5)
-            }
-        }
-    }
-}
-
-// MARK: - Custom Alert Thresholds Settings Sheet
+// MARK: - Custom Alert Thresholds Settings Sheet (Warm Card Form)
 
 private struct VehicleAlertThresholdSheet: View {
     @Binding var thresholds: VehicleAlertThresholds
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Toggle("启用本地车况异常提醒", isOn: $thresholds.enabled)
-                } footer: {
-                    Text("开启后，若胎压、12V 蓄电池电压、纯电续航或油量触发下方阈值，车辆信息页将自动高亮提醒。")
-                }
-                .auroraListRow()
-
-                if thresholds.enabled {
-                    Section("四轮胎压安全区间（bar）") {
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack {
-                                Text("低胎压提醒阈值")
-                                Spacer()
-                                Text(String(format: "%.2f bar", thresholds.minTirePressureBar))
-                                    .monospacedDigit()
-                                    .foregroundStyle(AuroraFeature.vehicle.color)
-                            }
-                            Slider(value: $thresholds.minTirePressureBar, in: 1.80...2.65, step: 0.05)
-                        }
-
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack {
-                                Text("高胎压提醒阈值")
-                                Spacer()
-                                Text(String(format: "%.2f bar", thresholds.maxTirePressureBar))
-                                    .monospacedDigit()
-                                    .foregroundStyle(AuroraFeature.vehicle.color)
-                            }
-                            Slider(value: $thresholds.maxTirePressureBar, in: 2.75...3.60, step: 0.05)
-                        }
+        AuroraSheetContainer(title: "车况提醒阈值", onDismiss: { dismiss() }) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: AuroraMetrics.pageSpacing) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Toggle("启用本地车况异常提醒", isOn: $thresholds.enabled)
+                            .font(.subheadline.weight(.semibold))
+                        Text("开启后，若胎压、12V 蓄电池电压、纯电续航或油量触发下方阈值，车辆状态页将自动高亮提醒。")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
-                    .auroraListRow()
+                    .padding(AuroraMetrics.cardPadding)
+                    .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
 
-                    Section("蓄电池与能源提醒") {
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack {
-                                Text("12V 小电瓶低电压阈值")
-                                Spacer()
-                                Text(String(format: "%.1f V", thresholds.minLowVoltageV))
-                                    .monospacedDigit()
-                                    .foregroundStyle(AuroraFeature.remote.color)
+                    if thresholds.enabled {
+                        VStack(alignment: .leading, spacing: AuroraMetrics.headerToCard) {
+                            AuroraSectionHeader(title: "四轮胎压安全区间（bar）")
+                                .padding(.horizontal, 2)
+
+                            VStack(spacing: 14) {
+                                thresholdSliderRow(
+                                    title: "低胎压提醒阈值",
+                                    valueText: String(format: "%.2f bar", thresholds.minTirePressureBar),
+                                    value: $thresholds.minTirePressureBar,
+                                    range: 1.80...2.65,
+                                    step: 0.05
+                                )
+                                AuroraRowDivider()
+                                thresholdSliderRow(
+                                    title: "高胎压提醒阈值",
+                                    valueText: String(format: "%.2f bar", thresholds.maxTirePressureBar),
+                                    value: $thresholds.maxTirePressureBar,
+                                    range: 2.75...3.60,
+                                    step: 0.05
+                                )
                             }
-                            Slider(value: $thresholds.minLowVoltageV, in: 11.0...13.0, step: 0.1)
+                            .padding(AuroraMetrics.cardPadding)
+                            .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
                         }
 
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack {
-                                Text("纯电低续航提醒（0 为关闭）")
-                                Spacer()
-                                Text(thresholds.minEvRangeKm <= 0 ? "已关闭" : String(format: "%.0f km", thresholds.minEvRangeKm))
-                                    .monospacedDigit()
-                                    .foregroundStyle(AuroraFeature.vehicle.color)
+                        VStack(alignment: .leading, spacing: AuroraMetrics.headerToCard) {
+                            AuroraSectionHeader(title: "蓄电池与能源提醒")
+                                .padding(.horizontal, 2)
+
+                            VStack(spacing: 14) {
+                                thresholdSliderRow(
+                                    title: "12V 小电瓶低电压阈值",
+                                    valueText: String(format: "%.1f V", thresholds.minLowVoltageV),
+                                    value: $thresholds.minLowVoltageV,
+                                    range: 11.0...13.0,
+                                    step: 0.1
+                                )
+                                AuroraRowDivider()
+                                thresholdSliderRow(
+                                    title: "纯电低续航提醒（0 为关闭）",
+                                    valueText: thresholds.minEvRangeKm <= 0 ? "已关闭" : String(format: "%.0f km", thresholds.minEvRangeKm),
+                                    value: $thresholds.minEvRangeKm,
+                                    range: 0...100,
+                                    step: 5
+                                )
+                                AuroraRowDivider()
+                                thresholdSliderRow(
+                                    title: "低油量提醒（0 为关闭）",
+                                    valueText: thresholds.minFuelPct <= 0 ? "已关闭" : String(format: "%.0f%%", thresholds.minFuelPct),
+                                    value: $thresholds.minFuelPct,
+                                    range: 0...40,
+                                    step: 5
+                                )
                             }
-                            Slider(value: $thresholds.minEvRangeKm, in: 0...100, step: 5)
+                            .padding(AuroraMetrics.cardPadding)
+                            .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
                         }
 
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack {
-                                Text("低油量提醒（0 为关闭）")
-                                Spacer()
-                                Text(thresholds.minFuelPct <= 0 ? "已关闭" : String(format: "%.0f%%", thresholds.minFuelPct))
-                                    .monospacedDigit()
-                                    .foregroundStyle(AuroraFeature.remote.color)
-                            }
-                            Slider(value: $thresholds.minFuelPct, in: 0...40, step: 5)
-                        }
-                    }
-                    .auroraListRow()
-
-                    Section {
-                        Button("恢复默认推荐阈值") {
+                        Button {
                             thresholds = .default
                             AuroraHaptics.tap()
+                        } label: {
+                            Text("恢复默认推荐阈值")
                         }
+                        .buttonStyle(AuroraButtonStyle(kind: .secondary))
                     }
-                    .auroraListRow()
+
+                    Button {
+                        AuroraHaptics.success()
+                        dismiss()
+                    } label: {
+                        Text("完成并生效")
+                    }
+                    .buttonStyle(AuroraButtonStyle(kind: .primary))
                 }
+                .auroraPageContainer(topPadding: 14, bottomPadding: 28)
             }
-            .auroraListBackground()
+            .background(AuroraBackdrop())
             .auroraAccent(AuroraFeature.vehicle.color)
-            .navigationTitle("车况提醒阈值")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") { dismiss() }
-                }
+        }
+    }
+
+    private func thresholdSliderRow(
+        title: String,
+        valueText: String,
+        value: Binding<Double>,
+        range: ClosedRange<Double>,
+        step: Double
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(title)
+                    .font(.subheadline)
+                    .foregroundStyle(.primary)
+                Spacer()
+                Text(valueText)
+                    .font(.subheadline.monospacedDigit().weight(.semibold))
+                    .foregroundStyle(AuroraColor.brand)
             }
+            Slider(value: value, in: range, step: step)
+                .tint(AuroraColor.brand)
         }
     }
 }

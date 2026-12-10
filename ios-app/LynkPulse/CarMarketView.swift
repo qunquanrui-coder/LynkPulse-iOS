@@ -208,6 +208,7 @@ private enum MarketCategoryStyle {
 
 struct CarMarketView: View {
     @ObservedObject var store: AppSessionStore
+    @Environment(\.colorScheme) private var scheme
 
     @State private var categories: [String] = []
     @State private var apps: [CarMarketApp] = []
@@ -235,7 +236,7 @@ struct CarMarketView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: AuroraMetrics.pageSpacing) {
                 marketHeroCard
 
                 if !categories.isEmpty {
@@ -253,7 +254,7 @@ struct CarMarketView: View {
                         Spacer(minLength: 0)
                     }
                     .padding(12)
-                    .background(AuroraColor.dangerTint, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(AuroraColor.dangerTint, in: RoundedRectangle(cornerRadius: AuroraMetrics.radiusSM, style: .continuous))
                 }
 
                 appsSection
@@ -263,9 +264,7 @@ struct CarMarketView: View {
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 4)
             }
-            .padding(.horizontal, AuroraMetrics.pagePadding)
-            .padding(.top, 8)
-            .padding(.bottom, 28)
+            .auroraPageContainer(topPadding: 10, bottomPadding: 28)
         }
         .background(AuroraBackdrop())
         .auroraAccent(AuroraFeature.market.color)
@@ -293,8 +292,8 @@ struct CarMarketView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center, spacing: 12) {
                 AuroraGlyphTile(
-                    systemName: "bag.fill",
-                    size: 48,
+                    .market,
+                    size: .s44,
                     tint: AuroraFeature.market.color
                 )
 
@@ -386,7 +385,7 @@ struct CarMarketView: View {
                             if selected {
                                 Capsule().fill(catFeature.color)
                             } else {
-                                Capsule().fill(Color(.secondarySystemGroupedBackground))
+                                Capsule().fill(AuroraSurface.card(scheme))
                             }
                         }
                         .overlay(
@@ -413,15 +412,7 @@ struct CarMarketView: View {
             .padding(.horizontal, 4)
 
             if isLoading && apps.isEmpty {
-                HStack(spacing: 10) {
-                    ProgressView()
-                    Text("正在同步车机应用目录…")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                }
-                .padding(20)
-                .auroraCard()
+                AuroraSkeletonCard(message: "正在同步车机应用目录…", rows: 4)
             } else if filteredApps.isEmpty {
                 AuroraEmptyState(
                     icon: "bag",
@@ -601,7 +592,7 @@ private struct CarMarketDetailSheet: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: AuroraMetrics.pageSpacing) {
                 // App Store Header
                 HStack(alignment: .center, spacing: 16) {
                     MarketAppIconView(app: app, size: 68)
@@ -677,8 +668,7 @@ private struct CarMarketDetailSheet: View {
                     }
 
                     if busyPackageId != nil && downloadProgress > 0 {
-                        ProgressView(value: downloadProgress)
-                            .tint(catFeature.color)
+                        AuroraProgressBar(value: downloadProgress, tint: catFeature.color, showPercentage: true)
                             .padding(.horizontal, 4)
                     }
 
@@ -723,17 +713,20 @@ private struct CarMarketDetailSheet: View {
                         .padding(.horizontal, 4)
                 }
             }
-            .padding(.horizontal, AuroraMetrics.pagePadding)
-            .padding(.top, 10)
-            .padding(.bottom, 28)
+            .auroraPageContainer(topPadding: 10, bottomPadding: 28)
         }
         .background(AuroraBackdrop())
         .auroraAccent(catFeature.color)
         .navigationTitle(app.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("关闭") {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                AuroraCircleIconButton(
+                    symbol: .close,
+                    accessibilityLabel: "关闭",
+                    diameter: 32,
+                    iconSize: 12.5
+                ) {
                     downloadTask?.cancel()
                     dismiss()
                 }

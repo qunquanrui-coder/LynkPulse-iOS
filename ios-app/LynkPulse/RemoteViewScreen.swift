@@ -5,6 +5,9 @@ struct RemoteViewScreen: View {
     @ObservedObject var store: AppSessionStore
     @ObservedObject var remote: RemoteViewClient
 
+    @AppStorage("car_line_art_color") private var lineArtColorRaw: String = CarLineArtColor.classicOrange.rawValue
+    @Environment(\.colorScheme) private var scheme
+
     @State private var isFullscreen = false
     @State private var zoomScale: CGFloat = 1.0
     @State private var lastZoomScale: CGFloat = 1.0
@@ -18,7 +21,7 @@ struct RemoteViewScreen: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 20) {
+            VStack(spacing: AuroraMetrics.pageSpacing) {
                 if let vehicle = store.boundVehicle {
                     videoPreviewCard
                     controlsCard(vehicle: vehicle)
@@ -27,16 +30,14 @@ struct RemoteViewScreen: View {
                     gesturesTipCard
                 } else {
                     AuroraEmptyState(
-                        icon: "video.slash",
+                        icon: AuroraSymbol.videoOff.outline,
                         title: "尚未绑定车辆",
                         message: "请先在「首页」扫描车机端绑定二维码，完成车辆绑定后即可使用远程查看与喊话。"
                     )
                     .auroraCard(cornerRadius: AuroraMetrics.radiusXL)
                 }
             }
-            .padding(.horizontal, AuroraMetrics.pagePadding)
-            .padding(.top, 8)
-            .padding(.bottom, 28)
+            .auroraPageContainer(topPadding: 10, bottomPadding: 28)
         }
         .background(AuroraBackdrop())
         .auroraAccent(AuroraFeature.remote.color)
@@ -147,9 +148,10 @@ struct RemoteViewScreen: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center, spacing: 12) {
                 AuroraGlyphTile(
-                    systemName: remote.phase == .streaming ? "video.fill" : "car.front.waves.up",
-                    size: 44,
-                    tint: AuroraFeature.remote.color
+                    .remote,
+                    size: .s44,
+                    tint: AuroraFeature.remote.color,
+                    selected: remote.phase == .streaming
                 )
 
                 VStack(alignment: .leading, spacing: 2) {
@@ -347,7 +349,11 @@ struct RemoteViewScreen: View {
                         cameraDirectionButton(role: .left, camera: leftCam, icon: activeRole == .left ? "arrow.left.circle.fill" : "arrow.left.circle")
                             .frame(maxWidth: 190)
 
-                        Lynk900MiniCameraStage(activeRole: activeRole, isStreaming: remote.phase == .streaming)
+                        Lynk900MiniCameraStage(
+                            activeRole: activeRole,
+                            isStreaming: remote.phase == .streaming,
+                            colorChoice: CarLineArtColor.load(raw: lineArtColorRaw)
+                        )
 
                         cameraDirectionButton(role: .right, camera: rightCam, icon: activeRole == .right ? "arrow.right.circle.fill" : "arrow.right.circle")
                             .frame(maxWidth: 190)
@@ -386,11 +392,11 @@ struct RemoteViewScreen: View {
                                                 .font(.caption2)
                                         }
                                     }
-                                    .foregroundStyle(isSelected ? Color.white : Color.primary)
+                                    .foregroundStyle(isSelected ? (scheme == .dark ? AuroraPalette.onGoldDarkText : Color.white) : Color.primary)
                                     .padding(.horizontal, 13)
                                     .padding(.vertical, 8)
                                     .background(
-                                        (isSelected ? AuroraFeature.remote.color : Color(.tertiarySystemFill)),
+                                        (isSelected ? AuroraFeature.remote.color : AuroraSurface.warmTint(scheme)),
                                         in: Capsule()
                                     )
                                 }
@@ -444,13 +450,13 @@ struct RemoteViewScreen: View {
                     .font(.caption.weight(.bold))
                     .lineLimit(1)
             }
-            .foregroundStyle(isSelected ? Color.white : Color.primary)
+            .foregroundStyle(isSelected ? (scheme == .dark ? AuroraPalette.onGoldDarkText : Color.white) : Color.primary)
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 10)
             .padding(.vertical, 11)
             .background(
-                (isSelected ? AuroraFeature.remote.color : Color(.tertiarySystemFill)),
-                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                (isSelected ? AuroraFeature.remote.color : AuroraSurface.warmTint(scheme)),
+                in: RoundedRectangle(cornerRadius: AuroraMetrics.radiusSM, style: .continuous)
             )
         }
         .buttonStyle(AuroraPressStyle(scale: 0.96))
@@ -593,8 +599,8 @@ struct RemoteViewScreen: View {
             } label: {
                 HStack(spacing: 12) {
                     AuroraGlyphTile(
-                        systemName: "figure.walk.motion",
-                        size: 36,
+                        .alertThreshold,
+                        size: .s38,
                         tint: AuroraFeature.remote.color
                     )
                     VStack(alignment: .leading, spacing: 2) {
@@ -666,10 +672,10 @@ struct RemoteViewScreen: View {
         VStack(spacing: 10) {
             if remote.phase == .connecting || remote.phase == .waitingCar || remote.phase == .negotiating {
                 ProgressView()
-                    .tint(.white)
+                    .tint(AuroraColor.brand)
             } else {
                 Image(systemName: "video.badge.waveform")
-                    .font(.system(size: 32, weight: .semibold))
+                    .font(.largeTitle.weight(.semibold))
                     .foregroundStyle(.white.opacity(0.75))
             }
             Text(remote.phase == .idle ? "点击下方「开始远程查看」建立加密实时画面" : remote.statusDetail)
@@ -701,11 +707,14 @@ struct RemoteViewScreen: View {
     }
 }
 
-// MARK: - Lynk & Co 900 Mini Camera Direction Stage
+// MARK: - Lynk & Co 900 Mini Camera Direction Stage (v2.2 Warm Radar Dial + Top-Down CAD LineArt)
 
 private struct Lynk900MiniCameraStage: View {
     let activeRole: RemoteCameraRole?
     let isStreaming: Bool
+    let colorChoice: CarLineArtColor
+
+    @Environment(\.colorScheme) private var scheme
 
     private var coneAngle: Double? {
         switch activeRole {
@@ -718,28 +727,56 @@ private struct Lynk900MiniCameraStage: View {
     }
 
     private var beamTint: Color {
-        isStreaming ? AuroraPalette.emerald : AuroraPalette.amber
+        isStreaming ? AuroraColor.success : AuroraColor.brand
     }
 
     var body: some View {
+        let stroke = colorChoice.strokeColor(for: scheme)
         ZStack {
+            // 暖沙同心雷达圆盘 + 精密刻度环
             Circle()
-                .fill(Color(.tertiarySystemFill))
-                .frame(width: 122, height: 122)
+                .fill(AuroraSurface.warmTint(scheme))
+                .frame(width: 126, height: 126)
+                .overlay(
+                    Circle().stroke(AuroraColor.goldStroke.opacity(0.45), lineWidth: AuroraStroke.hairline)
+                )
+
+            Circle()
+                .stroke(AuroraColor.goldStroke.opacity(0.26), lineWidth: AuroraStroke.hairline)
+                .frame(width: 96, height: 96)
+
+            Canvas { ctx, size in
+                let center = CGPoint(x: size.width / 2, y: size.height / 2)
+                let outerR = min(size.width, size.height) / 2 - 2
+                for i in 0..<36 {
+                    let angle = Double(i) * (2.0 * .pi / 36.0)
+                    let isMajor = (i % 9 == 0)
+                    let innerR = outerR - (isMajor ? 6.0 : 3.2)
+                    var tick = Path()
+                    tick.move(to: CGPoint(x: center.x + CGFloat(cos(angle)) * innerR, y: center.y + CGFloat(sin(angle)) * innerR))
+                    tick.addLine(to: CGPoint(x: center.x + CGFloat(cos(angle)) * outerR, y: center.y + CGFloat(sin(angle)) * outerR))
+                    ctx.stroke(
+                        tick,
+                        with: .color(AuroraColor.brand.opacity(isMajor ? 0.45 : 0.20)),
+                        lineWidth: isMajor ? 1.1 : 0.7
+                    )
+                }
+            }
+            .frame(width: 126, height: 126)
 
             if let angle = coneAngle {
                 CameraFOVCone()
                     .fill(
                         LinearGradient(
                             colors: [
-                                beamTint.opacity(isStreaming ? 0.50 : 0.36),
+                                beamTint.opacity(isStreaming ? 0.46 : 0.34),
                                 Color.clear
                             ],
                             startPoint: .bottom,
                             endPoint: .top
                         )
                     )
-                    .frame(width: 70, height: 46)
+                    .frame(width: 72, height: 48)
                     .offset(y: -52)
                     .rotationEffect(.degrees(angle))
                     .animation(.spring(response: 0.35, dampingFraction: 0.78), value: angle)
@@ -747,7 +784,7 @@ private struct Lynk900MiniCameraStage: View {
                 Circle()
                     .fill(
                         RadialGradient(
-                            colors: [beamTint.opacity(0.45), Color.clear],
+                            colors: [beamTint.opacity(0.42), Color.clear],
                             center: .center,
                             startRadius: 2,
                             endRadius: 34
@@ -756,12 +793,14 @@ private struct Lynk900MiniCameraStage: View {
                     .frame(width: 70, height: 70)
             }
 
-            Image("Lynk900TopDown")
+            // 俯视工业钢笔线稿 v2（含激光雷达 + 引擎盖车标，自动跟随 5 色原厂车漆）
+            Image("Lynk900TopDownLineArt")
+                .renderingMode(.template)
                 .resizable()
                 .interpolation(.high)
                 .scaledToFit()
-                .frame(width: 66, height: 126)
-                .shadow(color: .black.opacity(0.20), radius: 5, y: 2)
+                .foregroundStyle(stroke)
+                .frame(width: 64, height: 128)
         }
         .frame(width: 132, height: 148)
     }

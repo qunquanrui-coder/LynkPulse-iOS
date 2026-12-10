@@ -118,12 +118,12 @@ struct QRScannerSheet: View {
                             } label: {
                                 Label(torchEnabled ? "关灯" : "手电筒", systemImage: torchEnabled ? "flashlight.on.fill" : "flashlight.off.fill")
                                     .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(torchEnabled ? Color.black : Color.white)
+                                    .foregroundStyle(torchEnabled ? AuroraPalette.onGoldDarkText : Color.white)
                                     .padding(.horizontal, 18)
                                     .padding(.vertical, 11)
                                     .background {
                                         if torchEnabled {
-                                            Capsule().fill(Color.yellow)
+                                            Capsule().fill(AuroraPalette.primaryButtonDark)
                                         } else {
                                             Capsule().fill(.ultraThinMaterial)
                                         }
@@ -157,12 +157,19 @@ struct QRScannerSheet: View {
             .navigationTitle("扫描二维码")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("关闭") { dismiss() }
-                }
-                ToolbarItem(placement: .primaryAction) {
+                ToolbarItem(placement: .navigationBarLeading) {
                     PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
                         Label("相册", systemImage: "photo")
+                    }
+                }
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    AuroraCircleIconButton(
+                        symbol: .close,
+                        accessibilityLabel: "关闭",
+                        diameter: 32,
+                        iconSize: 12.5
+                    ) {
+                        dismiss()
                     }
                 }
             }

@@ -39,7 +39,7 @@ struct ConnectHubView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: AuroraMetrics.pageSpacing) {
                     headerView
                     linkChainCard
                     remoteServicesSection
@@ -167,7 +167,7 @@ struct ConnectHubView: View {
                     .frame(width: 32, height: 32)
                 Image(aurora: symbol, selected: active)
                     .symbolRenderingMode(.hierarchical)
-                    .font(.system(size: 13.5, weight: .medium))
+                    .font(.footnote.weight(.medium))
                     .foregroundStyle(active ? AuroraColor.success : Color(.tertiaryLabel))
             }
             Text(title)
@@ -406,7 +406,7 @@ struct ConnectHubView: View {
 
                 AuroraNavRow(
                     symbol: .market,
-                    tint: AuroraFeature.apps.color,
+                    tint: AuroraFeature.market.color,
                     title: "应用市场",
                     subtitle: "精选领克 900 车机适配软件"
                 ) {

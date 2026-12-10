@@ -7,7 +7,6 @@ import UniformTypeIdentifiers
 struct ToolsView: View {
     @ObservedObject var store: AppSessionStore
     var onNavigate: ((AppDestination) -> Void)? = nil
-    var onDismiss: (() -> Void)? = nil
     @AppStorage("app_appearance_mode") private var appearanceMode: Int = 0
     @State private var pickingAPK = false
     @State private var inspectingAPK = false
@@ -18,42 +17,31 @@ struct ToolsView: View {
     @State private var confirmResetKey = false
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 20) {
-                    summaryHero
-                    diagnosticsSection
-                    qrSection
-                    apkFingerprintSection
-                    rsaKeySection
-                }
-                .auroraPageContainer(topPadding: 10, bottomPadding: 28)
+        ScrollView {
+            VStack(spacing: AuroraMetrics.pageSpacing) {
+                summaryHero
+                diagnosticsSection
+                qrSection
+                apkFingerprintSection
+                rsaKeySection
             }
-            .background(AuroraBackdrop())
-            .auroraAccent(AuroraColor.brand)
-            .navigationTitle("车机工具箱")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                if let onDismiss {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("关闭") { onDismiss() }
-                    }
-                }
+            .auroraPageContainer(topPadding: 10, bottomPadding: 28)
+        }
+        .background(AuroraBackdrop())
+        .auroraAccent(AuroraColor.brand)
+        .fileImporter(isPresented: $pickingAPK, allowedContentTypes: [.item, .data, .content], onCompletion: inspectAPK)
+        .task { store.ensureIdentityLoaded() }
+        .task(id: qrPhoto) { await readQR(qrPhoto) }
+        .sheet(isPresented: $showingCameraScanner) {
+            QRScannerSheet { scannedText in
+                applyQRText(scannedText, source: "相机扫码")
             }
-            .fileImporter(isPresented: $pickingAPK, allowedContentTypes: [.item, .data, .content], onCompletion: inspectAPK)
-            .task { store.ensureIdentityLoaded() }
-            .task(id: qrPhoto) { await readQR(qrPhoto) }
-            .sheet(isPresented: $showingCameraScanner) {
-                QRScannerSheet { scannedText in
-                    applyQRText(scannedText, source: "相机扫码")
-                }
-            }
-            .confirmationDialog("重新生成 ADB RSA 密钥？", isPresented: $confirmResetKey, titleVisibility: .visible) {
-                Button("重新生成", role: .destructive) { store.resetIdentity() }
-                Button("取消", role: .cancel) {}
-            } message: {
-                Text("重置后，之前已授权的车机或测试设备需要重新确认调试弹窗。")
-            }
+        }
+        .confirmationDialog("重新生成 ADB RSA 密钥？", isPresented: $confirmResetKey, titleVisibility: .visible) {
+            Button("重新生成", role: .destructive) { store.resetIdentity() }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("重置后，之前已授权的车机或测试设备需要重新确认调试弹窗。")
         }
     }
 
@@ -90,8 +78,8 @@ struct ToolsView: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
                 AuroraGlyphTile(
-                    systemName: "wrench.and.screwdriver.fill",
-                    size: 48,
+                    .tools,
+                    size: .s44,
                     tint: AuroraFeature.tools.color
                 )
                 VStack(alignment: .leading, spacing: 3) {
@@ -140,9 +128,10 @@ struct ToolsView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
                     AuroraGlyphTile(
-                        systemName: "circle.lefthalf.filled",
-                        size: 34,
-                        tint: AuroraFeature.apps.color
+                        .lights,
+                        size: .s34,
+                        tint: AuroraFeature.apps.color,
+                        useCustomArt: false
                     )
                     Text("主题模式")
                         .font(.body)
@@ -170,8 +159,8 @@ struct ToolsView: View {
                 } label: {
                     HStack(spacing: 12) {
                         AuroraGlyphTile(
-                            systemName: "list.bullet.rectangle",
-                            size: 34,
+                            .diagnostics,
+                            size: .s34,
                             tint: AuroraFeature.tools.color
                         )
                         Text("查看状态与运行日志")
@@ -217,8 +206,8 @@ struct ToolsView: View {
                     PhotosPicker(selection: $qrPhoto, matching: .images) {
                         HStack(spacing: 12) {
                             AuroraGlyphTile(
-                                systemName: "photo.on.rectangle",
-                                size: 34,
+                                .wallpaper,
+                                size: .s34,
                                 tint: AuroraFeature.market.color
                             )
                             Text("从照片读取二维码")
@@ -380,8 +369,8 @@ struct ToolsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 12) {
                     AuroraGlyphTile(
-                        systemName: "key.fill",
-                        size: 34,
+                        .key,
+                        size: .s34,
                         tint: AuroraFeature.remote.color
                     )
                     VStack(alignment: .leading, spacing: 2) {

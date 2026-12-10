@@ -342,75 +342,48 @@ private struct AdaptiveRootView: View {
 
     @ViewBuilder
     private func modalSheetView(for dest: AppDestination) -> some View {
+        let dismissAction: () -> Void = { activeModalDestination = nil }
         switch dest {
         case .remote:
-            NavigationStack {
+            AuroraSheetContainer(title: dest.title, onDismiss: dismissAction) {
                 RemoteViewScreen(store: store, remote: store.remoteView)
-                    .navigationTitle("车外实况")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("关闭") { activeModalDestination = nil }
-                        }
-                    }
             }
         case .lightShow:
-            NavigationStack {
+            AuroraSheetContainer(title: dest.title, onDismiss: dismissAction) {
                 LightShowView(store: store, control: store.vehicleControl)
-                    .navigationTitle("灯语控制")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("关闭") { activeModalDestination = nil }
-                        }
-                    }
             }
         case .installer:
-            ConnectionView(store: store, onDismiss: { activeModalDestination = nil })
+            AuroraSheetContainer(title: dest.title, onDismiss: dismissAction) {
+                ConnectionView(store: store)
+            }
         case .dashcam:
-            DashcamView(store: store, onDismiss: { activeModalDestination = nil })
+            AuroraSheetContainer(title: dest.title, onDismiss: dismissAction) {
+                DashcamView(store: store)
+            }
         case .wallpaper:
-            NavigationStack {
+            AuroraSheetContainer(title: dest.title, onDismiss: dismissAction) {
                 WallpaperView(store: store, control: store.vehicleControl) { nextDest in
                     navigateCompact(to: nextDest)
                 }
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("关闭") { activeModalDestination = nil }
-                    }
-                }
             }
         case .carMarket:
-            NavigationStack {
+            AuroraSheetContainer(title: dest.title, onDismiss: dismissAction) {
                 CarMarketView(store: store)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("关闭") { activeModalDestination = nil }
-                        }
-                    }
             }
         case .carApps:
-            NavigationStack {
+            AuroraSheetContainer(title: dest.title, onDismiss: dismissAction) {
                 CarAppsView(store: store)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("关闭") { activeModalDestination = nil }
-                        }
-                    }
             }
         case .lightStudio:
-            NavigationStack {
+            AuroraSheetContainer(title: "灯语创作工作室", onDismiss: dismissAction) {
                 LightStudioView(store: store)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("关闭") { activeModalDestination = nil }
-                        }
-                    }
             }
         case .tools:
-            ToolsView(store: store, onNavigate: { nextDest in
-                navigateCompact(to: nextDest)
-            }, onDismiss: { activeModalDestination = nil })
+            AuroraSheetContainer(title: dest.title, onDismiss: dismissAction) {
+                ToolsView(store: store) { nextDest in
+                    navigateCompact(to: nextDest)
+                }
+            }
         default:
             EmptyView()
         }
@@ -438,40 +411,44 @@ private struct AdaptiveRootView: View {
                 navigate(to: dest)
             }
         case .remote:
-            NavigationStack {
+            AuroraSheetContainer(title: destination.title) {
                 RemoteViewScreen(store: store, remote: store.remoteView)
-                    .navigationTitle("车外实况")
             }
         case .lightShow:
-            NavigationStack {
+            AuroraSheetContainer(title: destination.title) {
                 LightShowView(store: store, control: store.vehicleControl)
-                    .navigationTitle("灯语控制")
             }
         case .installer:
-            ConnectionView(store: store)
+            AuroraSheetContainer(title: destination.title) {
+                ConnectionView(store: store)
+            }
         case .dashcam:
-            DashcamView(store: store)
+            AuroraSheetContainer(title: destination.title) {
+                DashcamView(store: store)
+            }
         case .wallpaper:
-            NavigationStack {
+            AuroraSheetContainer(title: destination.title) {
                 WallpaperView(store: store, control: store.vehicleControl) { dest in
                     navigate(to: dest)
                 }
             }
         case .carMarket:
-            NavigationStack {
+            AuroraSheetContainer(title: destination.title) {
                 CarMarketView(store: store)
             }
         case .carApps:
-            NavigationStack {
+            AuroraSheetContainer(title: destination.title) {
                 CarAppsView(store: store)
             }
         case .lightStudio:
-            NavigationStack {
+            AuroraSheetContainer(title: "灯语创作工作室") {
                 LightStudioView(store: store)
             }
         case .tools:
-            ToolsView(store: store) { dest in
-                navigate(to: dest)
+            AuroraSheetContainer(title: destination.title) {
+                ToolsView(store: store) { dest in
+                    navigate(to: dest)
+                }
             }
         }
     }
