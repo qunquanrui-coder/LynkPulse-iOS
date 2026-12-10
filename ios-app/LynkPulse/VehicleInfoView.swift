@@ -24,6 +24,7 @@ struct VehicleInfoView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var searchText = ""
     @State private var selectedCategory: VehicleDetailCategory = .overview
@@ -199,25 +200,21 @@ struct VehicleInfoView: View {
     private func warmStatusTopHeader(vehicle: BoundVehicle) -> some View {
         let isMatchedReady = control.phase.isReady && control.connectedBindingId == vehicle.bindingId
         let sourceTag = control.isShowingCachedTelemetry ? "缓存数据" : (isMatchedReady ? "实时数据" : "待同步")
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
 
         return VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .center, spacing: 12) {
+            layout {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("车辆状态")
-                        .font(.title2.weight(.bold))
-                        .foregroundStyle(.primary)
-                    Text("\(sourceTag) · \(store.displayVehicleName)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                    AuroraPageHeading(title: "车辆状态", subtitle: "\(sourceTag) · \(store.displayVehicleName)")
                     if let updated = control.lastVehicleInfoUpdatedAt {
                         Text("上次同步 \(Self.timeFormatter.string(from: updated))")
                             .font(.caption2.monospacedDigit())
                             .foregroundStyle(.secondary)
                     }
                 }
-
-                Spacer(minLength: 4)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
                 HStack(spacing: 2) {
                     if !control.vehicleTelemetry.isEmpty {

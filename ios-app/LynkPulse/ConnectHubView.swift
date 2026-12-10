@@ -63,14 +63,7 @@ struct ConnectHubView: View {
     // MARK: - Header
 
     private var headerView: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text("手车互联")
-                .font(.title2.weight(.bold))
-                .foregroundStyle(.primary)
-            Text("查看连接状态，进入远程服务与车机工具")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
+        AuroraPageHeading(title: "手车互联", subtitle: "连接状态、远程服务与车机工具")
     }
 
     // MARK: - 3-Node Link Chain Card (手机 —— 安全服务 —— 车辆)
@@ -85,7 +78,8 @@ struct ConnectHubView: View {
                     Text(store.displayVehicleName)
                         .font(.headline.weight(.bold))
                         .foregroundStyle(.primary)
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 Spacer(minLength: 8)

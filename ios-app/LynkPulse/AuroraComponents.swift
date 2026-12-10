@@ -89,9 +89,9 @@ enum AuroraHaptics {
 // MARK: - Typography
 
 enum AuroraType {
-    static let pageTitle = Font.title2.weight(.bold)
-    static let pageSubtitle = Font.footnote
-    static let sectionTitle = Font.subheadline.weight(.semibold)
+    static let pageTitle = Font.title.weight(.bold)
+    static let pageSubtitle = Font.subheadline
+    static let sectionTitle = Font.headline
     static let cardTitle = Font.subheadline.weight(.semibold)
     static let body = Font.subheadline
     static let caption = Font.caption

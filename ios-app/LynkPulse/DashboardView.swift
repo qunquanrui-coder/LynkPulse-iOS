@@ -10,6 +10,7 @@ struct DashboardView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.isDuoCoverScreen) private var isDuoScreen
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var showScanner = false
 
@@ -66,14 +67,7 @@ struct DashboardView: View {
 
     private var topBrandHeader: some View {
         HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("领驭 900")
-                    .font(.title2.weight(.bold))
-                    .foregroundStyle(.primary)
-                Text("你的车辆空间")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
+            AuroraPageHeading(title: "领驭 900", subtitle: "车辆空间")
 
             Spacer(minLength: 0)
 
@@ -109,6 +103,9 @@ struct DashboardView: View {
 
     private var quickControlSection: some View {
         let latestCarVersion = store.otaMetadata[.lightboxMax]?.versionName
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
         return VStack(alignment: .leading, spacing: AuroraMetrics.headerToCard) {
             AuroraSectionHeader(
                 title: "快捷控制",
@@ -116,14 +113,13 @@ struct DashboardView: View {
             )
             .padding(.horizontal, 2)
 
-            HStack(spacing: 12) {
+            layout {
                 quickControlCard(
                     title: "远程查看",
-                    subtitle: "按需建立加密连接",
+                    subtitle: store.boundVehicle != nil ? "按需建立加密连接" : "绑定车辆后可用",
                     subtitleAccent: false,
                     symbol: .remote,
-                    highlighted: true,
-                    disabled: store.boundVehicle == nil
+                    highlighted: store.boundVehicle != nil
                 ) {
                     onNavigate(.remote)
                 }
@@ -133,8 +129,7 @@ struct DashboardView: View {
                     subtitle: latestCarVersion.map { "发现新版 \($0)" } ?? "安装或更新车机端",
                     subtitleAccent: latestCarVersion != nil,
                     symbol: .installer,
-                    highlighted: false,
-                    disabled: false
+                    highlighted: false
                 ) {
                     onNavigate(.installer)
                 }
@@ -148,7 +143,6 @@ struct DashboardView: View {
         subtitleAccent: Bool = false,
         symbol: AuroraSymbol,
         highlighted: Bool,
-        disabled: Bool,
         action: @escaping () -> Void
     ) -> some View {
         Button {
@@ -169,14 +163,13 @@ struct DashboardView: View {
                     Text(subtitle)
                         .font(.caption.weight(subtitleAccent ? .medium : .regular))
                         .foregroundStyle(subtitleAccent ? AuroraColor.brand : Color.secondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
             .auroraCard(cornerRadius: AuroraMetrics.radiusLG, accent: highlighted)
-            .opacity(disabled ? 0.55 : 1.0)
             .contentShape(Rectangle())
         }
         .buttonStyle(AuroraPressStyle())
@@ -188,7 +181,7 @@ struct DashboardView: View {
         let isWideUnfolded = isDuoScreen && horizontalSizeClass == .regular
         let columns = Array(
             repeating: GridItem(.flexible(), spacing: 12),
-            count: isWideUnfolded ? 4 : 2
+            count: dynamicTypeSize.isAccessibilitySize ? 1 : (isWideUnfolded ? 4 : 2)
         )
 
         return VStack(alignment: .leading, spacing: AuroraMetrics.headerToCard) {
@@ -262,12 +255,13 @@ struct DashboardView: View {
                     Text(title)
                         .font(AuroraType.cardTitle)
                         .foregroundStyle(.primary)
-                        .lineLimit(1)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                     Text(subtitle)
                         .font(.caption2)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                 }
+                .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)

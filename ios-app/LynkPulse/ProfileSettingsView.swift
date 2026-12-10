@@ -10,6 +10,7 @@ struct ProfileSettingsView: View {
     @AppStorage("app_appearance_mode") private var appearanceMode: Int = 0
     @AppStorage("car_line_art_color") private var lineArtColorRaw: String = CarLineArtColor.classicOrange.rawValue
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var showScanner = false
     @State private var showUnbindConfirm = false
@@ -112,20 +113,17 @@ struct ProfileSettingsView: View {
     // MARK: - Header
 
     private var headerView: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text("设置")
-                .font(.title2.weight(.bold))
-                .foregroundStyle(.primary)
-            Text("车辆、远程查看与应用偏好")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
+        AuroraPageHeading(title: "设置", subtitle: "车辆、远程查看与应用偏好")
     }
 
     // MARK: - 问题诊断
 
     private var diagnosticsSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 10))
+
+        return VStack(alignment: .leading, spacing: 12) {
             Text("问题诊断")
                 .font(.headline.weight(.bold))
                 .foregroundStyle(.primary)
@@ -133,7 +131,7 @@ struct ProfileSettingsView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
-            HStack(spacing: 10) {
+            layout {
                 Button {
                     AuroraHaptics.tap()
                     showDiagnosticsSheet = true
@@ -159,8 +157,12 @@ struct ProfileSettingsView: View {
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(AuroraColor.brand)
                             .padding(.horizontal, 14)
-                            .frame(height: 36)
-                            .overlay(Capsule().stroke(AuroraColor.goldStroke, lineWidth: AuroraStroke.regular))
+                            .padding(.vertical, 8)
+                            .frame(minHeight: 44)
+                            .background {
+                                Capsule().strokeBorder(AuroraColor.goldStroke, lineWidth: AuroraStroke.regular)
+                            }
+                            .contentShape(Capsule())
                     }
                 }
             }

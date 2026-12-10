@@ -34,11 +34,11 @@ enum AuroraPalette {
         endPoint: .trailing
     )
 
-    /// 主按钮拉丝流金渐变（白天深青铜流金）
+    /// 白天的主按钮使用深青铜底，以保持白字清晰。
     static let primaryButtonLight = LinearGradient(
         colors: [
-            Color(red: 0.655, green: 0.475, blue: 0.205),
-            Color(red: 0.518, green: 0.357, blue: 0.129)
+            Color(red: 0.525, green: 0.349, blue: 0.153),
+            Color(red: 0.412, green: 0.271, blue: 0.125)
         ],
         startPoint: .top,
         endPoint: .bottom
@@ -322,6 +322,19 @@ enum AuroraSurface {
             : Color(red: 0.957, green: 0.945, blue: 0.918) // #F4F1EA
     }
 
+    static func pageWash(_ scheme: ColorScheme) -> LinearGradient {
+        LinearGradient(
+            colors: [
+                scheme == .dark
+                    ? Color(red: 0.125, green: 0.102, blue: 0.071)
+                    : Color(red: 0.985, green: 0.970, blue: 0.936),
+                page(scheme)
+            ],
+            startPoint: .topLeading,
+            endPoint: UnitPoint(x: 0.6, y: 0.7)
+        )
+    }
+
     /// 卡片面：白天纯净暖白，黑夜深炭暖灰
     static func card(_ scheme: ColorScheme) -> Color {
         scheme == .dark
@@ -350,8 +363,9 @@ struct AuroraBackdrop: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        AuroraSurface.page(scheme)
+        AuroraSurface.pageWash(scheme)
             .ignoresSafeArea()
+            .accessibilityHidden(true)
     }
 }
 
@@ -466,6 +480,24 @@ struct AuroraListRowBackground: View {
 
 // MARK: - Section Header
 
+struct AuroraPageHeading: View {
+    let title: String
+    let subtitle: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(AuroraType.pageTitle)
+                .foregroundStyle(.primary)
+                .accessibilityAddTraits(.isHeader)
+            Text(subtitle)
+                .font(AuroraType.pageSubtitle)
+                .foregroundStyle(.secondary)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
 struct AuroraSectionHeader: View {
     @Environment(\.auroraAccent) private var accent
     let title: String
@@ -475,41 +507,58 @@ struct AuroraSectionHeader: View {
     var action: (() -> Void)? = nil
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(AuroraType.sectionTitle)
-                    .tracking(0.2)
-                    .foregroundStyle(.primary)
-                    .accessibilityAddTraits(.isHeader)
-                if let subtitle {
-                    Text(subtitle)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                heading.fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: 0)
+                accessory.fixedSize(horizontal: true, vertical: false)
             }
-            Spacer(minLength: 8)
-            if let actionTitle, let action {
-                Button {
-                    AuroraHaptics.tap()
-                    action()
-                } label: {
-                    HStack(spacing: 2) {
-                        Text(actionTitle)
-                        Image(systemName: "chevron.right")
-                            .font(.caption2.weight(.semibold))
-                    }
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(accent)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(AuroraPressStyle(scale: 0.96))
-            } else if let trailing {
-                Text(trailing)
-                    .font(.caption2.weight(.medium))
+
+            VStack(alignment: .leading, spacing: 4) {
+                heading
+                accessory
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var heading: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(AuroraType.sectionTitle)
+                .foregroundStyle(.primary)
+                .accessibilityAddTraits(.isHeader)
+            if let subtitle {
+                Text(subtitle)
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder private var accessory: some View {
+        if let actionTitle, let action {
+            Button {
+                AuroraHaptics.tap()
+                action()
+            } label: {
+                HStack(spacing: 4) {
+                    Text(actionTitle)
+                    Image(systemName: "chevron.right")
+                        .font(.caption2.weight(.semibold))
+                        .accessibilityHidden(true)
+                }
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(accent)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(AuroraPressStyle(scale: 0.96))
+        } else if let trailing {
+            Text(trailing)
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(.secondary)
         }
     }
 }
@@ -559,7 +608,7 @@ struct AuroraStatusPill: View {
         .padding(.vertical, 5)
         .background(tint.opacity(0.10), in: Capsule())
         .overlay(Capsule().stroke(tint.opacity(0.22), lineWidth: AuroraStroke.hairline))
-        .animation(.easeInOut(duration: 0.25), value: text)
+        .animation(reduceMotion ? nil : AuroraMotion.gentle, value: text)
     }
 }
 
@@ -567,12 +616,13 @@ struct AuroraStatusPill: View {
 
 struct AuroraPressStyle: ButtonStyle {
     var scale: CGFloat = 0.98
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? scale : 1)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? scale : 1)
             .opacity(configuration.isPressed ? 0.92 : 1)
-            .animation(AuroraMotion.press, value: configuration.isPressed)
+            .animation(reduceMotion ? nil : AuroraMotion.press, value: configuration.isPressed)
     }
 }
 
@@ -588,7 +638,7 @@ enum AuroraButtonSize {
     case regular
     case compact
 
-    var height: CGFloat { self == .regular ? 48 : 36 }
+    var height: CGFloat { self == .regular ? 48 : 44 }
     var cornerRadius: CGFloat { self == .regular ? 24 : 18 }
     var horizontalPadding: CGFloat { self == .regular ? 20 : 14 }
 
@@ -606,17 +656,21 @@ struct AuroraButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.auroraAccent) private var accent
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         let shape = Capsule(style: .continuous)
 
         return configuration.label
             .font(size.font)
-            .lineLimit(1)
-            .minimumScaleFactor(0.82)
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+            .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.82)
+            .fixedSize(horizontal: false, vertical: true)
             .foregroundStyle(foreground)
+            .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? 10 : 4)
             .frame(maxWidth: fullWidth ? CGFloat.infinity : nil)
-            .frame(height: size.height)
+            .frame(minHeight: size.height)
             .padding(.horizontal, fullWidth ? 16 : size.horizontalPadding)
             .background {
                 switch kind {
@@ -626,7 +680,7 @@ struct AuroraButtonStyle: ButtonStyle {
                         if !configuration.isPressed {
                             shape.fill(
                                 LinearGradient(
-                                    colors: [Color.white.opacity(scheme == .dark ? 0.24 : 0.16), Color.clear],
+                                    colors: [Color.white.opacity(scheme == .dark ? 0.16 : 0.05), Color.clear],
                                     startPoint: .top,
                                     endPoint: .center
                                 )
@@ -652,8 +706,8 @@ struct AuroraButtonStyle: ButtonStyle {
             )
             .contentShape(shape)
             .opacity(isEnabled ? 1 : 0.45)
-            .scaleEffect(configuration.isPressed ? 0.98 : 1)
-            .animation(AuroraMotion.press, value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
+            .animation(reduceMotion ? nil : AuroraMotion.press, value: configuration.isPressed)
     }
 
     private var foreground: Color {
@@ -755,11 +809,13 @@ struct AuroraEmptyState: View {
                     .font(.system(size: compact ? 20 : 25, weight: .medium))
                     .foregroundStyle(accent)
             }
+            .accessibilityHidden(true)
 
             VStack(spacing: 6) {
                 Text(title)
-                    .font(.subheadline.weight(.bold))
+                    .font(AuroraType.sectionTitle)
                     .foregroundStyle(.primary)
+                    .multilineTextAlignment(.center)
                 if let message {
                     Text(message)
                         .font(.caption)
@@ -799,8 +855,9 @@ struct AuroraHeroCardModifier: ViewModifier {
                     shape.fill(
                         LinearGradient(
                             colors: [
-                                AuroraSurface.heroHighlight(scheme).opacity(isDark ? 0.65 : 0.85),
-                                AuroraSurface.card(scheme).opacity(0.0)
+                                (tint ?? AuroraColor.brand).opacity(isDark ? 0.16 : 0.12),
+                                AuroraSurface.heroHighlight(scheme).opacity(isDark ? 0.38 : 0.52),
+                                Color.clear
                             ],
                             startPoint: .topTrailing,
                             endPoint: .bottomLeading
@@ -808,7 +865,7 @@ struct AuroraHeroCardModifier: ViewModifier {
                     )
                 }
             )
-            .overlay(shape.stroke(AuroraColor.goldStroke, lineWidth: 1.0))
+            .overlay(shape.strokeBorder(AuroraColor.goldStroke, lineWidth: AuroraStroke.regular))
             .auroraShadow(.card)
     }
 }
@@ -833,6 +890,7 @@ struct AuroraInsetDivider: View {
 }
 
 struct AuroraNavRow<Trailing: View>: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let symbol: AuroraSymbol?
     let systemImage: String
     let colors: [Color]
@@ -904,15 +962,16 @@ struct AuroraNavRow<Trailing: View>: View {
                     Text(title)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.primary)
-                        .lineLimit(1)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                     if let subtitle {
                         Text(subtitle)
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                            .lineLimit(2)
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                             .multilineTextAlignment(.leading)
                     }
                 }
+                .fixedSize(horizontal: false, vertical: true)
 
                 Spacer(minLength: 8)
 
@@ -922,6 +981,7 @@ struct AuroraNavRow<Trailing: View>: View {
                     Image(systemName: "chevron.right")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(Color(.tertiaryLabel))
+                        .accessibilityHidden(true)
                 }
             }
             .padding(.horizontal, 16)
@@ -1050,6 +1110,7 @@ struct AuroraTabBar: View {
     @Namespace private var tabNamespace
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         VStack(spacing: 0) {
@@ -1076,28 +1137,33 @@ struct AuroraTabBar: View {
                                 if active {
                                     Capsule(style: .continuous)
                                         .fill(AuroraColor.selectionFill)
-                                        .frame(width: 44, height: 26)
+                                        .overlay(Capsule().strokeBorder(AuroraColor.goldStroke, lineWidth: AuroraStroke.hairline))
+                                        .frame(width: 48, height: 28)
                                         .matchedGeometryEffect(id: "aurora.tab.thumb", in: tabNamespace)
                                 }
                                 Image(aurora: item.destination.symbol, selected: active)
                                     .symbolRenderingMode(.hierarchical)
                                     .font(.system(size: 17, weight: active ? .semibold : .medium))
-                                    .foregroundStyle(active ? AuroraColor.brand : Color.primary.opacity(0.62))
+                                    .foregroundStyle(active ? AuroraColor.brand : Color.secondary)
+                                    .accessibilityHidden(true)
                             }
-                            .frame(height: 26)
+                            .frame(height: 28)
 
                             Text(item.title)
-                                .font(.system(size: 10, weight: active ? .semibold : .medium))
-                                .dynamicTypeSize(...DynamicTypeSize.large)
-                                .foregroundStyle(active ? AuroraColor.brand : Color.primary.opacity(0.62))
-                                .lineLimit(1)
+                                .font(.caption2.weight(active ? .semibold : .medium))
+                                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                                .foregroundStyle(active ? AuroraColor.brand : Color.secondary)
+                                .multilineTextAlignment(.center)
+                                .lineLimit(2)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
-                        .frame(maxWidth: .infinity)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                         .padding(.top, 5)
                         .padding(.bottom, 4)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(AuroraPressStyle(scale: 0.94))
+                    .accessibilityLabel(item.title)
                     .accessibilityAddTraits(active ? .isSelected : [])
                 }
             }
@@ -1107,8 +1173,10 @@ struct AuroraTabBar: View {
         }
         .background(
             ZStack {
-                Rectangle().fill(.ultraThinMaterial)
-                AuroraSurface.card(scheme).opacity(scheme == .dark ? 0.80 : 0.72)
+                if !reduceTransparency {
+                    Rectangle().fill(.ultraThinMaterial)
+                }
+                AuroraSurface.card(scheme).opacity(reduceTransparency ? 1 : 0.90)
             }
             .ignoresSafeArea(edges: [.bottom, .horizontal])
         )
@@ -1131,11 +1199,14 @@ struct AuroraDuoSideRail: View {
     @Namespace private var railNamespace
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     private func capsuleSurface(_ shape: Capsule) -> some View {
         ZStack {
-            shape.fill(.ultraThinMaterial)
-            shape.fill(AuroraSurface.card(scheme).opacity(scheme == .dark ? 0.80 : 0.72))
+            if !reduceTransparency {
+                shape.fill(.ultraThinMaterial)
+            }
+            shape.fill(AuroraSurface.card(scheme).opacity(reduceTransparency ? 1 : 0.90))
         }
         .overlay(shape.stroke(AuroraColor.goldStroke.opacity(0.45), lineWidth: AuroraStroke.hairline))
     }
