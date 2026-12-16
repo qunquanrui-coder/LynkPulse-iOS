@@ -12,62 +12,62 @@
       "name": "领驭 900（LynkPulse）",
       "bundleIdentifier": "com.qunquanrui.xuewantrial",
       "developerName": "LynkPulse · 个人非商用版",
-      "subtitle": "暖沙流金座舱 · 全场景灯语 · 后排时钟屏保 · 远程看车 · 多屏装机",
-      "version": "2.3.0",
-      "buildVersion": "50",
-      "versionDate": "2026-12-16T03:53:23Z",
-      "versionDescription": "适配车机 v5.0.1 与视觉体验全面升级：\n- 新增后排时钟屏保工作室：支持照片（含 iPhone HEIC 自动裁切转 1280×640 JPEG）、GIF、动态 WebP 与静音 MP4（≤24 MB、≤60s），内置 2:1 叠时钟可拖拽缩放预览台与局域网扫码直传。\n- 灯语创作全面增强：补齐后灯「靠车标（87×8）」布局、画面适配（完整/裁剪/拉伸）、灯珠亮度（25%–100%）与黑底净化（0–48），新增今日油价灯语生成器与快捷直传车机转码模式。\n- 行车记录仪新增时间区间筛选：支持全部时间 / 今天 / 近 3 天 / 近 7 天 / 自定义起止时间筛选与区间合法性校验。\n- 首页与车机安装页新增车机版本语义对比与更新日志卡片，动态按 100→10→0 识别后排安装空间并优化 136 MB 大包体推送超时。\n- 新增 4 枚暖沙流金双模定制图标与 2:1 后排暮光画布底图，完成 iOS 16 单 Sheet/Dialog 状态机与暗黑对比度全面加固。",
-      "downloadURL": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/download/v2.3.0/LynkPulse-unsigned.ipa",
-      "localizedDescription": "领驭 900（LynkPulse）—— 面向领克 900 与自研车机生态的 100% 原生 SwiftUI 独立 iOS 客户端（仅限个人学习与自用，禁止商用）：\n• 暖沙流金座舱视觉 & 四维空间（首页 / 车辆 / 互联 / 我的）：16 枚双模拉丝流金定制图标、流金破晓桌面图标、全套二级页统一暖沙顶栏、白天/黑夜/跟随系统外观、自定义车辆名称与领克 900 工业钢笔车图（含激光雷达与车标）5 色定制\n• iPhone Duo 内外屏原生适配：外屏与展开内屏全宽画布 + 右侧双胶囊悬浮栏，全页面展开大屏自适应宽列布局\n• 六维车辆状态看板：314 项精准中文化遥测字典、支持一键「显示全部车机字段」、今日能量双圆环、俯视线稿四轮胎压、空气悬架、90 天本地趋势图与暖沙 3x 车况海报 2.0\n• 远程看车与 10 项灯语场景控制：360° 俯视线稿雷达刻度舞台、前/后屏独立配置、7 款原厂与市场注视样式选择、车机灯语库播放与行车安全提示\n• 壁纸与后排时钟屏保工作室：中控动态壁纸状态查看与 MP4 预览扫码上传 + 后排 2:1（1280×640）叠时钟裁切直传（照片 / GIF / 动态 WebP / 静音 MP4）\n• 灯语创作全能力工作室：本地前后整套精编打包（含靠车标布局、画面适配、亮度/黑底净化与今日油价生成器）+ 快捷直传车机转码\n• 行车记录仪与多屏无线装机：起止时间区间筛选与断点续传、车机版本对比与更新日志、动态识别 100/10/0 后排空间、ADB 残留缓存清理与多空间彻底卸载",
+      "subtitle": "暖沙流金座舱 · 驻车车内对讲 · 后排时钟屏保 · 远程看车 · 多屏装机",
+      "version": "2.3.1",
+      "buildVersion": "51",
+      "versionDate": "2026-12-16T09:41:57Z",
+      "versionDescription": "新增「驻车车内对讲」全链路能力（复用远程查看 WebRTC 通道）：\n- 远程查看自动声明支持车内对讲并接收车机创建的 `lb.cabin.pcm16.v1` DataChannel，完整实现文本控制协议、≥800ms 心跳、4 秒超时断连与 60 秒连续说话自动松开。\n- 16kHz 单声道 PCM16 实时上行采集（640B/20ms 帧 + 背压控制）与安全 Float32 下行播放（过滤 >200ms 过期帧、奇数字节与超长帧，并限制缓冲防延迟堆积）。\n- 常规远程查看与全屏沉浸模式均提供按住说话控制与实时状态胶囊，采用 @GestureState 防卡麦，并与现有「远程喊话（车外喊话）」安全互斥、互不干扰。",
+      "downloadURL": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/download/v2.3.1/LynkPulse-unsigned.ipa",
+      "localizedDescription": "领驭 900（LynkPulse）—— 面向领克 900 与自研车机生态的 100% 原生 SwiftUI 独立 iOS 客户端（仅限个人学习与自用，禁止商用）：\n• 暖沙流金座舱视觉 & 四维空间（首页 / 车辆 / 互联 / 我的）：16 枚双模拉丝流金定制图标、流金破晓桌面图标、全套二级页统一暖沙顶栏、白天/黑夜/跟随系统外观、自定义车辆名称与领克 900 工业钢笔车图（含激光雷达与车标）5 色定制\n• iPhone Duo 内外屏原生适配：外屏与展开内屏全宽画布 + 右侧双胶囊悬浮栏，全页面展开大屏自适应宽列布局\n• 六维车辆状态看板：314 项精准中文化遥测字典、支持一键「显示全部车机字段」、今日能量双圆环、俯视线稿四轮胎压、空气悬架、90 天本地趋势图与暖沙 3x 车况海报 2.0\n• 远程看车、驻车车内对讲与 10 项灯语场景控制：360° 俯视线稿雷达刻度舞台、16kHz PCM16 驻车车内按住对讲（常规/全屏均支持）+ 独立车外喊话、7 款原厂与市场注视样式选择、车机灯语库播放与行车安全提示\n• 壁纸与后排时钟屏保工作室：中控动态壁纸状态查看与 MP4 预览扫码上传 + 后排 2:1（1280×640）叠时钟裁切直传（照片 / GIF / 动态 WebP / 静音 MP4）\n• 灯语创作全能力工作室：本地前后整套精编打包（含靠车标布局、画面适配、亮度/黑底净化与今日油价生成器）+ 快捷直传车机转码\n• 行车记录仪与多屏无线装机：起止时间区间筛选与断点续传、车机版本对比与更新日志、动态识别 100/10/0 后排空间、ADB 残留缓存清理与多空间彻底卸载",
       "iconURL": "https://cdn.jsdelivr.net/gh/qunquanrui-coder/LynkPulse-iOS@main/ios-app/LynkPulse/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
       "tintColor": "#94692B",
-      "size": 12851497,
+      "size": 12927145,
       "minOSVersion": "16.0",
       "category": "utilities",
       "versions": [
         {
-          "version": "2.3.0",
-          "buildVersion": "50",
-          "date": "2026-12-16T03:53:23Z",
-          "localizedDescription": "适配车机 v5.0.1 与视觉体验全面升级：\n- 新增后排时钟屏保工作室（照片/GIF/动态 WebP/静音 MP4，2:1 叠时钟拖拽缩放与局域网直传）。\n- 灯语创作补齐靠车标布局、画面适配、亮度/黑底净化、今日油价生成器与快捷直传车机模式。\n- 行车记录仪新增快捷与自定义起止时间筛选。\n- 首页与车机安装页新增车机版本对比与更新日志卡片，支持 user 10 后排空间动态识别与大包安装优化。\n- 新增 4 枚暖沙流金双模定制图标与 2:1 后排暮光底图，全面加固 iOS 16 兼容性与暗黑对比度。",
-          "downloadURL": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/download/v2.3.0/LynkPulse-unsigned.ipa",
-          "size": 12851497,
+          "version": "2.3.1",
+          "buildVersion": "51",
+          "date": "2026-12-16T09:41:57Z",
+          "localizedDescription": "新增「驻车车内对讲」全链路能力：远程查看复用 WebRTC DataChannel（16kHz 单声道 PCM16），支持按住说话、松开听车内回应、60 秒自动停止、4 秒心跳超时保护，常规与全屏沉浸均可用且不影响车外喊话。",
+          "downloadURL": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/download/v2.3.1/LynkPulse-unsigned.ipa",
+          "size": 12927145,
           "minOSVersion": "16.0",
-          "sha256": "b5990f94ded82522c5f9d3922ae7d3a542853db960b7b4e8b9016392b04a4d38"
+          "sha256": "9f8662e5ea90e5b856489a0da03da143d22a9d9e0c1451cbb95fd38fd50cc120"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {
           "NSCameraUsageDescription": "使用相机扫描车机绑定二维码、行车记录仪二维码、热点二维码、壁纸上传二维码或无线调试配对二维码。",
-          "NSMicrophoneUsageDescription": "在远程查看车辆实时画面时使用麦克风向车机进行远程语音喊话。",
+          "NSMicrophoneUsageDescription": "在远程查看车辆实时画面时使用麦克风向车机进行远程语音喊话与驻车车内对讲。",
           "NSPhotoLibraryAddUsageDescription": "将从车机行车记录仪下载的视频或车况海报保存到 iPhone 系统相册。",
           "NSLocalNetworkUsageDescription": "发现并连接同一热点或局域网内的车机，执行无线安装、行车记录仪视频传输、动态壁纸上传与灯语创作作品推送。"
         }
       },
-      "sha256": "b5990f94ded82522c5f9d3922ae7d3a542853db960b7b4e8b9016392b04a4d38"
+      "sha256": "9f8662e5ea90e5b856489a0da03da143d22a9d9e0c1451cbb95fd38fd50cc120"
     }
   ],
   "news": [
     {
-      "title": "v2.3.0 适配车机 v5.0.1 与视觉升级已发布",
-      "identifier": "lynkpulse-ios-v2-3-0",
-      "caption": "新增后排时钟屏保工作室（支持照片/GIF/动态 WebP/静音 MP4）、灯语创作靠车标/亮度/黑底净化/油价模板/快捷直传、记录仪时间区间筛选、车机版本对比日志与 4 枚暖沙流金新图标。",
-      "date": "2026-12-16T03:53:23Z",
+      "title": "v2.3.1 新增「驻车车内对讲」已发布",
+      "identifier": "lynkpulse-ios-v2-3-1",
+      "caption": "远程查看新增 16kHz PCM16 驻车车内对讲（按住说话、松开听车内回应、60 秒自动停止、4 秒心跳保护），常规与全屏沉浸均支持，不影响车外喊话。",
+      "date": "2026-12-16T09:41:57Z",
       "tintColor": "#94692B",
       "notify": true,
       "appID": "com.qunquanrui.xuewantrial",
-      "url": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/tag/v2.3.0"
+      "url": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/tag/v2.3.1"
     },
     {
-      "title": "v2.2.1 已发布",
-      "identifier": "lynkpulse-ios-v2-2-1",
-      "caption": "暖沙金界面细节与大字号适配更新。",
-      "date": "2026-12-10T06:56:39Z",
-      "tintColor": "#0D9488",
+      "title": "v2.3.0 适配车机 v5.0.1 与视觉升级",
+      "identifier": "lynkpulse-ios-v2-3-0",
+      "caption": "新增后排时钟屏保工作室（支持照片/GIF/动态 WebP/静音 MP4）、灯语创作靠车标/亮度/黑底净化/油价模板/快捷直传、记录仪时间区间筛选与车机版本对比日志。",
+      "date": "2026-12-16T03:53:23Z",
+      "tintColor": "#94692B",
       "notify": false,
       "appID": "com.qunquanrui.xuewantrial",
-      "url": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/tag/v2.3.0"
+      "url": "https://github.com/qunquanrui-coder/LynkPulse-iOS/releases/tag/v2.3.1"
     }
   ]
 }
