@@ -432,9 +432,13 @@ public struct LightStudioQuickOptions: Equatable, Sendable {
 
     public func encodedJSONString() throws -> String {
         let clampedBrightness = min(LightStudioQuickLimits.maxBrightness, max(LightStudioQuickLimits.minBrightness, brightness))
-        let roundedBrightness = (clampedBrightness * 100.0).rounded() / 100.0
         let clampedStart = min(LightStudioQuickLimits.maxVideoStartSeconds, max(0.0, start))
         let clampedBlack = min(LightStudioQuickLimits.maxBlackThreshold, max(LightStudioQuickLimits.minBlackThreshold, black))
+        let posix = Locale(identifier: "en_US_POSIX")
+        let brightnessDec = NSDecimalNumber(string: String(format: "%.2f", locale: posix, clampedBrightness), locale: posix)
+        let startDec = NSDecimalNumber(string: String(format: "%.1f", locale: posix, clampedStart), locale: posix)
+        let secondsStr = abs(seconds - 2.5) < 0.01 ? "2.5" : String(Int(seconds.rounded()))
+        let secondsDec = NSDecimalNumber(string: secondsStr, locale: posix)
         let obj: [String: Any] = [
             "version": version,
             "name": name.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -442,9 +446,9 @@ public struct LightStudioQuickOptions: Equatable, Sendable {
             "target": target.rawValue,
             "fit": fit.rawValue,
             "rear": rear.rawValue,
-            "seconds": seconds,
-            "brightness": roundedBrightness,
-            "start": (clampedStart * 10.0).rounded() / 10.0,
+            "seconds": secondsDec,
+            "brightness": brightnessDec,
+            "start": startDec,
             "tail": tail.rawValue,
             "black": clampedBlack
         ]
@@ -630,7 +634,7 @@ public enum RearClockMediaSpec {
         let spaceY = canvasHeight - scaledHeight
         let panX = spaceX < -0.01 ? min(1.0, max(0.0, offsetX / spaceX)) : 0.5
         let panY = spaceY < -0.01 ? min(1.0, max(0.0, offsetY / spaceY)) : 0.5
-        return String(format: "%.3f,%.4f,%.4f", clampedZoom, panX, panY)
+        return String(format: "%.3f,%.4f,%.4f", locale: Locale(identifier: "en_US_POSIX"), clampedZoom, panX, panY)
     }
 }
 

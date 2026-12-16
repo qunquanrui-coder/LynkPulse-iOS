@@ -933,8 +933,10 @@ final class Phase3ProtocolTests: XCTestCase {
         let jsonStr = try valid.encodedJSONString()
         XCTAssertTrue(jsonStr.contains("\"rear\":\"inner\""))
         XCTAssertTrue(jsonStr.contains("\"fit\":\"crop\""))
-        XCTAssertTrue(jsonStr.contains("\"brightness\":0.85"))
         XCTAssertTrue(jsonStr.contains("\"black\":16"))
+        let parsedObj = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(jsonStr.utf8)) as? [String: Any])
+        XCTAssertEqual((parsedObj["brightness"] as? NSNumber)?.doubleValue ?? 0, 0.85, accuracy: 0.001)
+        XCTAssertEqual((parsedObj["start"] as? NSNumber)?.doubleValue ?? 0, 1.5, accuracy: 0.01)
 
         // Reject video + static kind, oversized files, and out-of-range parameters
         let staticVideo = LightStudioQuickOptions(name: "测试", kind: .staticImage)
