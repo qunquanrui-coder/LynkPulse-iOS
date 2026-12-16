@@ -1307,164 +1307,168 @@ struct LightStudioView: View {
 
     private var quickDirectMediaAndOptionsCard: some View {
         VStack(alignment: .leading, spacing: 16) {
-            AuroraSectionHeader(
-                title: "素材与直传参数",
-                subtitle: "图片 JPG/PNG/WebP ≤ 20 MB · 视频 MP4/MOV ≤ 100 MB"
-            )
+            Group {
+                AuroraSectionHeader(
+                    title: "素材与直传参数",
+                    subtitle: "图片 JPG/PNG/WebP ≤ 20 MB · 视频 MP4/MOV ≤ 100 MB"
+                )
 
-            // Selected media summary
-            if let data = quickMediaData {
-                HStack(spacing: 10) {
-                    Image(systemName: quickMediaIsVideo ? "film.fill" : "photo.fill")
-                        .font(.subheadline)
-                        .foregroundStyle(AuroraColor.brand)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(quickMediaFilename)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                        let sizeStr = ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file)
-                        Text(quickMediaIsVideo
-                             ? "视频 · \(sizeStr) · \(String(format: "%.1fs", quickVideoDuration))"
-                             : "图片 · \(sizeStr)")
-                            .font(.caption2.monospacedDigit())
+                // Selected media summary
+                if let data = quickMediaData {
+                    HStack(spacing: 10) {
+                        Image(systemName: quickMediaIsVideo ? "film.fill" : "photo.fill")
+                            .font(.subheadline)
+                            .foregroundStyle(AuroraColor.brand)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(quickMediaFilename)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.primary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                            let sizeStr = ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file)
+                            Text(quickMediaIsVideo
+                                 ? "视频 · \(sizeStr) · \(String(format: "%.1fs", quickVideoDuration))"
+                                 : "图片 · \(sizeStr)")
+                                .font(.caption2.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button("清除") {
+                            AuroraHaptics.soft()
+                            quickMediaData = nil
+                            quickPreviewImage = nil
+                            quickMediaFilename = ""
+                            quickVideoDuration = 0
+                            quickStartSeconds = 0
+                        }
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AuroraColor.danger)
+                    }
+                    .padding(11)
+                    .background(AuroraSurface.warmTint(scheme), in: RoundedRectangle(cornerRadius: AuroraMetrics.radiusSM, style: .continuous))
+                }
+
+                if quickIsLoadingMedia {
+                    HStack(spacing: 8) {
+                        AuroraInlineSpinner()
+                        Text("正在读取并校验素材…")
+                            .font(.caption)
                             .foregroundStyle(.secondary)
                     }
-                    Spacer()
-                    Button("清除") {
-                        AuroraHaptics.soft()
-                        quickMediaData = nil
-                        quickPreviewImage = nil
-                        quickMediaFilename = ""
-                        quickVideoDuration = 0
-                        quickStartSeconds = 0
+                }
+
+                HStack(spacing: 10) {
+                    PhotosPicker(selection: $quickPickedItem, matching: .any(of: [.images, .videos])) {
+                        Label(quickMediaData == nil ? "相册选图 / 视频" : "更换相册素材", systemImage: "photo.on.rectangle")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 44)
+                            .background(AuroraSurface.warmTint(scheme), in: Capsule())
+                            .overlay(Capsule().stroke(AuroraColor.goldStroke.opacity(0.42), lineWidth: AuroraStroke.hairline))
                     }
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AuroraColor.danger)
-                }
-                .padding(11)
-                .background(AuroraSurface.warmTint(scheme), in: RoundedRectangle(cornerRadius: AuroraMetrics.radiusSM, style: .continuous))
-            }
+                    .buttonStyle(AuroraPressStyle(scale: 0.97))
+                    .disabled(quickIsSending)
 
-            if quickIsLoadingMedia {
-                HStack(spacing: 8) {
-                    AuroraInlineSpinner()
-                    Text("正在读取并校验素材…")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    Button {
+                        quickPickingFile = true
+                    } label: {
+                        Label("文件选取", aurora: .folder)
+                    }
+                    .buttonStyle(AuroraButtonStyle(kind: .secondary, size: .compact, fullWidth: false))
+                    .disabled(quickIsSending)
                 }
-            }
-
-            HStack(spacing: 10) {
-                PhotosPicker(selection: $quickPickedItem, matching: .any(of: [.images, .videos])) {
-                    Label(quickMediaData == nil ? "相册选图 / 视频" : "更换相册素材", systemImage: "photo.on.rectangle")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 44)
-                        .background(AuroraSurface.warmTint(scheme), in: Capsule())
-                        .overlay(Capsule().stroke(AuroraColor.goldStroke.opacity(0.42), lineWidth: AuroraStroke.hairline))
-                }
-                .buttonStyle(AuroraPressStyle(scale: 0.97))
-                .disabled(quickIsSending)
-
-                Button {
-                    quickPickingFile = true
-                } label: {
-                    Label("文件选取", aurora: .folder)
-                }
-                .buttonStyle(AuroraButtonStyle(kind: .secondary, size: .compact, fullWidth: false))
-                .disabled(quickIsSending)
             }
 
             AuroraRowDivider()
 
-            // Work Name
-            HStack(spacing: 10) {
-                Image(systemName: "character.cursor.ibeam")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(AuroraFeature.lights.color)
-                TextField("作品名称（1~20 字）", text: $quickWorkName)
-                    .autocorrectionDisabled()
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 11)
-            .background(AuroraSurface.warmTint(scheme), in: RoundedRectangle(cornerRadius: AuroraMetrics.radiusSM, style: .continuous))
+            Group {
+                // Work Name
+                HStack(spacing: 10) {
+                    Image(systemName: "character.cursor.ibeam")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AuroraFeature.lights.color)
+                    TextField("作品名称（1~20 字）", text: $quickWorkName)
+                        .autocorrectionDisabled()
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 11)
+                .background(AuroraSurface.warmTint(scheme), in: RoundedRectangle(cornerRadius: AuroraMetrics.radiusSM, style: .continuous))
 
-            VStack(alignment: .leading, spacing: 6) {
-                Text("生成类型")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                AuroraSegmented(
-                    selection: $quickKind,
-                    options: LightStudioQuickKind.allCases.map { ($0, $0.title) }
-                )
-            }
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text("显示位置")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                AuroraSegmented(
-                    selection: $quickTarget,
-                    options: LightStudioQuickTarget.allCases.map { ($0, $0.title) }
-                )
-            }
-
-            fitModePicker($quickFit)
-
-            if quickTarget != .front {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("后灯布局")
+                    Text("生成类型")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     AuroraSegmented(
-                        selection: $quickRearLayout,
-                        options: LightStudioQuickRearLayout.allCases.map { ($0, $0.title) }
+                        selection: $quickKind,
+                        options: LightStudioQuickKind.allCases.map { ($0, $0.title) }
                     )
                 }
-            }
 
-            if quickKind != .staticImage {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("动态时长")
+                    Text("显示位置")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     AuroraSegmented(
-                        selection: $quickSeconds,
-                        options: LightStudioCanvasSpec.supportedDurations.map { sec in
-                            (sec, "\(sec == 2.5 ? "2.5" : String(Int(sec))) 秒")
-                        }
+                        selection: $quickTarget,
+                        options: LightStudioQuickTarget.allCases.map { ($0, $0.title) }
                     )
                 }
-            }
 
-            if quickMediaIsVideo {
-                let maxStart = min(LightStudioQuickLimits.maxVideoStartSeconds, max(0, quickVideoDuration - 0.5))
-                if maxStart >= 0.5 {
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Text("视频截取起点")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                            Spacer()
-                            Text(String(format: "%.1fs / %.1fs", quickStartSeconds, quickVideoDuration))
-                                .font(.caption.monospacedDigit().weight(.semibold))
-                                .foregroundStyle(AuroraFeature.lights.color)
-                        }
-                        Slider(value: $quickStartSeconds, in: 0...maxStart, step: 0.5)
+                fitModePicker($quickFit)
+
+                if quickTarget != .front {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("后灯布局")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        AuroraSegmented(
+                            selection: $quickRearLayout,
+                            options: LightStudioQuickRearLayout.allCases.map { ($0, $0.title) }
+                        )
                     }
                 }
 
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("视频不足时长处理")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    AuroraSegmented(
-                        selection: $quickTail,
-                        options: LightStudioQuickTail.allCases.map { ($0, $0.title) }
-                    )
+                if quickKind != .staticImage {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("动态时长")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        AuroraSegmented(
+                            selection: $quickSeconds,
+                            options: LightStudioCanvasSpec.supportedDurations.map { sec in
+                                (sec, "\(sec == 2.5 ? "2.5" : String(Int(sec))) 秒")
+                            }
+                        )
+                    }
+                }
+
+                if quickMediaIsVideo {
+                    let maxStart = min(LightStudioQuickLimits.maxVideoStartSeconds, max(0, quickVideoDuration - 0.5))
+                    if maxStart >= 0.5 {
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack {
+                                Text("视频截取起点")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                Spacer()
+                                Text(String(format: "%.1fs / %.1fs", quickStartSeconds, quickVideoDuration))
+                                    .font(.caption.monospacedDigit().weight(.semibold))
+                                    .foregroundStyle(AuroraFeature.lights.color)
+                            }
+                            Slider(value: $quickStartSeconds, in: 0...maxStart, step: 0.5)
+                        }
+                    }
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("视频不足时长处理")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        AuroraSegmented(
+                            selection: $quickTail,
+                            options: LightStudioQuickTail.allCases.map { ($0, $0.title) }
+                        )
+                    }
                 }
             }
 

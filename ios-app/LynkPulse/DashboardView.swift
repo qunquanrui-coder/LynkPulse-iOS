@@ -146,7 +146,7 @@ struct DashboardView: View {
                 quickControlCard(
                     title: "车机软件",
                     subtitle: carSubtitle,
-                    subtitleAccent: hasCarUpdate || latestCarVersion != nil,
+                    subtitleAccent: hasCarUpdate || latestTag != nil,
                     symbol: hasCarUpdate ? .carUpdate : .installer,
                     highlighted: hasCarUpdate
                 ) {
