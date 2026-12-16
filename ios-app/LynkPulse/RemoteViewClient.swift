@@ -53,6 +53,36 @@ final class RemoteViewClient: ObservableObject {
     @Published var snapshotFeedback: String?
     @Published var isCapturingSnapshot: Bool = false
 
+    // Parked Cabin Intercom state (DataChannel `lb.cabin.pcm16.v1`)
+    @Published var cabinIntercomState: CabinIntercomState = .unavailable
+    @Published var cabinIntercomStatus: String = CabinIntercomState.unavailable.statusText
+    @Published var cabinReady: Bool = false
+    @Published var cabinTalkSecondsRemaining: Int = Int(CabinIntercomSpec.maxTalkDurationSeconds)
+    @Published var cabinPermissionNote: String?
+
+    private let cabinIntercom = CabinIntercomClient()
+    private var cabinHoldActive = false
+
+    var isCabinChannelOpen: Bool {
+        cabinIntercom.isChannelOpen
+    }
+
+    init() {
+        cabinIntercom.onStateChanged = { [weak self] newState, newStatus, remaining in
+            guard let self else { return }
+            self.cabinIntercomState = newState
+            self.cabinIntercomStatus = newStatus
+            self.cabinReady = newState.isReady
+            self.cabinTalkSecondsRemaining = remaining
+            if newState != .talking {
+                self.cabinHoldActive = false
+            }
+        }
+        cabinIntercom.onLog = { [weak self] msg, isErr in
+            self?.logHandler?(msg, isErr)
+        }
+    }
+
     @Published var isWebRTCAvailable: Bool = {
         #if canImport(WebRTC)
         return true
@@ -94,6 +124,8 @@ final class RemoteViewClient: ObservableObject {
         cameras = []
         activeCameraId = nil
         talkStatus = nil
+        cabinPermissionNote = nil
+        cabinHoldActive = false
         authSent = false
         onLog?("发起远程查看会话（quality=\(quality)）…", false)
 
@@ -122,6 +154,9 @@ final class RemoteViewClient: ObservableObject {
 
     func stop(reason: String = "USER_EXIT", sendBye: Bool = true) {
         stopTalkback(detail: nil)
+        cabinHoldActive = false
+        cabinPermissionNote = nil
+        cabinIntercom.detach(sendEndReason: sendBye ? "远程查看已结束" : nil)
         activeAttemptId = nil
         connectTask?.cancel()
         connectTask = nil
@@ -165,6 +200,8 @@ final class RemoteViewClient: ObservableObject {
         talkTimerTask?.cancel()
         talkTimerTask = nil
         isTalking = false
+        cabinHoldActive = false
+        cabinIntercom.detach(sendEndReason: nil)
         #if canImport(WebRTC)
         rtcBridge?.close()
         rtcBridge = nil
@@ -310,6 +347,9 @@ final class RemoteViewClient: ObservableObject {
 
     func startTalkback() {
         guard phase == .streaming, !isTalking else { return }
+        if cabinIntercomState == .talking {
+            stopCabinTalking()
+        }
         talkStatus = "正在请求麦克风权限并开启喊话通道…"
 
         Task {
@@ -400,6 +440,46 @@ final class RemoteViewClient: ObservableObject {
         @unknown default:
             return false
         }
+    }
+
+    // MARK: - Parked Cabin Intercom (DataChannel `lb.cabin.pcm16.v1`)
+
+    func startCabinTalking() {
+        guard phase == .streaming, cabinIntercomState == .listening else { return }
+        if isTalking {
+            stopTalkback(detail: "已切换至驻车车内对讲")
+        }
+        cabinPermissionNote = nil
+
+        if AVAudioSession.sharedInstance().recordPermission == .granted {
+            cabinHoldActive = true
+            cabinIntercom.startTalking()
+            return
+        }
+
+        // Request permission on first press without auto-opening a hot mic after the system alert closes.
+        cabinHoldActive = false
+        Task { [weak self] in
+            guard let self else { return }
+            let granted = await self.requestMicrophonePermission()
+            if granted {
+                self.cabinPermissionNote = "已获得麦克风权限，请再次按住按钮说话。"
+                self.logHandler?("驻车车内对讲已获得麦克风权限。", false)
+            } else {
+                self.cabinPermissionNote = "未获得麦克风权限，请在 iPhone「设置 → 领驭 900 → 麦克风」中允许访问。"
+                self.logHandler?("驻车车内对讲被拒绝：无麦克风权限。", true)
+            }
+        }
+    }
+
+    func stopCabinTalking() {
+        cabinHoldActive = false
+        cabinIntercom.stopTalking()
+    }
+
+    func retryCabinIntercom() {
+        cabinPermissionNote = nil
+        cabinIntercom.retryHandshakeIfOpen()
     }
 
     // MARK: - WebSocket Signaling
@@ -635,7 +715,7 @@ final class RemoteViewClient: ObservableObject {
     private func sendViewAuth(force: Bool) {
         guard !authSent || force else { return }
         authSent = true
-        if let msg = RemoteViewCodec.viewAuthMessage(session: sessionId, quality: selectedQuality) {
+        if let msg = RemoteViewCodec.viewAuthMessage(session: sessionId, quality: selectedQuality, cabinIntercom: true) {
             webSocketTask?.send(.string(msg)) { _ in }
         }
     }
@@ -643,6 +723,7 @@ final class RemoteViewClient: ObservableObject {
     private func preparePeerConnection(iceServers: [RemoteICEServer], onLog: ((String, Bool) -> Void)?) {
         #if canImport(WebRTC)
         guard let attemptId = activeAttemptId else { return }
+        cabinIntercom.detach(sendEndReason: nil)
         rtcBridge?.close()
         let bridge = WebRTCPeerBridge(
             iceServers: iceServers,
@@ -695,6 +776,12 @@ final class RemoteViewClient: ObservableObject {
                         self.statusDetail = "WebRTC 媒体通道无法打通，已释放车机摄像头。"
                         onLog?("WebRTC ICE 失败，已自动结束远程查看。", true)
                     }
+                }
+            },
+            onCabinDataChannel: { [weak self] dataChannel in
+                Task { @MainActor in
+                    guard let self, self.activeAttemptId == attemptId else { return }
+                    self.cabinIntercom.attach(channel: dataChannel)
                 }
             }
         )
@@ -769,6 +856,7 @@ private final class WebRTCPeerBridge: NSObject, RTCPeerConnectionDelegate {
     private let onReoffer: (String) -> Void
     private let onVideoTrack: (RTCVideoTrack) -> Void
     private let onIceStateChange: (String, Bool) -> Void
+    private let onCabinDataChannel: (RTCDataChannel) -> Void
 
     init(
         iceServers: [RemoteICEServer],
@@ -776,13 +864,15 @@ private final class WebRTCPeerBridge: NSObject, RTCPeerConnectionDelegate {
         onLocalCandidate: @escaping (String, String?, Int32) -> Void,
         onReoffer: @escaping (String) -> Void,
         onVideoTrack: @escaping (RTCVideoTrack) -> Void,
-        onIceStateChange: @escaping (String, Bool) -> Void
+        onIceStateChange: @escaping (String, Bool) -> Void,
+        onCabinDataChannel: @escaping (RTCDataChannel) -> Void
     ) {
         self.remoteAudioEnabled = initialRemoteAudioEnabled
         self.onLocalCandidate = onLocalCandidate
         self.onReoffer = onReoffer
         self.onVideoTrack = onVideoTrack
         self.onIceStateChange = onIceStateChange
+        self.onCabinDataChannel = onCabinDataChannel
         super.init()
 
         let config = RTCConfiguration()
@@ -998,7 +1088,10 @@ private final class WebRTCPeerBridge: NSObject, RTCPeerConnectionDelegate {
 
     func peerConnection(_ peerConnection: RTCPeerConnection, didRemove candidates: [RTCIceCandidate]) {}
 
-    func peerConnection(_ peerConnection: RTCPeerConnection, didOpen dataChannel: RTCDataChannel) {}
+    func peerConnection(_ peerConnection: RTCPeerConnection, didOpen dataChannel: RTCDataChannel) {
+        guard dataChannel.label == CabinIntercomSpec.channelLabel else { return }
+        onCabinDataChannel(dataChannel)
+    }
 
     func peerConnection(_ peerConnection: RTCPeerConnection, didAdd rtpReceiver: RTCRtpReceiver, streams mediaStreams: [RTCMediaStream]) {
         if let videoTrack = rtpReceiver.track as? RTCVideoTrack {

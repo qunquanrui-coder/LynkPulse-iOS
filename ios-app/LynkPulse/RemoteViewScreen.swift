@@ -14,6 +14,7 @@ struct RemoteViewScreen: View {
     @State private var panOffset: CGSize = .zero
     @State private var lastPanOffset: CGSize = .zero
     @State private var pedestrianAlertExpanded = false
+    @GestureState private var isPressingCabinTalk = false
 
     private var effectiveCameras: [RemoteCameraInfo] {
         remote.cameras.isEmpty ? RemoteCameraInfo.lynk900FallbackCameras : remote.cameras
@@ -45,9 +46,26 @@ struct RemoteViewScreen: View {
             RemoteFullscreenOverlay(store: store, remote: remote, isPresented: $isFullscreen)
         }
         .onDisappear {
+            if remote.cabinIntercomState == .talking {
+                remote.stopCabinTalking()
+            }
             // Do not tear down the stream while presenting the fullscreen viewer cover
             if !isFullscreen && remote.phase != .idle {
                 remote.stop(reason: "USER_EXIT")
+            }
+        }
+        .onChange(of: isFullscreen) { _ in
+            if remote.cabinIntercomState == .talking {
+                remote.stopCabinTalking()
+            }
+        }
+        .onChange(of: isPressingCabinTalk) { pressed in
+            if pressed {
+                AuroraHaptics.firm()
+                remote.startCabinTalking()
+            } else if remote.cabinIntercomState == .talking {
+                AuroraHaptics.soft()
+                remote.stopCabinTalking()
             }
         }
     }
@@ -292,10 +310,137 @@ struct RemoteViewScreen: View {
                         .font(.caption)
                         .foregroundStyle(remote.isTalking ? AuroraFeature.remote.color : Color.secondary)
                 }
+
+                AuroraRowDivider()
+                cabinIntercomControlBlock
             }
         }
         .padding(18)
         .auroraHeroCard()
+    }
+
+    private var cabinIntercomStatusTint: Color {
+        switch remote.cabinIntercomState {
+        case .talking:
+            return AuroraColor.brand
+        case .listening, .idle:
+            return AuroraColor.success
+        case .waiting:
+            return AuroraColor.warning
+        case .ended:
+            return AuroraColor.warning
+        case .unavailable:
+            return Color.secondary
+        }
+    }
+
+    private var cabinIntercomButtonTitle: String {
+        switch remote.cabinIntercomState {
+        case .unavailable:
+            return "车内对讲不可用"
+        case .idle:
+            return "就绪 · 按住说话"
+        case .waiting:
+            return "等待车机确认…"
+        case .listening:
+            return "按住向车内说话"
+        case .talking:
+            return "正在向车内说话（\(remote.cabinTalkSecondsRemaining)s）"
+        case .ended:
+            return remote.isCabinChannelOpen ? "重新连接车内对讲" : "车内对讲已结束"
+        }
+    }
+
+    private var cabinIntercomControlBlock: some View {
+        let isTalking = (remote.cabinIntercomState == .talking)
+        let canHoldToTalk = (remote.cabinIntercomState == .listening || isTalking)
+        let isEndedRetryable: Bool = {
+            if case .ended = remote.cabinIntercomState {
+                return remote.isCabinChannelOpen
+            }
+            return false
+        }()
+        let activeForeground: Color = isTalking
+            ? (scheme == .dark ? AuroraPalette.onGoldDarkText : Color.white)
+            : (remote.cabinReady ? Color.primary : Color.secondary)
+
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Label("驻车车内对讲", systemImage: isTalking ? "waveform.circle.fill" : "waveform.circle")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 6)
+                AuroraStatusPill(
+                    text: remote.cabinIntercomStatus,
+                    tint: cabinIntercomStatusTint,
+                    showDot: remote.cabinReady,
+                    pulsing: isTalking
+                )
+            }
+
+            if isEndedRetryable {
+                Button {
+                    AuroraHaptics.tap()
+                    remote.retryCabinIntercom()
+                } label: {
+                    Label(cabinIntercomButtonTitle, systemImage: "arrow.clockwise")
+                }
+                .buttonStyle(AuroraButtonStyle(kind: .secondary, size: .compact))
+            } else {
+                HStack(spacing: 8) {
+                    Image(systemName: isTalking ? "mic.fill" : "mic.badge.plus")
+                        .font(.subheadline.weight(.semibold))
+                    Text(cabinIntercomButtonTitle)
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                }
+                .foregroundStyle(activeForeground)
+                .frame(maxWidth: .infinity)
+                .frame(height: 44)
+                .background(
+                    isTalking
+                        ? AnyShapeStyle(AuroraColor.brand)
+                        : AnyShapeStyle(AuroraSurface.warmTint(scheme)),
+                    in: Capsule(style: .continuous)
+                )
+                .overlay(
+                    Capsule(style: .continuous)
+                        .stroke(
+                            isTalking
+                                ? AuroraColor.goldStroke
+                                : (remote.cabinReady ? AuroraColor.goldStroke.opacity(0.45) : AuroraColor.cardStroke),
+                            lineWidth: isTalking ? 1.2 : AuroraStroke.hairline
+                        )
+                )
+                .opacity(remote.cabinReady ? 1.0 : 0.48)
+                .scaleEffect(isPressingCabinTalk && isTalking ? 0.98 : 1.0)
+                .animation(AuroraMotion.press, value: isPressingCabinTalk)
+                .contentShape(Capsule(style: .continuous))
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .updating($isPressingCabinTalk) { _, state, _ in
+                            if canHoldToTalk {
+                                state = true
+                            }
+                        },
+                    including: canHoldToTalk ? .all : .subviews
+                )
+                .accessibilityLabel("驻车车内对讲，\(cabinIntercomButtonTitle)")
+            }
+
+            if let permNote = remote.cabinPermissionNote {
+                Text(permNote)
+                    .font(.caption)
+                    .foregroundStyle(AuroraColor.danger)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text("仅驻车可用：按住说话、松开听车内回应（单次最长 60 秒自动停止），不影响车外喊话。")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 
     // MARK: - 360° Around-Car Camera Selector Card
@@ -832,6 +977,7 @@ private struct RemoteFullscreenOverlay: View {
     @State private var lastZoomScale: CGFloat = 1.0
     @State private var panOffset: CGSize = .zero
     @State private var lastPanOffset: CGSize = .zero
+    @GestureState private var isPressingFullscreenCabin = false
 
     private var fullscreenCameras: [RemoteCameraInfo] {
         remote.cameras.isEmpty ? RemoteCameraInfo.lynk900FallbackCameras : remote.cameras
@@ -957,6 +1103,14 @@ private struct RemoteFullscreenOverlay: View {
                             .padding(.vertical, 7)
                             .background(.ultraThinMaterial, in: Capsule())
                             .padding(.bottom, 6)
+                    } else if remote.cabinReady {
+                        Text("车内对讲：\(remote.cabinIntercomStatus)")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 7)
+                            .background(.ultraThinMaterial, in: Capsule())
+                            .padding(.bottom, 6)
                     }
 
                     VStack(spacing: 12) {
@@ -1017,9 +1171,67 @@ private struct RemoteFullscreenOverlay: View {
                                 Label(remote.isTalking ? "结束喊话" : "喊话", systemImage: remote.isTalking ? "mic.fill" : "mic")
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(.white)
-                                    .padding(.horizontal, 18)
+                                    .padding(.horizontal, 16)
                                     .padding(.vertical, 10)
                                     .background(remote.isTalking ? AuroraFeature.remote.color : AuroraFeature.apps.color, in: Capsule())
+                            }
+
+                            let cabinTalking = (remote.cabinIntercomState == .talking)
+                            let cabinHoldable = (remote.cabinIntercomState == .listening || cabinTalking)
+                            let cabinEndedRetryable: Bool = {
+                                if case .ended = remote.cabinIntercomState {
+                                    return remote.isCabinChannelOpen
+                                }
+                                return false
+                            }()
+                            let cabinLabel: String = {
+                                switch remote.cabinIntercomState {
+                                case .talking: return "对讲中 \(remote.cabinTalkSecondsRemaining)s"
+                                case .listening: return "按住对讲"
+                                case .waiting: return "确认中…"
+                                case .idle: return "就绪"
+                                case .ended: return cabinEndedRetryable ? "重连对讲" : "已结束"
+                                case .unavailable: return "对讲不可用"
+                                }
+                            }()
+                            if cabinEndedRetryable {
+                                Button {
+                                    AuroraHaptics.tap()
+                                    remote.retryCabinIntercom()
+                                } label: {
+                                    Label(cabinLabel, systemImage: "arrow.clockwise")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(.white)
+                                        .padding(.horizontal, 16)
+                                        .padding(.vertical, 10)
+                                        .background(.ultraThinMaterial, in: Capsule())
+                                }
+                            } else {
+                                Label(
+                                    cabinLabel,
+                                    systemImage: cabinTalking ? "waveform.circle.fill" : "waveform.circle"
+                                )
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(cabinTalking ? AuroraPalette.onGoldDarkText : Color.white)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 10)
+                                .background(
+                                    cabinTalking
+                                        ? AnyShapeStyle(AuroraColor.brand)
+                                        : AnyShapeStyle(.ultraThinMaterial),
+                                    in: Capsule()
+                                )
+                                .opacity(cabinHoldable ? 1.0 : 0.45)
+                                .contentShape(Capsule())
+                                .gesture(
+                                    DragGesture(minimumDistance: 0)
+                                        .updating($isPressingFullscreenCabin) { _, state, _ in
+                                            if cabinHoldable {
+                                                state = true
+                                            }
+                                        },
+                                    including: cabinHoldable ? .all : .subviews
+                                )
                             }
 
                             Button {
@@ -1043,7 +1255,29 @@ private struct RemoteFullscreenOverlay: View {
         .statusBarHidden(true)
         .onChange(of: remote.phase) { newPhase in
             if newPhase != .streaming {
+                if remote.cabinIntercomState == .talking {
+                    remote.stopCabinTalking()
+                }
                 isPresented = false
+            }
+        }
+        .onChange(of: showControls) { visible in
+            if !visible && remote.cabinIntercomState == .talking {
+                remote.stopCabinTalking()
+            }
+        }
+        .onChange(of: isPressingFullscreenCabin) { pressed in
+            if pressed {
+                AuroraHaptics.firm()
+                remote.startCabinTalking()
+            } else if remote.cabinIntercomState == .talking {
+                AuroraHaptics.soft()
+                remote.stopCabinTalking()
+            }
+        }
+        .onDisappear {
+            if remote.cabinIntercomState == .talking {
+                remote.stopCabinTalking()
             }
         }
     }

@@ -57,6 +57,7 @@
         A10000000000000000000055 /* AuroraSymbols.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000155; };
         A10000000000000000000056 /* AuroraComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000156; };
         A10000000000000000000057 /* MetricValueFormatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000157; };
+        A10000000000000000000058 /* CabinIntercomClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000158; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -113,6 +114,7 @@
         A10000000000000000000155 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuroraSymbols.swift; sourceTree = "<group>"; };
         A10000000000000000000156 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuroraComponents.swift; sourceTree = "<group>"; };
         A10000000000000000000157 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetricValueFormatting.swift; sourceTree = "<group>"; };
+        A10000000000000000000158 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CabinIntercomClient.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -138,6 +140,7 @@
                 A10000000000000000000150, A10000000000000000000151,
                 A10000000000000000000153, A10000000000000000000154,
                 A10000000000000000000155, A10000000000000000000156,
+                A10000000000000000000158,
                 A10000000000000000000108,
                 A10000000000000000000109,
             );
@@ -216,6 +219,7 @@
                 A10000000000000000000053,
                 A10000000000000000000054,
                 A10000000000000000000055, A10000000000000000000056, A10000000000000000000057,
+                A10000000000000000000058,
             );
             runOnlyForDeploymentPostprocessing = 0;
         };
@@ -314,14 +318,14 @@
             buildSettings = {
                 ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
                 CODE_SIGN_STYLE = Automatic;
-                CURRENT_PROJECT_VERSION = 50;
+                CURRENT_PROJECT_VERSION = 51;
                 GENERATE_INFOPLIST_FILE = NO;
                 INFOPLIST_FILE = LynkPulse/Info.plist;
                 LD_RUNPATH_SEARCH_PATHS = (
                     "$(inherited)",
                     "@executable_path/Frameworks",
                 );
-                MARKETING_VERSION = 2.3.0;
+                MARKETING_VERSION = 2.3.1;
                 PRODUCT_BUNDLE_IDENTIFIER = com.qunquanrui.xuewantrial;
                 PRODUCT_NAME = "$(TARGET_NAME)";
                 SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -335,14 +339,14 @@
             buildSettings = {
                 ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
                 CODE_SIGN_STYLE = Automatic;
-                CURRENT_PROJECT_VERSION = 50;
+                CURRENT_PROJECT_VERSION = 51;
                 GENERATE_INFOPLIST_FILE = NO;
                 INFOPLIST_FILE = LynkPulse/Info.plist;
                 LD_RUNPATH_SEARCH_PATHS = (
                     "$(inherited)",
                     "@executable_path/Frameworks",
                 );
-                MARKETING_VERSION = 2.3.0;
+                MARKETING_VERSION = 2.3.1;
                 PRODUCT_BUNDLE_IDENTIFIER = com.qunquanrui.xuewantrial;
                 PRODUCT_NAME = "$(TARGET_NAME)";
                 SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

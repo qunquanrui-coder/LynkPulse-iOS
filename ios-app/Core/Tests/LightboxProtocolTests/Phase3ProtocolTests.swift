@@ -1062,4 +1062,128 @@ final class Phase3ProtocolTests: XCTestCase {
         XCTAssertTrue(CarVersionComparator.isUpdateAvailable(installed: "5.0.1", installedCode: 125, latest: "5.0.1", latestCode: 126))
         XCTAssertFalse(CarVersionComparator.isUpdateAvailable(installed: "5.0.1", installedCode: 126, latest: "5.0.1", latestCode: 126))
     }
+
+    func testV231CabinIntercomAuthAndStateMachine() throws {
+        // 1. viewAuthMessage declares cabin_intercom: true
+        let authRaw = try XCTUnwrap(RemoteViewCodec.viewAuthMessage(session: "sess-1", quality: 1))
+        let authObj = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(authRaw.utf8)) as? [String: Any])
+        XCTAssertEqual(authObj["t"] as? String, "auth")
+        XCTAssertEqual(authObj["cabin_intercom"] as? Bool, true)
+
+        // 2. Text protocol length cap (> 128 UTF-8 bytes dropped)
+        let oversized = "end:" + String(repeating: "测", count: 50)
+        XCTAssertNil(CabinIntercomTextMessage.parse(oversized))
+        XCTAssertEqual(CabinIntercomTextMessage.parse("end:非驻车状态"), .end("非驻车状态"))
+        XCTAssertTrue(CabinIntercomTextMessage.end(String(repeating: "长", count: 60)).encodedUTF8Data.count <= CabinIntercomSpec.maxTextBytes)
+
+        // 3. Handshake open -> start -> ok -> listening -> ping every >= 800ms
+        let t0 = Date(timeIntervalSince1970: 1_765_000_000)
+        var sm = CabinIntercomStateMachine()
+        XCTAssertEqual(sm.state, .unavailable)
+        XCTAssertFalse(sm.state.isReady)
+
+        let openActions = sm.onChannelOpen(now: t0)
+        XCTAssertEqual(openActions, [.sendText(.start)])
+        XCTAssertEqual(sm.state, .waiting)
+        XCTAssertTrue(sm.state.isReady)
+        XCTAssertEqual(sm.recommendedLoopIntervalSeconds, 0.15, accuracy: 0.001)
+
+        // Car ping during .waiting MUST NOT extend the 4s `ok` confirmation deadline
+        var waitSm = sm
+        _ = waitSm.onReceiveText("ping", now: t0.addingTimeInterval(3.5))
+        let waitTimeout = waitSm.tick(now: t0.addingTimeInterval(4.1))
+        XCTAssertEqual(waitTimeout, [.stopAudioCapture, .stopAudioPlayback, .sendText(.end(CabinIntercomSpec.timeoutReason))])
+        XCTAssertEqual(waitSm.state, .ended(CabinIntercomSpec.timeoutReason))
+        // localEnd on .ended or .unavailable must NOT emit duplicate end:
+        XCTAssertEqual(waitSm.localEnd(reason: "dup"), [.stopAudioCapture, .stopAudioPlayback])
+
+        // Car replies ok
+        _ = sm.onReceiveText("ok", now: t0.addingTimeInterval(0.5))
+        XCTAssertEqual(sm.state, .listening)
+        XCTAssertEqual(sm.state.statusText, "正在听车内回应")
+        XCTAssertEqual(sm.recommendedLoopIntervalSeconds, 0.018, accuracy: 0.001)
+
+        // First ping fires immediately, second ping only after >= 0.8s
+        XCTAssertEqual(sm.tick(now: t0.addingTimeInterval(0.6)), [.sendText(.ping)])
+        XCTAssertEqual(sm.tick(now: t0.addingTimeInterval(1.0)), [])
+        XCTAssertEqual(sm.tick(now: t0.addingTimeInterval(1.45)), [.sendText(.ping)])
+
+        // Car ping refreshes 4s deadline
+        _ = sm.onReceiveText("ping", now: t0.addingTimeInterval(3.0))
+        XCTAssertEqual(sm.state, .listening)
+
+        // 4. Press to talk & release to listen
+        let talkActions = sm.setTalking(true, now: t0.addingTimeInterval(3.2))
+        XCTAssertEqual(talkActions, [.stopAudioPlayback, .sendText(.talk), .startAudioCapture])
+        XCTAssertEqual(sm.state, .talking)
+        XCTAssertEqual(sm.state.statusText, "正在向车内说话")
+
+        // Keep refreshing heartbeat while holding talk for 60s -> auto release at 60s
+        var now = t0.addingTimeInterval(3.2)
+        for _ in 0..<20 {
+            now = now.addingTimeInterval(3.0)
+            _ = sm.onReceiveText("ping", now: now)
+            let tickActs = sm.tick(now: now)
+            if now.timeIntervalSince(t0.addingTimeInterval(3.2)) >= 60.0 {
+                XCTAssertTrue(tickActs.contains(.stopAudioCapture))
+                XCTAssertTrue(tickActs.contains(.sendText(.listen)))
+                XCTAssertEqual(sm.state, .listening)
+                break
+            }
+        }
+        XCTAssertEqual(sm.state, .listening)
+
+        // 5. Heartbeat 4s timeout emits end:<timeoutReason>
+        let timeoutActs = sm.tick(now: now.addingTimeInterval(4.1))
+        XCTAssertEqual(timeoutActs, [.stopAudioCapture, .stopAudioPlayback, .sendText(.end(CabinIntercomSpec.timeoutReason))])
+        XCTAssertEqual(sm.state, .ended(CabinIntercomSpec.timeoutReason))
+
+        // 6. Car end:<reason> does NOT echo end: back
+        _ = sm.restartHandshake(now: now.addingTimeInterval(5.0))
+        _ = sm.onReceiveText("ok", now: now.addingTimeInterval(5.2))
+        let carEndActs = sm.onReceiveText("end:车辆未处于 P 挡", now: now.addingTimeInterval(5.5))
+        XCTAssertEqual(carEndActs, [.stopAudioCapture, .stopAudioPlayback])
+        XCTAssertEqual(sm.state, .ended("车辆未处于 P 挡"))
+        XCTAssertEqual(sm.state.statusText, "车辆未处于 P 挡")
+
+        // 7. Channel close resets to unavailable and idle loop interval
+        _ = sm.onChannelClosed()
+        XCTAssertEqual(sm.state, .unavailable)
+        XCTAssertEqual(sm.recommendedLoopIntervalSeconds, 0.5, accuracy: 0.001)
+        XCTAssertEqual(sm.localEnd(reason: "noop"), [.stopAudioCapture, .stopAudioPlayback])
+    }
+
+    func testV231CabinIntercomAudioValidationAndPCMConversion() {
+        let base = Date(timeIntervalSince1970: 1_765_000_000)
+
+        // Valid downlink frame in listening state (< 200ms, <= 640B, even)
+        XCTAssertTrue(CabinIntercomAudioCodec.isValidDownlinkFrame(byteCount: 640, receivedAt: base, now: base.addingTimeInterval(0.05), state: .listening))
+        // Reject talking state, stale >= 200ms, odd length, > 640B, empty
+        XCTAssertFalse(CabinIntercomAudioCodec.isValidDownlinkFrame(byteCount: 640, receivedAt: base, now: base.addingTimeInterval(0.05), state: .talking))
+        XCTAssertFalse(CabinIntercomAudioCodec.isValidDownlinkFrame(byteCount: 640, receivedAt: base, now: base.addingTimeInterval(0.21), state: .listening))
+        XCTAssertFalse(CabinIntercomAudioCodec.isValidDownlinkFrame(byteCount: 639, receivedAt: base, now: base.addingTimeInterval(0.05), state: .listening))
+        XCTAssertFalse(CabinIntercomAudioCodec.isValidDownlinkFrame(byteCount: 642, receivedAt: base, now: base.addingTimeInterval(0.05), state: .listening))
+        XCTAssertFalse(CabinIntercomAudioCodec.isValidDownlinkFrame(byteCount: 0, receivedAt: base, now: base.addingTimeInterval(0.05), state: .listening))
+
+        // Backpressure check (< 2560)
+        XCTAssertTrue(CabinIntercomAudioCodec.canSendUplinkFrame(bufferedAmount: 2559, isChannelOpen: true, state: .talking))
+        XCTAssertFalse(CabinIntercomAudioCodec.canSendUplinkFrame(bufferedAmount: 2560, isChannelOpen: true, state: .talking))
+        XCTAssertFalse(CabinIntercomAudioCodec.canSendUplinkFrame(bufferedAmount: 0, isChannelOpen: true, state: .listening))
+
+        // Uplink frame chunking (640B)
+        var acc = Data(repeating: 0x11, count: 1300)
+        let frames = CabinIntercomAudioCodec.extractUplinkFrames(from: &acc)
+        XCTAssertEqual(frames.count, 2)
+        XCTAssertEqual(frames[0].count, 640)
+        XCTAssertEqual(frames[1].count, 640)
+        XCTAssertEqual(acc.count, 20)
+
+        // Int16 LE -> Float32 conversion (0, +16384 -> +0.5, -32768 -> -1.0)
+        let pcm = Data([0x00, 0x00, 0x00, 0x40, 0x00, 0x80])
+        let floats = CabinIntercomAudioCodec.pcm16LittleEndianToFloat32(pcm)
+        XCTAssertEqual(floats.count, 3)
+        XCTAssertEqual(floats[0], 0.0, accuracy: 0.0001)
+        XCTAssertEqual(floats[1], 0.5, accuracy: 0.0001)
+        XCTAssertEqual(floats[2], -1.0, accuracy: 0.0001)
+    }
 }

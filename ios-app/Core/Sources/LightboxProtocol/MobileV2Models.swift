@@ -1426,12 +1426,13 @@ public struct RemoteICEServer: Equatable, Sendable {
 }
 
 public enum RemoteViewCodec {
-    public static func viewAuthMessage(session: String, quality: Int) -> String? {
+    public static func viewAuthMessage(session: String, quality: Int, cabinIntercom: Bool = true) -> String? {
         ControlProtocolCodec.encodeJSON([
             "t": "auth",
             "session": session,
             "mode": "view",
-            "quality": quality
+            "quality": quality,
+            "cabin_intercom": cabinIntercom
         ])
     }
 
@@ -1474,5 +1475,329 @@ public enum RemoteViewCodec {
             "t": "getcams",
             "session": session
         ])
+    }
+}
+
+// MARK: - Parked Cabin Intercom Protocol (`lb.cabin.pcm16.v1`, 16kHz Mono PCM16)
+
+public enum CabinIntercomSpec {
+    public static let channelLabel = "lb.cabin.pcm16.v1"
+    public static let sampleRate: Double = 16_000
+    public static let channels: Int = 1
+    public static let maxFrameBytes: Int = 640
+    public static let maxTextBytes: Int = 128
+    public static let maxBufferedAmount: UInt64 = 2560
+    public static let activeTickIntervalSeconds: TimeInterval = 0.018
+    public static let waitingTickIntervalSeconds: TimeInterval = 0.15
+    public static let idleTickIntervalSeconds: TimeInterval = 0.5
+    public static let pingIntervalSeconds: TimeInterval = 0.8
+    public static let heartbeatTimeoutSeconds: TimeInterval = 4.0
+    public static let maxTalkDurationSeconds: TimeInterval = 60.0
+    public static let maxDownlinkDelaySeconds: TimeInterval = 0.2
+    public static let timeoutReason = "驻车状态失效或连接中断"
+}
+
+public enum CabinIntercomState: Equatable, Sendable {
+    case unavailable
+    case idle
+    case waiting
+    case listening
+    case talking
+    case ended(String)
+
+    public var isReady: Bool {
+        self != .unavailable
+    }
+
+    public var isActive: Bool {
+        self == .listening || self == .talking
+    }
+
+    public var canStartTalking: Bool {
+        self == .listening
+    }
+
+    public var statusText: String {
+        switch self {
+        case .unavailable: return "不可用"
+        case .idle: return "就绪"
+        case .waiting: return "等待车机确认"
+        case .listening: return "正在听车内回应"
+        case .talking: return "正在向车内说话"
+        case .ended(let reason):
+            let trimmed = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? CabinIntercomSpec.timeoutReason : trimmed
+        }
+    }
+}
+
+public enum CabinIntercomTextMessage: Equatable, Sendable {
+    case start
+    case ok
+    case ping
+    case talk
+    case listen
+    case end(String)
+
+    public var encodedString: String {
+        switch self {
+        case .start: return "start"
+        case .ok: return "ok"
+        case .ping: return "ping"
+        case .talk: return "talk"
+        case .listen: return "listen"
+        case .end(let reason):
+            let prefix = "end:"
+            var safeReason = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+            if safeReason.isEmpty { safeReason = CabinIntercomSpec.timeoutReason }
+            var full = prefix + safeReason
+            while full.utf8.count > CabinIntercomSpec.maxTextBytes && !safeReason.isEmpty {
+                safeReason.removeLast()
+                full = prefix + safeReason
+            }
+            return full
+        }
+    }
+
+    public var encodedUTF8Data: Data {
+        Data(encodedString.utf8)
+    }
+
+    /// Parses an incoming UTF-8 control text message, dropping anything exceeding 128 UTF-8 bytes.
+    public static func parse(_ raw: String) -> CabinIntercomTextMessage? {
+        guard raw.utf8.count <= CabinIntercomSpec.maxTextBytes else { return nil }
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        switch trimmed {
+        case "start": return .start
+        case "ok": return .ok
+        case "ping": return .ping
+        case "talk": return .talk
+        case "listen": return .listen
+        default:
+            if trimmed.hasPrefix("end:") {
+                let reason = String(trimmed.dropFirst(4)).trimmingCharacters(in: .whitespacesAndNewlines)
+                return .end(reason)
+            }
+            return nil
+        }
+    }
+}
+
+public enum CabinIntercomAudioCodec {
+    /// Validates an incoming PCM16 downlink frame per protocol rules:
+    /// active listening state only, 0 < bytes <= 640, even byte count, and delay < 200ms.
+    public static func isValidDownlinkFrame(
+        byteCount: Int,
+        receivedAt: Date,
+        now: Date,
+        state: CabinIntercomState
+    ) -> Bool {
+        guard state == .listening else { return false }
+        guard byteCount > 0, byteCount <= CabinIntercomSpec.maxFrameBytes, byteCount % 2 == 0 else {
+            return false
+        }
+        let delay = now.timeIntervalSince(receivedAt)
+        return delay < CabinIntercomSpec.maxDownlinkDelaySeconds
+    }
+
+    /// Backpressure guard for uplink PCM16 sending.
+    public static func canSendUplinkFrame(
+        bufferedAmount: UInt64,
+        isChannelOpen: Bool,
+        state: CabinIntercomState
+    ) -> Bool {
+        isChannelOpen && state == .talking && bufferedAmount < CabinIntercomSpec.maxBufferedAmount
+    }
+
+    /// Splits accumulated PCM16 little-endian bytes into fixed 640-byte (20ms) frames, keeping trailing remainder.
+    public static func extractUplinkFrames(
+        from accumulator: inout Data,
+        frameBytes: Int = CabinIntercomSpec.maxFrameBytes
+    ) -> [Data] {
+        guard frameBytes > 0, accumulator.count >= frameBytes else { return [] }
+        var frames: [Data] = []
+        var offset = 0
+        while offset + frameBytes <= accumulator.count {
+            let start = accumulator.startIndex.advanced(by: offset)
+            let end = start.advanced(by: frameBytes)
+            frames.append(Data(accumulator[start..<end]))
+            offset += frameBytes
+        }
+        if offset > 0 {
+            let remainderStart = accumulator.startIndex.advanced(by: offset)
+            accumulator = Data(accumulator[remainderStart..<accumulator.endIndex])
+        }
+        return frames
+    }
+
+    /// Converts 16-bit little-endian signed PCM bytes into normalized Float32 samples (-1.0...1.0)
+    /// for safe playback on iOS `AVAudioPlayerNode` / `AVAudioEngine` standard float graphs.
+    public static func pcm16LittleEndianToFloat32(_ data: Data) -> [Float] {
+        let sampleCount = data.count / 2
+        guard sampleCount > 0 else { return [] }
+        var out = [Float](repeating: 0, count: sampleCount)
+        data.withUnsafeBytes { rawBuf in
+            guard let base = rawBuf.baseAddress else { return }
+            let bytes = base.assumingMemoryBound(to: UInt8.self)
+            for i in 0..<sampleCount {
+                let lo = UInt16(bytes[i * 2])
+                let hi = UInt16(bytes[i * 2 + 1])
+                let sample = Int16(bitPattern: lo | (hi << 8))
+                out[i] = max(-1.0, min(1.0, Float(sample) / 32768.0))
+            }
+        }
+        return out
+    }
+}
+
+public struct CabinIntercomStateMachine: Equatable, Sendable {
+    public enum Action: Equatable, Sendable {
+        case sendText(CabinIntercomTextMessage)
+        case startAudioCapture
+        case stopAudioCapture
+        case stopAudioPlayback
+    }
+
+    public private(set) var state: CabinIntercomState = .unavailable
+    public private(set) var deadline: Date?
+    public private(set) var lastPingSentAt: Date?
+    public private(set) var talkStartedAt: Date?
+
+    public init() {}
+
+    public var recommendedLoopIntervalSeconds: TimeInterval {
+        switch state {
+        case .listening, .talking:
+            return CabinIntercomSpec.activeTickIntervalSeconds
+        case .waiting:
+            return CabinIntercomSpec.waitingTickIntervalSeconds
+        case .unavailable, .idle, .ended:
+            return CabinIntercomSpec.idleTickIntervalSeconds
+        }
+    }
+
+    public func talkRemainingSeconds(now: Date) -> Int {
+        guard state == .talking, let started = talkStartedAt else {
+            return Int(CabinIntercomSpec.maxTalkDurationSeconds)
+        }
+        let elapsed = max(0, now.timeIntervalSince(started))
+        return max(0, Int(ceil(CabinIntercomSpec.maxTalkDurationSeconds - elapsed)))
+    }
+
+    public mutating func onChannelOpen(now: Date) -> [Action] {
+        state = .waiting
+        deadline = now.addingTimeInterval(CabinIntercomSpec.heartbeatTimeoutSeconds)
+        lastPingSentAt = nil
+        talkStartedAt = nil
+        return [.sendText(.start)]
+    }
+
+    /// Re-initiates handshake if the DataChannel is still open after a previous `.ended` or `.idle` state.
+    public mutating func restartHandshake(now: Date) -> [Action] {
+        guard state == .idle || isEnded else { return [] }
+        return onChannelOpen(now: now)
+    }
+
+    private var isEnded: Bool {
+        if case .ended = state { return true }
+        return false
+    }
+
+    public mutating func onReceiveText(_ raw: String, now: Date) -> [Action] {
+        guard let msg = CabinIntercomTextMessage.parse(raw) else { return [] }
+        switch msg {
+        case .ok:
+            guard state == .waiting else { return [] }
+            state = .listening
+            deadline = now.addingTimeInterval(CabinIntercomSpec.heartbeatTimeoutSeconds)
+            lastPingSentAt = nil
+            return []
+
+        case .ping:
+            guard state == .listening || state == .talking else { return [] }
+            deadline = now.addingTimeInterval(CabinIntercomSpec.heartbeatTimeoutSeconds)
+            return []
+
+        case .end(let reason):
+            let resolved = reason.isEmpty ? "车机已结束对讲" : reason
+            state = .ended(resolved)
+            deadline = nil
+            lastPingSentAt = nil
+            talkStartedAt = nil
+            // Never echo `end:` back when the car initiated termination.
+            return [.stopAudioCapture, .stopAudioPlayback]
+
+        case .start, .talk, .listen:
+            return []
+        }
+    }
+
+    public mutating func setTalking(_ talking: Bool, now: Date) -> [Action] {
+        if talking {
+            guard state == .listening else { return [] }
+            state = .talking
+            talkStartedAt = now
+            return [.stopAudioPlayback, .sendText(.talk), .startAudioCapture]
+        } else {
+            guard state == .talking else { return [] }
+            state = .listening
+            talkStartedAt = nil
+            return [.stopAudioCapture, .sendText(.listen)]
+        }
+    }
+
+    public mutating func tick(now: Date) -> [Action] {
+        var actions: [Action] = []
+
+        if state == .waiting || state == .listening || state == .talking {
+            if let deadline, now >= deadline {
+                state = .ended(CabinIntercomSpec.timeoutReason)
+                self.deadline = nil
+                self.lastPingSentAt = nil
+                self.talkStartedAt = nil
+                return [.stopAudioCapture, .stopAudioPlayback, .sendText(.end(CabinIntercomSpec.timeoutReason))]
+            }
+        }
+
+        if state == .talking, let started = talkStartedAt,
+           now.timeIntervalSince(started) >= CabinIntercomSpec.maxTalkDurationSeconds {
+            actions.append(contentsOf: setTalking(false, now: now))
+        }
+
+        if state == .listening || state == .talking {
+            let shouldPing: Bool
+            if let last = lastPingSentAt {
+                shouldPing = now.timeIntervalSince(last) >= CabinIntercomSpec.pingIntervalSeconds
+            } else {
+                shouldPing = true
+            }
+            if shouldPing {
+                lastPingSentAt = now
+                actions.append(.sendText(.ping))
+            }
+        }
+
+        return actions
+    }
+
+    public mutating func localEnd(reason: String = CabinIntercomSpec.timeoutReason) -> [Action] {
+        let shouldSendEnd = (state == .waiting || state == .listening || state == .talking)
+        state = .ended(reason)
+        deadline = nil
+        lastPingSentAt = nil
+        talkStartedAt = nil
+        var actions: [Action] = [.stopAudioCapture, .stopAudioPlayback]
+        if shouldSendEnd {
+            actions.append(.sendText(.end(reason)))
+        }
+        return actions
+    }
+
+    public mutating func onChannelClosed() -> [Action] {
+        state = .unavailable
+        deadline = nil
+        lastPingSentAt = nil
+        talkStartedAt = nil
+        return [.stopAudioCapture, .stopAudioPlayback]
     }
 }
