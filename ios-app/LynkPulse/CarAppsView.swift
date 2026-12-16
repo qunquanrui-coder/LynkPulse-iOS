@@ -13,9 +13,13 @@ struct CarAppsView: View {
     @Environment(\.colorScheme) private var scheme
     @State private var searchText = ""
     @State private var appFilter: AppFilter = .all
-    @State private var pendingUninstallApp: CarInstalledApp?
-    @State private var pendingClearDataApp: CarInstalledApp?
-    @State private var showHudEnableConfirm = false
+    @State private var activeDialog: CarAppsDialog?
+
+    private enum CarAppsDialog {
+        case clearData(CarInstalledApp)
+        case uninstall(CarInstalledApp)
+        case enableHud
+    }
 
     private var accent: Color { AuroraFeature.apps.color }
 
@@ -59,68 +63,71 @@ struct CarAppsView: View {
         .navigationTitle("车机应用管理")
         .searchable(text: $searchText, prompt: "搜索应用名或包名")
         .onAppear {
-            if store.selectedUserId == AppSessionStore.defaultUserSentinel {
-                store.selectedUserId = store.connectedDeviceInfo?.users.first?.id ?? 12
+            if let users = store.connectedDeviceInfo?.users, !users.isEmpty {
+                if !users.contains(where: { $0.id == store.selectedUserId }) {
+                    store.selectedUserId = users.first(where: { $0.id == 12 })?.id ?? users[0].id
+                }
+            } else if store.selectedUserId == AppSessionStore.defaultUserSentinel {
+                store.selectedUserId = 12
             }
             if store.connectedDeviceInfo != nil && store.carThirdPartyApps.isEmpty && !store.isRefreshingCarApps {
                 store.refreshCarAppsAndHealth()
             }
         }
         .confirmationDialog(
-            "确认清除该第三方应用的数据？",
+            dialogTitle,
             isPresented: Binding(
-                get: { pendingClearDataApp != nil },
-                set: { if !$0 { pendingClearDataApp = nil } }
+                get: { activeDialog != nil },
+                set: { if !$0 { activeDialog = nil } }
             ),
             titleVisibility: .visible
         ) {
-            if let app = pendingClearDataApp {
+            switch activeDialog {
+            case .clearData(let app):
                 Button("清除数据（\(app.displayName)）", role: .destructive) {
                     store.clearCarAppData(app)
-                    pendingClearDataApp = nil
+                    activeDialog = nil
                 }
-            }
-            Button("取消", role: .cancel) {
-                pendingClearDataApp = nil
-            }
-        } message: {
-            if let app = pendingClearDataApp {
-                Text("将对 user \(activeUserId) 执行 `pm clear --user \(activeUserId) \(app.packageName)`，会清空登录态与缓存设置。")
-            }
-        }
-        .confirmationDialog(
-            "确认从 user \(activeUserId) 卸载该第三方应用？",
-            isPresented: Binding(
-                get: { pendingUninstallApp != nil },
-                set: { if !$0 { pendingUninstallApp = nil } }
-            ),
-            titleVisibility: .visible
-        ) {
-            if let app = pendingUninstallApp {
+            case .uninstall(let app):
                 Button("卸载 \(app.displayName)", role: .destructive) {
                     store.uninstallThirdPartyApp(app)
-                    pendingUninstallApp = nil
+                    activeDialog = nil
                 }
+            case .enableHud:
+                Button("确认增量开启（保留现有服务）") {
+                    store.enableCarHudAccessibility()
+                    activeDialog = nil
+                }
+            case nil:
+                EmptyView()
             }
             Button("取消", role: .cancel) {
-                pendingUninstallApp = nil
+                activeDialog = nil
             }
         } message: {
-            if let app = pendingUninstallApp {
-                Text("将仅执行标准 `pm uninstall --user \(activeUserId) \(app.packageName)`，绝不触碰系统应用。")
-            }
+            Text(dialogMessage)
         }
-        .confirmationDialog(
-            "确认安全开启车机 HUD 通知无障碍？",
-            isPresented: $showHudEnableConfirm,
-            titleVisibility: .visible
-        ) {
-            Button("确认增量开启（保留现有服务）") {
-                store.enableCarHudAccessibility()
-            }
-            Button("取消", role: .cancel) {}
-        } message: {
-            Text("该操作会先读取车机当前已启用的无障碍服务列表，仅增量追加车机 HUD 服务并回读校验，不会覆盖原有无障碍设置。")
+    }
+
+    private var dialogTitle: String {
+        switch activeDialog {
+        case .clearData: return "确认清除该第三方应用的数据？"
+        case .uninstall: return "确认从 user \(activeUserId) 卸载该第三方应用？"
+        case .enableHud: return "确认安全开启车机 HUD 通知无障碍？"
+        case nil: return ""
+        }
+    }
+
+    private var dialogMessage: String {
+        switch activeDialog {
+        case .clearData(let app):
+            return "将对 user \(activeUserId) 执行 `pm clear --user \(activeUserId) \(app.packageName)`，会清空登录态与缓存设置。"
+        case .uninstall(let app):
+            return "将仅执行标准 `pm uninstall --user \(activeUserId) \(app.packageName)`，绝不触碰系统应用。"
+        case .enableHud:
+            return "该操作会先读取车机当前已启用的无障碍服务列表，仅增量追加车机 HUD 服务并回读校验，不会覆盖原有无障碍设置。"
+        case nil:
+            return ""
         }
     }
 
@@ -159,6 +166,7 @@ struct CarAppsView: View {
                             Text("中控屏（user 12）").tag(12)
                             Text("副驾屏（user 13）").tag(13)
                             Text("后排吸顶屏（user 100）").tag(100)
+                            Text("后排屏（user 10）").tag(10)
                             Text("系统主空间（user 0）").tag(0)
                         } else {
                             ForEach(info.users) { user in
@@ -307,7 +315,7 @@ struct CarAppsView: View {
 
                 if status.lightboxInstalled && status.hudAccessibilityDeclared && !status.hudAccessibilityEnabled && status.userId <= 99 {
                     Button {
-                        showHudEnableConfirm = true
+                        activeDialog = .enableHud
                     } label: {
                         Label("开启 HUD 无障碍", systemImage: "accessibility")
                     }
@@ -356,8 +364,8 @@ struct CarAppsView: View {
                         CarAppRow(
                             app: pair.element,
                             disabled: store.isRefreshingCarApps,
-                            onClearData: { pendingClearDataApp = pair.element },
-                            onUninstall: { pendingUninstallApp = pair.element }
+                            onClearData: { activeDialog = .clearData(pair.element) },
+                            onUninstall: { activeDialog = .uninstall(pair.element) }
                         )
                     }
                 }

@@ -542,11 +542,13 @@ final class AppSessionStore: ObservableObject {
                 }
                 self.connectionState = .connected(info)
 
-                // Auto-select detected user space: prefer 12 (center screen), else 100 (rear), else default.
+                // Auto-select detected user space: prefer 12 (center screen), else 100/10 (rear), else default.
                 if info.users.contains(where: { $0.id == 12 }) {
                     self.selectedUserId = 12
                 } else if info.users.contains(where: { $0.id == 100 }) {
                     self.selectedUserId = 100
+                } else if info.users.contains(where: { $0.id == 10 }) {
+                    self.selectedUserId = 10
                 } else {
                     self.selectedUserId = Self.defaultUserSentinel
                 }
@@ -577,13 +579,17 @@ final class AppSessionStore: ObservableObject {
 
     // MARK: - APK Installation
 
+    var resolvedRearUserId: Int {
+        AndroidUserProfile.resolveRearTargetUserId(from: connectedDeviceInfo?.users ?? [])
+    }
+
     func installOfficialPackage(_ kind: OfficialCarPackageKind) {
         guard let cached = cachedOfficialAPKs[kind] else { return }
-        // Auto-align user space when switching between front (12) and rear (100) official packages,
-        // avoiding rear user 100 bleeding into subsequent front installs.
-        if kind == .lightboxRear && selectedUserId == 12 {
-            selectedUserId = kind.defaultTargetUserId
-        } else if (kind == .lightboxMax || kind == .lightboxWallpaper) && selectedUserId == 100 {
+        // Auto-align user space when switching between front (12) and rear (100/10/0) official packages,
+        // avoiding rear user space bleeding into subsequent front installs.
+        if kind == .lightboxRear && (selectedUserId == 12 || selectedUserId == Self.defaultUserSentinel) {
+            selectedUserId = resolvedRearUserId
+        } else if (kind == .lightboxMax || kind == .lightboxWallpaper) && (selectedUserId == 100 || selectedUserId == 10) {
             selectedUserId = kind.defaultTargetUserId
         }
         let userId: Int? = selectedUserId == Self.defaultUserSentinel ? nil : selectedUserId

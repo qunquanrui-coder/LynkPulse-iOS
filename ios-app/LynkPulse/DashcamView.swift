@@ -7,14 +7,33 @@ struct DashcamView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.colorScheme) private var scheme
 
-    @State private var showScanner = false
+    @State private var activeSheet: DashcamActiveSheet?
     @State private var manualAddress = ""
-    @State private var showManualSheet = false
     @State private var selectedSourceFilter = "全部"
     @State private var searchText = ""
-    @State private var previewVideo: DashcamVideoItem?
+    @State private var timePreset: DashcamTimeFilterPreset = .all
+    @State private var customStartDate: Date = Calendar.current.startOfDay(for: Date())
+    @State private var customEndDate: Date = Date()
     @State private var isSelectionMode = false
     @State private var selectedVideoIds: Set<String> = []
+
+    private enum DashcamActiveSheet: Identifiable {
+        case scanner
+        case manualAddress
+        case player(DashcamVideoItem)
+
+        var id: String {
+            switch self {
+            case .scanner: return "scanner"
+            case .manualAddress: return "manualAddress"
+            case .player(let video): return "player:\(video.id)"
+            }
+        }
+    }
+
+    private var hasActiveFilters: Bool {
+        timePreset != .all || selectedSourceFilter != "全部" || !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
 
     private var availableSources: [String] {
         var sources = ["全部"]
@@ -27,9 +46,9 @@ struct DashcamView: View {
         return sources
     }
 
-    private var filteredVideos: [DashcamVideoItem] {
+    private var timeFilterResult: DashcamTimeFilter.Result {
         let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        return store.dashcamVideos.filter { item in
+        let preFiltered = store.dashcamVideos.filter { item in
             let srcMatch = (selectedSourceFilter == "全部") || (item.localizedSource == selectedSourceFilter)
             let qMatch = q.isEmpty
                 || item.name.localizedCaseInsensitiveContains(q)
@@ -37,6 +56,18 @@ struct DashcamView: View {
                 || item.cameraChannel.localizedCaseInsensitiveContains(q)
             return srcMatch && qMatch
         }
+        let bounds = DashcamTimeFilter.dateBounds(
+            for: timePreset,
+            now: Date(),
+            calendar: .current,
+            customStart: customStartDate,
+            customEnd: customEndDate
+        )
+        return DashcamTimeFilter.filter(preFiltered, startDate: bounds.start, endDate: bounds.end)
+    }
+
+    private var filteredVideos: [DashcamVideoItem] {
+        timeFilterResult.items
     }
 
     private struct VideoDateGroup: Identifiable {
@@ -132,7 +163,7 @@ struct DashcamView: View {
             }
         }
         .toolbar {
-            if store.dashcamEndpoint != nil && !filteredVideos.isEmpty {
+            if store.dashcamEndpoint != nil && (isSelectionMode || !filteredVideos.isEmpty) {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button(isSelectionMode ? "完成" : "选择") {
                         AuroraHaptics.tap()
@@ -157,62 +188,71 @@ struct DashcamView: View {
             if !availableSources.contains(selectedSourceFilter) {
                 selectedSourceFilter = "全部"
             }
-            let validIds = Set(store.dashcamVideos.map(\.id))
-            selectedVideoIds = selectedVideoIds.intersection(validIds)
+            pruneHiddenSelections()
         }
-        .sheet(isPresented: $showScanner) {
-            QRScannerSheet { code in
-                store.handleDashcamQRCode(code)
-            }
+        .onChange(of: timePreset) { _ in
+            pruneHiddenSelections()
         }
-        .sheet(isPresented: $showManualSheet) {
-            AuroraSheetContainer(title: "手动输入地址", onDismiss: { showManualSheet = false }) {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: AuroraMetrics.pageSpacing) {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text("车机记录仪局域网地址")
-                                .font(AuroraType.sectionTitle)
-                                .foregroundStyle(.primary)
-
-                            TextField("例如 192.168.43.1:18080", text: $manualAddress)
-                                .keyboardType(.URL)
-                                .textInputAutocapitalization(.never)
-                                .autocorrectionDisabled()
-                                .auroraField()
-
-                            Text("仅支持私有局域网/车机热点 IPv4 地址（10.x / 172.16-31.x / 192.168.x）。")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        .padding(AuroraMetrics.cardPadding)
-                        .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
-
-                        Button {
-                            AuroraHaptics.tap()
-                            store.connectDashcamManual(manualAddress)
-                            showManualSheet = false
-                        } label: {
-                            Text("连接记录仪")
-                        }
-                        .buttonStyle(AuroraButtonStyle(kind: .primary))
-                    }
-                    .auroraPageContainer(topPadding: 14, bottomPadding: 28)
+        .onChange(of: selectedSourceFilter) { _ in
+            pruneHiddenSelections()
+        }
+        .onChange(of: searchText) { _ in
+            pruneHiddenSelections()
+        }
+        .sheet(item: $activeSheet) { sheet in
+            switch sheet {
+            case .scanner:
+                QRScannerSheet { code in
+                    store.handleDashcamQRCode(code)
                 }
-                .background(AuroraBackdrop())
-                .auroraAccent(AuroraFeature.dashcam.color)
-            }
-        }
-        .sheet(item: $previewVideo) { video in
-            if let ep = store.dashcamEndpoint {
-                DashcamPlayerSheet(
-                    endpoint: ep,
-                    video: video,
-                    isSaved: store.isDashcamVideoSaved(video),
-                    onSave: {
-                        previewVideo = nil
-                        store.downloadDashcamVideo(video)
+            case .manualAddress:
+                AuroraSheetContainer(title: "手动输入地址", onDismiss: { activeSheet = nil }) {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: AuroraMetrics.pageSpacing) {
+                            VStack(alignment: .leading, spacing: 10) {
+                                Text("车机记录仪局域网地址")
+                                    .font(AuroraType.sectionTitle)
+                                    .foregroundStyle(.primary)
+
+                                TextField("例如 192.168.43.1:18080", text: $manualAddress)
+                                    .keyboardType(.URL)
+                                    .textInputAutocapitalization(.never)
+                                    .autocorrectionDisabled()
+                                    .auroraField()
+
+                                Text("仅支持私有局域网/车机热点 IPv4 地址（10.x / 172.16-31.x / 192.168.x）。")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .padding(AuroraMetrics.cardPadding)
+                            .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
+
+                            Button {
+                                AuroraHaptics.tap()
+                                store.connectDashcamManual(manualAddress)
+                                activeSheet = nil
+                            } label: {
+                                Text("连接记录仪")
+                            }
+                            .buttonStyle(AuroraButtonStyle(kind: .primary))
+                        }
+                        .auroraPageContainer(topPadding: 14, bottomPadding: 28)
                     }
-                )
+                    .background(AuroraBackdrop())
+                    .auroraAccent(AuroraFeature.dashcam.color)
+                }
+            case .player(let video):
+                if let ep = store.dashcamEndpoint {
+                    DashcamPlayerSheet(
+                        endpoint: ep,
+                        video: video,
+                        isSaved: store.isDashcamVideoSaved(video),
+                        onSave: {
+                            activeSheet = nil
+                            store.downloadDashcamVideo(video)
+                        }
+                    )
+                }
             }
         }
     }
@@ -300,7 +340,7 @@ struct DashcamView: View {
 
             HStack(spacing: 10) {
                 Button {
-                    showScanner = true
+                    activeSheet = .scanner
                 } label: {
                     Label("扫码连接", systemImage: "qrcode.viewfinder")
                 }
@@ -308,7 +348,7 @@ struct DashcamView: View {
 
                 Button {
                     manualAddress = store.dashcamEndpoint.map { "\($0.host):\($0.port)" } ?? ""
-                    showManualSheet = true
+                    activeSheet = .manualAddress
                 } label: {
                     Label("手动地址", systemImage: "keyboard")
                 }
@@ -371,8 +411,91 @@ struct DashcamView: View {
 
     // MARK: - Grouped Gallery Section
 
+    private var timeRangeFilterCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(aurora: .calendar)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AuroraFeature.dashcam.color)
+                Text("按时间区间筛选")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                if hasActiveFilters {
+                    Button("清空筛选") {
+                        AuroraHaptics.soft()
+                        withAnimation(AuroraMotion.snappy) {
+                            timePreset = .all
+                            selectedSourceFilter = "全部"
+                            searchText = ""
+                        }
+                    }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AuroraColor.brand)
+                }
+            }
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(DashcamTimeFilterPreset.allCases) { preset in
+                        let selected = timePreset == preset
+                        Button {
+                            AuroraHaptics.tap()
+                            withAnimation(AuroraMotion.snappy) {
+                                timePreset = preset
+                            }
+                        } label: {
+                            Text(preset.title)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(selected ? (scheme == .dark ? AuroraPalette.onGoldDarkText : Color.white) : Color.primary)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 7)
+                                .background(
+                                    selected ? AuroraFeature.dashcam.color : AuroraSurface.warmTint(scheme),
+                                    in: Capsule()
+                                )
+                                .overlay(
+                                    Capsule().stroke(selected ? Color.clear : AuroraColor.cardStroke, lineWidth: 0.5)
+                                )
+                        }
+                        .buttonStyle(AuroraPressStyle(scale: 0.96))
+                    }
+                }
+            }
+
+            if timePreset == .custom {
+                VStack(spacing: 8) {
+                    dashcamDatePickerRow(title: "开始时间", selection: $customStartDate)
+                    AuroraRowDivider()
+                    dashcamDatePickerRow(title: "结束时间", selection: $customEndDate)
+                }
+                .padding(.top, 2)
+            }
+
+            if timeFilterResult.isInvalidRange {
+                HStack(spacing: 6) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.caption)
+                        .foregroundStyle(AuroraColor.danger)
+                    Text("开始时间不能晚于结束时间")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(AuroraColor.danger)
+                    Spacer(minLength: 0)
+                }
+                .padding(9)
+                .background(AuroraColor.dangerTint, in: RoundedRectangle(cornerRadius: AuroraMetrics.radiusSM, style: .continuous))
+            }
+        }
+        .padding(14)
+        .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
+    }
+
     private var gallerySection: some View {
         VStack(alignment: .leading, spacing: 16) {
+            if !store.dashcamVideos.isEmpty {
+                timeRangeFilterCard
+            }
+
             if availableSources.count > 1 || isSelectionMode {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
@@ -412,7 +535,7 @@ struct DashcamView: View {
                             }
                             .buttonStyle(.plain)
 
-                            if !selectedVideoIds.isEmpty {
+                            if !selectedVideos.isEmpty {
                                 Button("清空已选") {
                                     selectedVideoIds.removeAll()
                                 }
@@ -427,11 +550,19 @@ struct DashcamView: View {
 
             if store.isLoadingDashcam {
                 AuroraSkeletonCard(message: "正在从车机读取录像画廊…", rows: 3)
+            } else if timeFilterResult.isInvalidRange {
+                AuroraEmptyState(
+                    icon: "calendar.badge.exclamationmark",
+                    title: "开始时间不能晚于结束时间",
+                    message: "请调整上方自定义起止时间，或点击「清空筛选」恢复全部录像。",
+                    compact: true
+                )
+                .auroraCard()
             } else if filteredVideos.isEmpty {
                 AuroraEmptyState(
                     icon: "film.stack",
-                    title: "当前分类暂无录像文件",
-                    message: "请确认车机端已打开记录仪传输页，下拉或点击上方按钮刷新。",
+                    title: hasActiveFilters ? "筛选条件下暂无匹配录像" : "当前分类暂无录像文件",
+                    message: hasActiveFilters ? "可放宽时间区间或点击「清空筛选」查看全部片段。" : "请确认车机端已打开记录仪传输页，下拉或点击上方按钮刷新。",
                     compact: true
                 )
                 .auroraCard()
@@ -458,7 +589,7 @@ struct DashcamView: View {
                                         if isSelectionMode {
                                             toggleSelection(video.id)
                                         } else {
-                                            previewVideo = video
+                                            activeSheet = .player(video)
                                         }
                                     },
                                     onDownload: {
@@ -491,7 +622,7 @@ struct DashcamView: View {
             } label: {
                 Label("批量存相册", systemImage: "square.and.arrow.down.on.square.fill")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(scheme == .dark ? AuroraPalette.onGoldDarkText : Color.white)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
                     .background(AuroraFeature.dashcam.color, in: Capsule())
@@ -511,6 +642,29 @@ struct DashcamView: View {
         .padding(.bottom, 6)
     }
 
+    private func dashcamDatePickerRow(title: String, selection: Binding<Date>) -> some View {
+        ViewThatFits(in: .horizontal) {
+            DatePicker(title, selection: selection, displayedComponents: [.date, .hourAndMinute])
+                .font(.caption.weight(.medium))
+                .tint(AuroraColor.brand)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                DatePicker(title, selection: selection, displayedComponents: [.date, .hourAndMinute])
+                    .labelsHidden()
+                    .tint(AuroraColor.brand)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func pruneHiddenSelections() {
+        let visibleIds = Set(filteredVideos.map(\.id))
+        selectedVideoIds = selectedVideoIds.intersection(visibleIds)
+    }
+
     private func toggleSelection(_ id: String) {
         if selectedVideoIds.contains(id) {
             selectedVideoIds.remove(id)
@@ -523,6 +677,7 @@ struct DashcamView: View {
 // MARK: - Photos-style Video Card
 
 private struct DashcamGalleryCard: View {
+    @Environment(\.colorScheme) private var scheme
     let video: DashcamVideoItem
     let isSaved: Bool
     let partialBytes: Int64
@@ -559,14 +714,7 @@ private struct DashcamGalleryCard: View {
         VStack(alignment: .leading, spacing: 10) {
             Button(action: onTapCard) {
                 ZStack(alignment: .topLeading) {
-                    LinearGradient(
-                        colors: [
-                            Color(red: 0.14, green: 0.15, blue: 0.18),
-                            Color(red: 0.08, green: 0.09, blue: 0.11)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
+                    AuroraPalette.heroGradient
                     .overlay(
                         LinearGradient(
                             colors: [channelTint.opacity(0.28), Color.clear],
@@ -598,7 +746,7 @@ private struct DashcamGalleryCard: View {
                     HStack {
                         Text(video.cameraChannel == "全部视角" ? video.localizedSource : video.cameraChannel)
                             .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(scheme == .dark ? AuroraPalette.onGoldDarkText : Color.white)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
                             .background(channelTint, in: Capsule())
@@ -628,7 +776,7 @@ private struct DashcamGalleryCard: View {
                             if let pct = resumePercent {
                                 Text("已传 \(pct)%")
                                     .font(.caption2.weight(.bold))
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(scheme == .dark ? AuroraPalette.onGoldDarkText : Color.white)
                                     .padding(.horizontal, 7)
                                     .padding(.vertical, 2)
                                     .background(AuroraColor.warning, in: Capsule())
@@ -668,8 +816,7 @@ private struct DashcamGalleryCard: View {
                 Button(action: onDownload) {
                     HStack(spacing: 5) {
                         if isDownloading {
-                            ProgressView()
-                                .controlSize(.mini)
+                            AuroraInlineSpinner()
                             Text("传输中…")
                         } else if resumePercent != nil {
                             Image(systemName: "arrow.clockwise.circle.fill")
@@ -729,7 +876,7 @@ private struct DashcamPlayerSheet: View {
                         .background(Color.black)
                 } else {
                     VStack(spacing: 12) {
-                        ProgressView()
+                        AuroraInlineSpinner()
                         Text("正在缓冲车机视频流…")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)

@@ -367,9 +367,10 @@ final class ADBConnection: @unchecked Sendable {
         let streamInstallCmd = "pm install \(userArg)-r -d -S \(totalSize) < '\(remotePath)' 2>&1"
         onStatus(targetUserId.map { "上传校验通过，正在流式安装到 user \($0)…" } ?? "上传校验通过，正在流式执行 pm install…")
 
+        let installTimeout: TimeInterval = totalSize > 80_000_000 ? 300 : 180
         let installResult: Result<String, Error>
         do {
-            let output = try await runShell(streamInstallCmd, timeout: 180)
+            let output = try await runShell(streamInstallCmd, timeout: installTimeout)
             installResult = .success(output.trimmingCharacters(in: .whitespacesAndNewlines))
         } catch {
             installResult = .failure(error)
@@ -406,7 +407,7 @@ final class ADBConnection: @unchecked Sendable {
         }
         var lines: [String] = []
         var hadTransportError = false
-        let userIds = Set(knownUsers.map(\.id) + [0, 12, 13, 100]).sorted()
+        let userIds = Set(knownUsers.map(\.id) + [0, 10, 12, 13, 100]).sorted()
         for uid in userIds {
             do {
                 let out = try await runShell("pm uninstall --user \(uid) \(packageName) 2>&1", timeout: 15)

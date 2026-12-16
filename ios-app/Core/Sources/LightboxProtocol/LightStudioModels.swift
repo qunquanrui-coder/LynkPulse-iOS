@@ -264,6 +264,427 @@ public struct LightStudioManifest: Equatable, Sendable {
     }
 }
 
+// MARK: - v2.3 LightStudio Quick Direct Parameters & Pixel Tone Helpers
+
+public enum LightStudioFitMode: String, CaseIterable, Identifiable, Codable, Sendable {
+    case fit = "fit"
+    case crop = "crop"
+    case stretch = "stretch"
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .fit: return "完整显示"
+        case .crop: return "居中裁剪"
+        case .stretch: return "拉伸铺满"
+        }
+    }
+}
+
+public enum LightStudioQuickTarget: String, CaseIterable, Identifiable, Codable, Sendable {
+    case both = "both"
+    case front = "front"
+    case rear = "rear"
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .both: return "前后整套"
+        case .front: return "仅前灯"
+        case .rear: return "仅后灯"
+        }
+    }
+}
+
+public enum LightStudioQuickKind: String, CaseIterable, Identifiable, Codable, Sendable {
+    case auto = "auto"
+    case staticImage = "static"
+    case dynamicVideo = "dynamic"
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .auto: return "自动识别"
+        case .staticImage: return "静态灯语"
+        case .dynamicVideo: return "动态灯语"
+        }
+    }
+}
+
+public enum LightStudioQuickRearLayout: String, CaseIterable, Identifiable, Codable, Sendable {
+    case copy = "copy"
+    case inner = "inner"
+    case mirror = "mirror"
+    case full = "full"
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .copy: return "左右相同"
+        case .inner: return "靠车标"
+        case .mirror: return "左右镜像"
+        case .full: return "整条设计"
+        }
+    }
+}
+
+public enum LightStudioQuickTail: String, CaseIterable, Identifiable, Codable, Sendable {
+    case loop = "loop"
+    case freeze = "freeze"
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .loop: return "循环补足"
+        case .freeze: return "末帧定格"
+        }
+    }
+}
+
+public enum LightStudioQuickLimits {
+    public static let maxImageBytes: Int = 20 * 1024 * 1024
+    public static let maxVideoBytes: Int = 100 * 1024 * 1024
+    public static let minBrightness: Double = 0.25
+    public static let maxBrightness: Double = 1.0
+    public static let defaultBrightness: Double = 0.85
+    public static let minBlackThreshold: Int = 0
+    public static let maxBlackThreshold: Int = 48
+    public static let defaultBlackThreshold: Int = 16
+    public static let maxVideoStartSeconds: Double = 600.0
+}
+
+public struct LightStudioQuickOptions: Equatable, Sendable {
+    public let version: Int
+    public let name: String
+    public let kind: LightStudioQuickKind
+    public let target: LightStudioQuickTarget
+    public let fit: LightStudioFitMode
+    public let rear: LightStudioQuickRearLayout
+    public let seconds: Double
+    public let brightness: Double
+    public let start: Double
+    public let tail: LightStudioQuickTail
+    public let black: Int
+
+    public init(
+        version: Int = 1,
+        name: String,
+        kind: LightStudioQuickKind = .auto,
+        target: LightStudioQuickTarget = .both,
+        fit: LightStudioFitMode = .fit,
+        rear: LightStudioQuickRearLayout = .copy,
+        seconds: Double = 5.0,
+        brightness: Double = LightStudioQuickLimits.defaultBrightness,
+        start: Double = 0.0,
+        tail: LightStudioQuickTail = .loop,
+        black: Int = LightStudioQuickLimits.defaultBlackThreshold
+    ) {
+        self.version = version
+        self.name = name
+        self.kind = kind
+        self.target = target
+        self.fit = fit
+        self.rear = rear
+        self.seconds = seconds
+        self.brightness = brightness
+        self.start = start
+        self.tail = tail
+        self.black = black
+    }
+
+    public func validate(isVideo: Bool, byteCount: Int) -> String? {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard (1...20).contains(trimmed.count) else {
+            return "请输入 1~20 字的作品名称。"
+        }
+        guard byteCount > 0 else {
+            return "所选素材内容为空，请重新选择。"
+        }
+        if isVideo {
+            if kind == .staticImage {
+                return "视频素材请选择「自动识别」或「动态灯语」。"
+            }
+            if byteCount > LightStudioQuickLimits.maxVideoBytes {
+                return "视频文件超过 100 MB 上限，请先裁剪或压缩后再传。"
+            }
+        } else if byteCount > LightStudioQuickLimits.maxImageBytes {
+            return "图片文件超过 20 MB 上限，请换用更小的 JPG/PNG/WebP 图片。"
+        }
+        guard LightStudioCanvasSpec.supportedDurations.contains(seconds) else {
+            return "动态时长仅支持 2.5 / 5 / 10 / 20 秒。"
+        }
+        guard brightness >= LightStudioQuickLimits.minBrightness && brightness <= LightStudioQuickLimits.maxBrightness else {
+            return "亮度范围需在 25%~100% 之间。"
+        }
+        guard start.isFinite && start >= 0 && start <= LightStudioQuickLimits.maxVideoStartSeconds else {
+            return "视频起点需在 0~600 秒之间。"
+        }
+        guard (LightStudioQuickLimits.minBlackThreshold...LightStudioQuickLimits.maxBlackThreshold).contains(black) else {
+            return "黑底净化范围需在 0~48 之间。"
+        }
+        return nil
+    }
+
+    public func encodedJSONString() throws -> String {
+        let clampedBrightness = min(LightStudioQuickLimits.maxBrightness, max(LightStudioQuickLimits.minBrightness, brightness))
+        let roundedBrightness = (clampedBrightness * 100.0).rounded() / 100.0
+        let clampedStart = min(LightStudioQuickLimits.maxVideoStartSeconds, max(0.0, start))
+        let clampedBlack = min(LightStudioQuickLimits.maxBlackThreshold, max(LightStudioQuickLimits.minBlackThreshold, black))
+        let obj: [String: Any] = [
+            "version": version,
+            "name": name.trimmingCharacters(in: .whitespacesAndNewlines),
+            "kind": kind.rawValue,
+            "target": target.rawValue,
+            "fit": fit.rawValue,
+            "rear": rear.rawValue,
+            "seconds": seconds,
+            "brightness": roundedBrightness,
+            "start": (clampedStart * 10.0).rounded() / 10.0,
+            "tail": tail.rawValue,
+            "black": clampedBlack
+        ]
+        let data = try JSONSerialization.data(withJSONObject: obj, options: [.sortedKeys])
+        return String(data: data, encoding: .utf8) ?? "{}"
+    }
+}
+
+/// Private-LAN endpoint for head-unit Quick Light Direct upload (`POST /upload?token=...&name=...&options=...` + `GET /status?token=...`).
+public struct LightStudioQuickEndpoint: Equatable, Hashable, Sendable {
+    public let baseURL: String
+    public let host: String
+    public let port: Int
+    public let token: String
+
+    public init(host: String, port: Int, token: String) {
+        self.host = host
+        self.port = port
+        self.baseURL = "http://\(host):\(port)"
+        self.token = token
+    }
+
+    public var statusURL: URL? {
+        URL(string: "\(baseURL)/status?token=\(token)")
+    }
+
+    public func uploadURL(filename: String, optionsJSON: String) -> URL? {
+        let safeName = Self.sanitizeFilename(filename)
+        let encName = Self.encodeURIComponent(safeName)
+        let encOptions = Self.encodeURIComponent(optionsJSON)
+        return URL(string: "\(baseURL)/upload?token=\(token)&name=\(encName)&options=\(encOptions)")
+    }
+
+    public static func sanitizeFilename(_ raw: String, fallback: String = "media.bin") -> String {
+        let cleaned = raw.unicodeScalars.filter { scalar in
+            let v = scalar.value
+            return v >= 0x20 && v != 0x7F && scalar != "\"" && scalar != "\\" && scalar != "/" && scalar != ";"
+        }
+        let result = String(String.UnicodeScalarView(cleaned)).trimmingCharacters(in: .whitespacesAndNewlines)
+        return result.isEmpty ? fallback : String(result.prefix(120))
+    }
+
+    private static func encodeURIComponent(_ value: String) -> String {
+        var allowed = CharacterSet.alphanumerics
+        allowed.insert(charactersIn: "-._~")
+        return value.addingPercentEncoding(withAllowedCharacters: allowed) ?? value
+    }
+
+    public static func parse(qrString: String) -> LightStudioQuickEndpoint? {
+        let trimmed = qrString.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty,
+              let components = URLComponents(string: trimmed),
+              components.scheme?.lowercased() == "http",
+              components.user == nil,
+              components.password == nil,
+              components.fragment == nil,
+              let host = components.host,
+              DashcamLanEndpoint.isValidPrivateIPv4(host),
+              let port = components.port,
+              (1024...65535).contains(port)
+        else {
+            return nil
+        }
+        var queryMap: [String: String] = [:]
+        for item in components.queryItems ?? [] {
+            guard let val = item.value, queryMap[item.name] == nil else { return nil }
+            queryMap[item.name] = val
+        }
+        // Reject local-pack ZIP receiver QR codes so they are not misrouted to Quick Direct upload.
+        if queryMap["kind"] == "video-light-pair" {
+            return nil
+        }
+        guard let token = queryMap["token"], LightStudioReceiveEndpoint.isValidToken(token) else {
+            return nil
+        }
+        return LightStudioQuickEndpoint(host: host, port: port, token: token.lowercased())
+    }
+}
+
+/// Pure brightness & black-level purification helper shared between live preview and unit tests.
+public enum LightStudioPixelTone {
+    /// Applies black-level floor (`0...48`) and brightness scaling (`0.25...1.0`) to an 8-bit RGB pixel.
+    public static func purify(r: UInt8, g: UInt8, b: UInt8, brightness: Double, blackThreshold: Int) -> (r: UInt8, g: UInt8, b: UInt8) {
+        let luma = 0.2126 * Double(r) + 0.7152 * Double(g) + 0.0722 * Double(b)
+        let threshold = Double(min(LightStudioQuickLimits.maxBlackThreshold, max(0, blackThreshold)))
+        if luma <= threshold {
+            return (0, 0, 0)
+        }
+        let scale = min(LightStudioQuickLimits.maxBrightness, max(LightStudioQuickLimits.minBrightness, brightness))
+        let nr = UInt8(min(255, max(0, Int((Double(r) * scale).rounded()))))
+        let ng = UInt8(min(255, max(0, Int((Double(g) * scale).rounded()))))
+        let nb = UInt8(min(255, max(0, Int((Double(b) * scale).rounded()))))
+        return (nr, ng, nb)
+    }
+}
+
+// MARK: - v2.3 Rear Clock Screensaver Upload Protocol (2:1 1280x640, Photo/GIF/Animated WebP/Muted MP4)
+
+public enum RearClockMediaKind: String, Equatable, Sendable {
+    case staticPhoto
+    case animatedGIF
+    case animatedWebP
+    case videoMP4
+
+    public var isDynamic: Bool {
+        self != .staticPhoto
+    }
+
+    public var title: String {
+        switch self {
+        case .staticPhoto: return "静态照片"
+        case .animatedGIF: return "GIF 动图"
+        case .animatedWebP: return "动态 WebP"
+        case .videoMP4: return "静音 MP4"
+        }
+    }
+}
+
+public enum RearClockMediaSpec {
+    public static let canvasWidth: Double = 1280.0
+    public static let canvasHeight: Double = 640.0
+    public static let maxDynamicBytes: Int = 24 * 1024 * 1024
+    public static let maxVideoSeconds: Double = 60.0
+    public static let minZoom: Double = 1.0
+    public static let maxZoom: Double = 3.0
+
+    /// Detects photo vs animated GIF / animated WebP / MP4 matching head-unit header rules.
+    /// Explicitly distinguishes ISO BMFF HEIC/HEIF/AVIF still photos (`ftypheic`/`ftypmif1`/...) from MP4 videos.
+    public static func detectMediaKind(headerBytes: Data, filename: String) -> RearClockMediaKind {
+        let lowerName = filename.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let bytes = [UInt8](headerBytes.prefix(32))
+        if bytes.count >= 3, bytes[0] == 0x47, bytes[1] == 0x49, bytes[2] == 0x46 {
+            return .animatedGIF
+        }
+        if bytes.count >= 21,
+           bytes[0] == 0x52, bytes[1] == 0x49, bytes[2] == 0x46, bytes[3] == 0x46,
+           bytes[8] == 0x57, bytes[9] == 0x45, bytes[10] == 0x42, bytes[11] == 0x50,
+           bytes[12] == 0x56, bytes[13] == 0x50, bytes[14] == 0x38, bytes[15] == 0x58,
+           (bytes[20] & 0x02) != 0 {
+            return .animatedWebP
+        }
+        if bytes.count >= 12,
+           bytes[4] == 0x66, bytes[5] == 0x74, bytes[6] == 0x79, bytes[7] == 0x70 {
+            let brand = String(decoding: bytes[8..<12], as: UTF8.self).lowercased()
+            let stillBrands: Set<String> = ["heic", "heix", "hevc", "hevx", "heim", "heis", "mif1", "msf1", "avif", "avis"]
+            if stillBrands.contains(brand) {
+                return .staticPhoto
+            }
+            let mp4Brands: Set<String> = ["isom", "iso2", "iso3", "iso4", "iso5", "iso6", "mp41", "mp42", "avc1", "m4v ", "dash", "msnv"]
+            if mp4Brands.contains(brand) {
+                return .videoMP4
+            }
+        }
+        if lowerName.hasSuffix(".mp4") {
+            return .videoMP4
+        }
+        return .staticPhoto
+    }
+
+    public static func validate(kind: RearClockMediaKind, byteCount: Int, videoDurationSeconds: Double? = nil) -> String? {
+        guard byteCount > 0 else {
+            return "所选文件内容为空，请重新选择。"
+        }
+        if kind.isDynamic && byteCount > maxDynamicBytes {
+            return "动态文件超过 24 MB 上限（支持 GIF / 动态 WebP / 静音 MP4 ≤ 24 MB）。"
+        }
+        if kind == .videoMP4, let duration = videoDurationSeconds, duration > maxVideoSeconds {
+            return "视频超过 60 秒上限，请裁剪至 60 秒以内后再上传。"
+        }
+        return nil
+    }
+
+    /// Formats normalized crop query `zoom,panX,panY` matching rear-screen 1280x640 framing.
+    public static func cropOptionsString(
+        zoom: Double,
+        offsetX: Double,
+        offsetY: Double,
+        scaledWidth: Double,
+        scaledHeight: Double
+    ) -> String {
+        let clampedZoom = min(maxZoom, max(minZoom, zoom))
+        let spaceX = canvasWidth - scaledWidth
+        let spaceY = canvasHeight - scaledHeight
+        let panX = spaceX < -0.01 ? min(1.0, max(0.0, offsetX / spaceX)) : 0.5
+        let panY = spaceY < -0.01 ? min(1.0, max(0.0, offsetY / spaceY)) : 0.5
+        return String(format: "%.3f,%.4f,%.4f", clampedZoom, panX, panY)
+    }
+}
+
+public struct RearClockUploadEndpoint: Equatable, Hashable, Sendable {
+    public let baseURL: String
+    public let host: String
+    public let port: Int
+    public let queryString: String
+
+    public init(host: String, port: Int, queryString: String) {
+        self.host = host
+        self.port = port
+        self.baseURL = "http://\(host):\(port)"
+        self.queryString = queryString
+    }
+
+    public var statusURL: URL? {
+        URL(string: "\(baseURL)/status\(queryString)")
+    }
+
+    public func uploadURL(dynamicCropOptions: String?) -> URL? {
+        guard let dynamicCropOptions, !dynamicCropOptions.isEmpty else {
+            return URL(string: "\(baseURL)/upload\(queryString)")
+        }
+        var allowed = CharacterSet.alphanumerics
+        allowed.insert(charactersIn: "-._~")
+        let encoded = dynamicCropOptions.addingPercentEncoding(withAllowedCharacters: allowed) ?? dynamicCropOptions
+        let separator = queryString.contains("?") ? "&" : "?"
+        return URL(string: "\(baseURL)/upload\(queryString)\(separator)options=\(encoded)")
+    }
+
+    public static func parse(qrString: String) -> RearClockUploadEndpoint? {
+        let trimmed = qrString.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty,
+              let components = URLComponents(string: trimmed),
+              components.scheme?.lowercased() == "http",
+              components.user == nil,
+              components.password == nil,
+              components.fragment == nil,
+              let host = components.host,
+              DashcamLanEndpoint.isValidPrivateIPv4(host),
+              let port = components.port,
+              (1024...65535).contains(port)
+        else {
+            return nil
+        }
+        if (components.queryItems ?? []).contains(where: { $0.name == "kind" && $0.value == "video-light-pair" }) {
+            return nil
+        }
+        let rawQuery = components.percentEncodedQuery.map { $0.isEmpty ? "" : "?\($0)" } ?? ""
+        return RearClockUploadEndpoint(host: host, port: port, queryString: rawQuery)
+    }
+}
+
 // MARK: - Pure-Swift Standard ZIP Archive Builder (Store Mode + IEEE CRC-32)
 
 public enum MinimalZipArchive {

@@ -102,7 +102,26 @@ struct DashboardView: View {
     // MARK: - Quick Controls (2 Large Cards)
 
     private var quickControlSection: some View {
-        let latestCarVersion = store.otaMetadata[.lightboxMax]?.versionName
+        let installedRaw = store.carMaintenanceStatus?.lightboxVersionName ?? store.boundVehicle?.lightboxVersion
+        let latestRaw = store.otaMetadata[.lightboxMax]?.versionName ?? store.boundVehicle?.lightboxLatestVersion
+        let installedTag = CarVersionComparator.displayTag(installedRaw)
+        let latestTag = CarVersionComparator.displayTag(latestRaw)
+        let hasCarUpdate = CarVersionComparator.isUpdateAvailable(
+            installed: installedRaw,
+            installedCode: store.carMaintenanceStatus?.lightboxVersionCode,
+            latest: latestRaw,
+            latestCode: store.otaMetadata[.lightboxMax]?.versionCode ?? store.boundVehicle?.lightboxLatestVersionCode,
+            cloudUpdateHint: store.boundVehicle?.lightboxUpdateAvailable == true
+        )
+        let carSubtitle: String = {
+            if hasCarUpdate, let latest = latestTag {
+                return installedTag.map { "\($0) → 可升级 \(latest)" } ?? "发现新版 \(latest)"
+            }
+            if let latest = latestTag {
+                return "车机最新 \(latest)"
+            }
+            return "安装或更新车机端"
+        }()
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
             : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
@@ -126,10 +145,10 @@ struct DashboardView: View {
 
                 quickControlCard(
                     title: "车机软件",
-                    subtitle: latestCarVersion.map { "发现新版 \($0)" } ?? "安装或更新车机端",
-                    subtitleAccent: latestCarVersion != nil,
-                    symbol: .installer,
-                    highlighted: false
+                    subtitle: carSubtitle,
+                    subtitleAccent: hasCarUpdate || latestCarVersion != nil,
+                    symbol: hasCarUpdate ? .carUpdate : .installer,
+                    highlighted: hasCarUpdate
                 ) {
                     onNavigate(.installer)
                 }
@@ -207,8 +226,8 @@ struct DashboardView: View {
                 }
 
                 capabilityCard(
-                    title: "动态壁纸",
-                    subtitle: "预览与扫码上传 MP4",
+                    title: "壁纸与屏保",
+                    subtitle: "中控动态壁纸 · 后排时钟屏保",
                     symbol: .wallpaper
                 ) {
                     onNavigate(.wallpaper)
@@ -216,7 +235,7 @@ struct DashboardView: View {
 
                 capabilityCard(
                     title: "灯语创作",
-                    subtitle: "自定义文字、GIF 点阵",
+                    subtitle: "点阵精编 · 油价模板 · 快捷直传",
                     symbol: .lightStudio
                 ) {
                     onNavigate(.lightStudio)

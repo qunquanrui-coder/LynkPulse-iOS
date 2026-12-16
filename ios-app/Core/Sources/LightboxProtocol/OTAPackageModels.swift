@@ -18,7 +18,7 @@ enum OfficialCarPackageKind: String, CaseIterable, Identifiable, Sendable {
     var subtitle: String {
         switch self {
         case .lightboxMax: return "默认安装到中控空间（user 12），安装后可自动补开悬浮窗权限"
-        case .lightboxRear: return "适用于领克 900 后排娱乐屏（user 100）"
+        case .lightboxRear: return "适用于领克 900 后排娱乐屏（自动识别 user 100 / 10 / 0）"
         case .lightboxWallpaper: return "配合中控车机端使用的动态壁纸服务（user 12）"
         }
     }
@@ -134,12 +134,22 @@ struct AndroidUserProfile: Identifiable, Equatable, Hashable, Sendable {
         let spaceTag: String
         switch id {
         case 0: spaceTag = "系统主空间"
+        case 10: spaceTag = "后排屏"
         case 12: spaceTag = "中控屏"
         case 13: spaceTag = "副驾屏"
         case 100: spaceTag = "后排娱乐屏"
         default: spaceTag = name.isEmpty ? "用户空间" : name
         }
         return "user \(id) · \(spaceTag)\(isRunning ? " (运行中)" : "")"
+    }
+
+    /// Resolves the best rear-screen user space from live `pm list users` output without hardcoding a single ID.
+    static func resolveRearTargetUserId(from users: [AndroidUserProfile]) -> Int {
+        let ids = Set(users.map(\.id))
+        if ids.contains(100) { return 100 }
+        if ids.contains(10) { return 10 }
+        if ids.contains(0) { return 0 }
+        return OfficialCarPackageKind.lightboxRear.defaultTargetUserId
     }
 }
 
@@ -167,5 +177,66 @@ enum ADBUserProfileParser {
             results.append(AndroidUserProfile(id: userId, name: name, isRunning: running))
         }
         return results.sorted { $0.id < $1.id }
+    }
+}
+
+enum CarVersionComparator {
+    /// Strips leading `v`/`V`, whitespace, and trailing parenthesized build info like `(126)`.
+    static func normalize(_ raw: String?) -> String? {
+        guard let raw else { return nil }
+        var s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !s.isEmpty, s != "最新版" else { return nil }
+        if let parenIdx = s.firstIndex(of: "(") {
+            s = String(s[..<parenIdx]).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        while s.hasPrefix("v") || s.hasPrefix("V") {
+            s.removeFirst()
+        }
+        s = s.trimmingCharacters(in: .whitespacesAndNewlines)
+        return s.isEmpty ? nil : s
+    }
+
+    /// Formats a clean display label with a single leading `v`, never `vv5.0.1`.
+    static func displayTag(_ raw: String?) -> String? {
+        guard let clean = normalize(raw) else { return nil }
+        return "v\(clean)"
+    }
+
+    /// Compares two normalized version strings numerically (e.g., `5.0.1` > `4.10.2`).
+    /// Returns `< 0` if `lhs < rhs`, `0` if equal, `> 0` if `lhs > rhs`.
+    static func compareSemantic(_ lhs: String, _ rhs: String) -> Int? {
+        let a = lhs.split(separator: ".").compactMap { Int($0) }
+        let b = rhs.split(separator: ".").compactMap { Int($0) }
+        guard !a.isEmpty, !b.isEmpty else { return nil }
+        let count = max(a.count, b.count)
+        for idx in 0..<count {
+            let av = idx < a.count ? a[idx] : 0
+            let bv = idx < b.count ? b[idx] : 0
+            if av != bv {
+                return av < bv ? -1 : 1
+            }
+        }
+        return 0
+    }
+
+    /// Determines whether `latest` is strictly newer than `installed`.
+    /// Prefers numeric `versionCode` when both are positive; otherwise compares semantic version segments.
+    static func isUpdateAvailable(
+        installed: String?,
+        installedCode: Int? = nil,
+        latest: String?,
+        latestCode: Int? = nil,
+        cloudUpdateHint: Bool = false
+    ) -> Bool {
+        if let ic = installedCode, let lc = latestCode, ic > 0, lc > 0 {
+            return lc > ic
+        }
+        if let normInstalled = normalize(installed), let normLatest = normalize(latest) {
+            if let cmp = compareSemantic(normInstalled, normLatest) {
+                return cmp < 0
+            }
+            return normInstalled != normLatest
+        }
+        return cloudUpdateHint
     }
 }

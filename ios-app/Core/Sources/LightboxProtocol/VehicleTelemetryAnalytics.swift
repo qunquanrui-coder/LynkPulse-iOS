@@ -603,13 +603,28 @@ public struct LightStudioSavedSide: Codable, Equatable, Sendable {
     public let colorPresetId: String
     public let motionRaw: String
     public let rearLayoutRaw: String
+    public let fitModeRaw: String?
+    public let brightness: Double?
+    public let blackThreshold: Int?
 
-    public init(modeRaw: String, text: String, colorPresetId: String, motionRaw: String, rearLayoutRaw: String) {
+    public init(
+        modeRaw: String,
+        text: String,
+        colorPresetId: String,
+        motionRaw: String,
+        rearLayoutRaw: String,
+        fitModeRaw: String? = nil,
+        brightness: Double? = nil,
+        blackThreshold: Int? = nil
+    ) {
         self.modeRaw = modeRaw
         self.text = text
         self.colorPresetId = colorPresetId
         self.motionRaw = motionRaw
         self.rearLayoutRaw = rearLayoutRaw
+        self.fitModeRaw = fitModeRaw
+        self.brightness = brightness
+        self.blackThreshold = blackThreshold
     }
 }
 

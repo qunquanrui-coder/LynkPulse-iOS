@@ -4,7 +4,7 @@ import UIKit
 // MARK: - 领驭 900 · 统一图标注册表（v2.2 暖沙流金双模定制 + SF Symbol 回退）
 //
 // 规则：
-//   1. 核心 12 项功能入口（size >= 34 的 AuroraGlyphTile）自动渲染双模拉丝流金定制资产，
+//   1. 核心 16 项功能入口（size >= 34 的 AuroraGlyphTile）自动渲染双模拉丝流金定制资产，
 //      深浅色由 Assets.xcassets (Any / Dark) 原生无感切换。
 //   2. 小尺寸、导航栏与辅助图标统一使用线性 SF Symbol；选中态/状态结果使用 .fill。
 //   3. 运行时检测：若某 SF Symbol 在当前系统不存在，自动回退到 iOS 16 兼容符号。
@@ -14,16 +14,17 @@ enum AuroraSymbol: String, CaseIterable {
     case home, vehicle, connect, profile
     // 核心功能
     case remote, dashcam, lights, lightStudio, wallpaper
+    case rearClock, quickLight, fuelPrice, carUpdate
     case installer, market, apps, findCar, tools, toolsMenu
     // 操作
     case close, scan, share, alertThreshold, cleanCache, uninstall, deleteCache
-    case refresh, download, edit, copy, export, externalLink
+    case refresh, download, edit, copy, export, externalLink, calendar
     case play, stop, search, folder, wifi, shieldCheck, key, cpu, grid
     // 状态 / 链路
     case offline, phone, secureService, diagnostics, version
     case warning, success, info, locked, videoOff, boltOff
 
-    /// 12 枚「暖沙流金」拉丝微立体双模定制图标资产名（仅用于大尺寸功能卡片入口）
+    /// 16 枚「暖沙流金」拉丝微立体双模定制图标资产名（仅用于大尺寸功能卡片入口）
     var customAssetName: String? {
         switch self {
         case .remote: return "AuroraIcon_remote"
@@ -38,6 +39,10 @@ enum AuroraSymbol: String, CaseIterable {
         case .tools: return "AuroraIcon_tools"
         case .vehicle: return "AuroraIcon_vehicle"
         case .diagnostics: return "AuroraIcon_diagnostics"
+        case .rearClock: return "AuroraIcon_rearClock"
+        case .quickLight: return "AuroraIcon_quickLight"
+        case .fuelPrice: return "AuroraIcon_fuelPrice"
+        case .carUpdate: return "AuroraIcon_carUpdate"
         default: return nil
         }
     }
@@ -53,6 +58,10 @@ enum AuroraSymbol: String, CaseIterable {
         case .lights: return ("light.beacon.max", "light.beacon.max.fill", "lightbulb")
         case .lightStudio: return ("wand.and.rays", "wand.and.rays", "wand.and.stars")
         case .wallpaper: return ("photo.stack", "photo.stack.fill", "photo.on.rectangle")
+        case .rearClock: return ("clock.badge.checkmark", "clock.badge.checkmark.fill", "clock")
+        case .quickLight: return ("bolt.horizontal.circle", "bolt.horizontal.circle.fill", "bolt.fill")
+        case .fuelPrice: return ("fuelpump", "fuelpump.fill", "fuelpump")
+        case .carUpdate: return ("arrow.up.circle", "arrow.up.circle.fill", "arrow.up.circle")
         case .installer: return ("square.and.arrow.down.on.square", "square.and.arrow.down.on.square.fill", "arrow.down.square")
         case .market: return ("bag", "bag.fill", "bag")
         case .apps: return ("square.grid.2x2", "square.grid.2x2.fill", "square.grid.2x2")
@@ -72,6 +81,7 @@ enum AuroraSymbol: String, CaseIterable {
         case .copy: return ("doc.on.doc", "doc.on.doc.fill", "doc.on.doc")
         case .export: return ("square.and.arrow.up.on.square", "square.and.arrow.up.on.square.fill", "square.and.arrow.up")
         case .externalLink: return ("arrow.up.right", "arrow.up.right", "arrow.up.right")
+        case .calendar: return ("calendar", "calendar", "calendar")
         case .play: return ("play", "play.fill", "play.fill")
         case .stop: return ("stop", "stop.fill", "stop.fill")
         case .search: return ("magnifyingglass", "magnifyingglass", "magnifyingglass")

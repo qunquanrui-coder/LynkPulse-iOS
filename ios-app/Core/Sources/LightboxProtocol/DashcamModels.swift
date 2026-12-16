@@ -286,3 +286,84 @@ public enum DashcamResumeHelper {
         return "\(safeHost)_\(port)_\(safeId)_\(max(0, size))_\(max(0, modifiedAt)).part"
     }
 }
+
+// MARK: - Dashcam Time Range Filter (v2.3)
+
+public enum DashcamTimeFilterPreset: String, CaseIterable, Identifiable, Sendable {
+    case all = "all"
+    case today = "today"
+    case last3Days = "3d"
+    case last7Days = "7d"
+    case custom = "custom"
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .all: return "全部时间"
+        case .today: return "今天"
+        case .last3Days: return "近 3 天"
+        case .last7Days: return "近 7 天"
+        case .custom: return "自定义"
+        }
+    }
+}
+
+public enum DashcamTimeFilter {
+    public struct Result: Equatable, Sendable {
+        public let items: [DashcamVideoItem]
+        public let isInvalidRange: Bool
+
+        public init(items: [DashcamVideoItem], isInvalidRange: Bool) {
+            self.items = items
+            self.isInvalidRange = isInvalidRange
+        }
+    }
+
+    public static func dateBounds(
+        for preset: DashcamTimeFilterPreset,
+        now: Date = Date(),
+        calendar: Calendar = .current,
+        customStart: Date?,
+        customEnd: Date?
+    ) -> (start: Date?, end: Date?) {
+        switch preset {
+        case .all:
+            return (nil, nil)
+        case .today:
+            return (calendar.startOfDay(for: now), nil)
+        case .last3Days:
+            let startOfToday = calendar.startOfDay(for: now)
+            let start = calendar.date(byAdding: .day, value: -2, to: startOfToday) ?? startOfToday
+            return (start, nil)
+        case .last7Days:
+            let startOfToday = calendar.startOfDay(for: now)
+            let start = calendar.date(byAdding: .day, value: -6, to: startOfToday) ?? startOfToday
+            return (start, nil)
+        case .custom:
+            return (customStart, customEnd)
+        }
+    }
+
+    /// Filters dashcam videos by inclusive `[startDate, endDate]` bounds.
+    /// Returns `isInvalidRange = true` and empty `items` when `startDate > endDate`.
+    public static func filter(
+        _ items: [DashcamVideoItem],
+        startDate: Date?,
+        endDate: Date?
+    ) -> Result {
+        if let start = startDate, let end = endDate, start > end {
+            return Result(items: [], isInvalidRange: true)
+        }
+        guard startDate != nil || endDate != nil else {
+            return Result(items: items, isInvalidRange: false)
+        }
+        let matched = items.filter { item in
+            guard let date = item.modifiedDate else { return false }
+            if let start = startDate, date < start { return false }
+            if let end = endDate, date > end { return false }
+            return true
+        }
+        return Result(items: matched, isInvalidRange: false)
+    }
+}

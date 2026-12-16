@@ -7,6 +7,7 @@ struct ConnectionView: View {
     @ObservedObject var store: AppSessionStore
 
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @FocusState private var editing: Field?
     @State private var pickingAPK = false
     @State private var documentsFiles: [URL] = []
@@ -19,10 +20,55 @@ struct ConnectionView: View {
         store.connectedDeviceInfo != nil
     }
 
+    private var resolvedRearUserId: Int {
+        store.resolvedRearUserId
+    }
+
+    private var installedCarVersionText: String? {
+        if let v = CarVersionComparator.normalize(store.carMaintenanceStatus?.lightboxVersionName) {
+            return v
+        }
+        return CarVersionComparator.normalize(store.boundVehicle?.lightboxVersion)
+    }
+
+    private var installedCarVersionCode: Int? {
+        store.carMaintenanceStatus?.lightboxVersionCode
+    }
+
+    private var latestCarVersionText: String? {
+        if let v = CarVersionComparator.normalize(store.otaMetadata[.lightboxMax]?.versionName) {
+            return v
+        }
+        return CarVersionComparator.normalize(store.boundVehicle?.lightboxLatestVersion)
+    }
+
+    private var latestCarVersionCode: Int? {
+        if let code = store.otaMetadata[.lightboxMax]?.versionCode, code > 0 {
+            return code
+        }
+        if let code = store.boundVehicle?.lightboxLatestVersionCode, code > 0 {
+            return code
+        }
+        return nil
+    }
+
+    private var carUpdateAvailable: Bool {
+        CarVersionComparator.isUpdateAvailable(
+            installed: installedCarVersionText,
+            installedCode: installedCarVersionCode,
+            latest: latestCarVersionText,
+            latestCode: latestCarVersionCode,
+            cloudUpdateHint: store.boundVehicle?.lightboxUpdateAvailable == true
+        )
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: AuroraMetrics.pageSpacing) {
                 adbConnectionCard
+                if store.boundVehicle != nil || store.otaMetadata[.lightboxMax] != nil {
+                    carVersionComparisonCard
+                }
                 if let info = store.connectedDeviceInfo {
                     deviceInfoSection(info)
                 }
@@ -76,7 +122,7 @@ struct ConnectionView: View {
             }
             Button("取消", role: .cancel) { pendingUninstallKind = nil }
         } message: {
-            Text("将从车机全部用户空间（user 0 / 12 / 13 / 100）卸载该组件，用于解决覆盖安装签名冲突问题。")
+            Text("将从车机全部用户空间（user 0 / 10 / 12 / 13 / 100）卸载该组件，用于解决覆盖安装签名冲突问题。")
         }
     }
 
@@ -217,7 +263,7 @@ struct ConnectionView: View {
                                 store.runReadOnlyProbe()
                             } label: {
                                 if store.isProbing {
-                                    ProgressView().controlSize(.small)
+                                    AuroraInlineSpinner()
                                 } else {
                                     Text("只读探测")
                                 }
@@ -235,7 +281,7 @@ struct ConnectionView: View {
 
             if case .connecting(let detail) = store.connectionState {
                 HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
+                    AuroraInlineSpinner()
                     Text(detail)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -246,6 +292,143 @@ struct ConnectionView: View {
         }
         .padding(16)
         .auroraHeroCard(cornerRadius: AuroraMetrics.radiusLG)
+    }
+
+    // MARK: - 1.5 Car Version Comparison & Changelog Card (v2.3)
+
+    private var carVersionComparisonCard: some View {
+        let installedTag = CarVersionComparator.displayTag(installedCarVersionText)
+        let latestTag = CarVersionComparator.displayTag(latestCarVersionText)
+        let notes = store.boundVehicle?.lightboxLatestNotes.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let meta = store.otaMetadata[.lightboxMax]
+        let cached = store.cachedOfficialAPKs[.lightboxMax]
+        let hasNewerOnline: Bool = {
+            guard let meta, let cached else { return false }
+            return meta.versionCode > cached.versionCode && meta.versionCode > 0
+        }()
+        let canPushCachedNow = cached != nil && isConnected && !hasNewerOnline
+        let isLargePackage = (meta?.size ?? cached?.size ?? 0) >= 100_000_000
+        let versionLayout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
+
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center, spacing: 12) {
+                AuroraGlyphTile(
+                    .carUpdate,
+                    size: .s44,
+                    tint: carUpdateAvailable ? AuroraColor.brand : AuroraColor.success,
+                    selected: carUpdateAvailable
+                )
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("车机版本与日志")
+                        .font(.headline.weight(.bold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                    Text(store.boundVehicle?.displayName ?? "车机主程序（中控屏）")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 6)
+                AuroraStatusPill(
+                    text: carUpdateAvailable ? "可升级" : (installedTag != nil ? "已最新" : "在线可下"),
+                    tint: carUpdateAvailable ? AuroraColor.warning : AuroraColor.success,
+                    showDot: false
+                )
+            }
+
+            versionLayout {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("车机当前版本")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    Text(installedTag ?? "待读取")
+                        .font(.subheadline.monospacedDigit().weight(.bold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(10)
+                .background(AuroraSurface.warmTint(scheme), in: RoundedRectangle(cornerRadius: AuroraMetrics.radiusSM, style: .continuous))
+
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Image(systemName: "arrow.right")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(AuroraColor.brand)
+                }
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("官方最新版本")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    Text(latestTag ?? "查询中")
+                        .font(.subheadline.monospacedDigit().weight(.bold))
+                        .foregroundStyle(carUpdateAvailable ? AuroraColor.brand : AuroraColor.success)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(10)
+                .background(
+                    (carUpdateAvailable ? AuroraColor.brandTint : AuroraSurface.warmTint(scheme)),
+                    in: RoundedRectangle(cornerRadius: AuroraMetrics.radiusSM, style: .continuous)
+                )
+            }
+
+            if !notes.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("更新说明")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Text(notes)
+                        .font(.caption)
+                        .foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(AuroraSurface.warmTint(scheme), in: RoundedRectangle(cornerRadius: AuroraMetrics.radiusSM, style: .continuous))
+            }
+
+            if isLargePackage {
+                let pkgSizeText = ByteCountFormatter.string(fromByteCount: meta?.size ?? cached?.size ?? 0, countStyle: .file)
+                HStack(alignment: .top, spacing: 6) {
+                    Image(aurora: .info)
+                        .font(.caption)
+                        .foregroundStyle(AuroraColor.brand)
+                        .padding(.top, 1)
+                    Text("新版车机安装包体积较大（约 \(pkgSizeText)），建议先在 5G / 家庭 Wi-Fi 预下载缓存，上车推送安装期间请保持屏幕常亮。")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            if carUpdateAvailable {
+                Button {
+                    AuroraHaptics.firm()
+                    if canPushCachedNow {
+                        store.selectedUserId = 12
+                        store.installOfficialPackage(.lightboxMax)
+                    } else {
+                        store.downloadOfficialPackage(.lightboxMax)
+                    }
+                } label: {
+                    Text(
+                        canPushCachedNow
+                            ? "立即推送更新到中控屏（\(CarVersionComparator.displayTag(cached?.versionName) ?? "")）"
+                            : "下载新版车机主程序\(latestTag.map { " \($0)" } ?? "")"
+                    )
+                }
+                .buttonStyle(AuroraButtonStyle(kind: .primary, size: .compact))
+                .disabled(store.downloadingKind != nil || store.isInstalling)
+            }
+        }
+        .padding(16)
+        .auroraCard(cornerRadius: AuroraMetrics.radiusLG, accent: carUpdateAvailable)
     }
 
     private func deviceInfoSection(_ info: ADBDeviceInfo) -> some View {
@@ -315,7 +498,7 @@ struct ConnectionView: View {
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(AuroraColor.danger)
                             .padding(.horizontal, 12)
-                            .frame(height: 36)
+                            .frame(height: 44)
                             .background(AuroraColor.dangerSoftFill, in: Capsule())
                             .overlay(Capsule().stroke(AuroraColor.dangerSoftStroke, lineWidth: AuroraStroke.hairline))
                     }
@@ -340,7 +523,7 @@ struct ConnectionView: View {
                 Spacer(minLength: 8)
                 if store.isCheckingOTA {
                     HStack(spacing: 5) {
-                        ProgressView().controlSize(.small)
+                        AuroraInlineSpinner()
                         Text("查询中")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.secondary)
@@ -375,10 +558,10 @@ struct ConnectionView: View {
             // Card B: 后排娱乐屏版本
             officialStepCard(
                 kind: .lightboxRear,
-                eyebrow: "后排娱乐屏",
+                eyebrow: "后排娱乐屏 · 目标空间 user \(resolvedRearUserId)",
                 headline: "后排吸顶屏版本",
-                description: "连接后排娱乐屏热点，安装或更新吸顶屏版本",
-                targetUser: 100,
+                description: "连接后排娱乐屏热点，自动识别后排空间（100 / 10 / 0）安装或更新吸顶屏版本",
+                targetUser: resolvedRearUserId,
                 showReadRearButton: true
             )
 
@@ -500,7 +683,7 @@ struct ConnectionView: View {
                     if showReadRearButton {
                         Button {
                             AuroraHaptics.tap()
-                            store.selectedUserId = 100
+                            store.selectedUserId = resolvedRearUserId
                             store.refreshOfficialCatalog()
                             if isConnected {
                                 store.refreshCarAppsAndHealth()
@@ -510,7 +693,7 @@ struct ConnectionView: View {
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(.primary)
                                 .padding(.horizontal, 12)
-                                .padding(.vertical, 7)
+                                .frame(height: 44)
                                 .background(AuroraColor.softSecondaryPill, in: Capsule())
                         }
                         .buttonStyle(AuroraPressStyle(scale: 0.96))
@@ -545,7 +728,7 @@ struct ConnectionView: View {
 
             Button {
                 AuroraHaptics.firm()
-                if cached != nil && isConnected {
+                if cached != nil && isConnected && !hasNewerOnline {
                     store.selectedUserId = targetUser
                     store.installOfficialPackage(kind)
                 } else {
@@ -553,10 +736,10 @@ struct ConnectionView: View {
                 }
             } label: {
                 Text(
-                    cached != nil && isConnected
-                        ? "推送安装\(headline)（v\(cached?.versionName ?? "")）"
+                    cached != nil && isConnected && !hasNewerOnline
+                        ? "推送安装\(headline)（\(CarVersionComparator.displayTag(cached?.versionName) ?? "")）"
                         : (hasNewerOnline
-                            ? "下载新版 v\(meta?.versionName ?? "")"
+                            ? "下载新版 \(CarVersionComparator.displayTag(meta?.versionName) ?? "")"
                             : (cached != nil ? "已缓存 · 连接车机后一键安装" : "下载并校验\(headline)"))
                 )
             }
@@ -631,9 +814,10 @@ struct ConnectionView: View {
                         Text("默认空间").tag(AppSessionStore.defaultUserSentinel)
                         Text("中控屏（user 12）").tag(12)
                         Text("副驾屏（user 13）").tag(13)
-                        Text("后排娱乐屏（user 100）").tag(100)
+                        Text("后排吸顶屏（user 100）").tag(100)
+                        Text("后排屏（user 10）").tag(10)
                         if let info = store.connectedDeviceInfo {
-                            ForEach(info.users.filter { ![12, 13, 100].contains($0.id) }) { user in
+                            ForEach(info.users.filter { ![10, 12, 13, 100].contains($0.id) }) { user in
                                 Text(user.displayLabel).tag(user.id)
                             }
                         }
@@ -691,7 +875,7 @@ struct ConnectionView: View {
 
                 if store.isImportingAPK {
                     HStack(spacing: 8) {
-                        ProgressView().controlSize(.small)
+                        AuroraInlineSpinner()
                         Text("正在导入并计算 APK SHA-256…")
                             .font(.caption)
                             .foregroundStyle(.secondary)

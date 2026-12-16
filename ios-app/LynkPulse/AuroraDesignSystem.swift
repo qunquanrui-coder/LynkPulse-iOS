@@ -603,7 +603,9 @@ struct AuroraStatusPill: View {
             Text(text)
                 .font(.caption.weight(.medium))
                 .foregroundStyle(.primary)
+                .lineLimit(1)
         }
+        .fixedSize(horizontal: true, vertical: false)
         .padding(.horizontal, 11)
         .padding(.vertical, 5)
         .background(tint.opacity(0.10), in: Capsule())

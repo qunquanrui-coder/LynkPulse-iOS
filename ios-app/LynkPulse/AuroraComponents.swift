@@ -351,8 +351,8 @@ struct AuroraSegmented<Value: Hashable>: View {
                         .font(.footnote.weight(active ? .semibold : .medium))
                         .foregroundStyle(active ? Color.primary : Color.secondary)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .padding(.horizontal, 12)
+                        .minimumScaleFactor(0.78)
+                        .padding(.horizontal, scrollable ? 12 : 6)
                         .frame(maxWidth: scrollable ? nil : .infinity)
                         .frame(height: 34)
                         .background {
@@ -541,7 +541,7 @@ struct AuroraInlineSpinner: View {
     var body: some View {
         ProgressView()
             .controlSize(.small)
-            .tint(onPrimary ? (scheme == .dark ? Color(red: 0.09, green: 0.08, blue: 0.06) : Color.white) : AuroraColor.brand)
+            .tint(onPrimary ? (scheme == .dark ? AuroraPalette.onGoldDarkText : Color.white) : AuroraColor.brand)
     }
 }
 

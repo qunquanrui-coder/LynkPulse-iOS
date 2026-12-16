@@ -184,6 +184,7 @@ struct LightStudioColorPreset: Identifiable, Equatable {
 
 enum LightStudioRearLayout: String, CaseIterable, Identifiable {
     case sameBothSides = "same_both"
+    case innerEmblem = "inner"
     case mirrored = "mirrored"
     case fullStrip = "full"
 
@@ -192,8 +193,18 @@ enum LightStudioRearLayout: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .sameBothSides: return "左右相同"
+        case .innerEmblem: return "靠车标"
         case .mirrored: return "左右镜像"
         case .fullStrip: return "整条贯通"
+        }
+    }
+
+    var quickLayout: LightStudioQuickRearLayout {
+        switch self {
+        case .sameBothSides: return .copy
+        case .innerEmblem: return .inner
+        case .mirrored: return .mirror
+        case .fullStrip: return .full
         }
     }
 }
@@ -218,7 +229,8 @@ struct LightStudioTemplate: Identifiable {
         .init(id: "newyear", title: "新年快乐", workName: "新年快乐", frontText: "HAPPY NEW YEAR", frontColor: "red", rearText: "新年快乐", rearColor: "amber", motion: .rainbow, kind: .dynamicVideo),
         .init(id: "birthday", title: "生日快乐", workName: "生日快乐", frontText: "HAPPY BIRTHDAY", frontColor: "purple", rearText: "生日快乐", rearColor: "purple", motion: .rainbow, kind: .dynamicVideo),
         .init(id: "club", title: "车友打招呼", workName: "领克900车友", frontText: "HI LYNK 900", frontColor: "cyan", rearText: "领克 900", rearColor: "cyan", motion: .scrollLeft, kind: .dynamicVideo),
-        .init(id: "charging", title: "充电中勿拔枪", workName: "充电中", frontText: "CHARGING · 900", frontColor: "green", rearText: "充电中", rearColor: "green", motion: .pulse, kind: .dynamicVideo)
+        .init(id: "charging", title: "充电中勿拔枪", workName: "充电中", frontText: "CHARGING · 900", frontColor: "green", rearText: "充电中", rearColor: "green", motion: .pulse, kind: .dynamicVideo),
+        .init(id: "fuel_price", title: "今日油价", workName: "今日油价", frontText: "92# 7.45  95# 8.08", frontColor: "amber", rearText: "92# 7.45", rearColor: "amber", motion: .still, kind: .staticImage)
     ]
 }
 
@@ -276,6 +288,9 @@ struct LightStudioSideConfig {
     var colorPresetId: String = "cyan"
     var motion: LightStudioMotion = .still
     var rearLayout: LightStudioRearLayout = .sameBothSides
+    var fitMode: LightStudioFitMode = .crop
+    var brightness: Double = LightStudioQuickLimits.defaultBrightness
+    var blackThreshold: Int = LightStudioQuickLimits.defaultBlackThreshold
     var customFontPath: String? = nil
     var customFontName: String? = nil
     var fontScale: CGFloat = 1.0
@@ -315,9 +330,10 @@ struct LightStudioSideConfig {
         let pyMilli = Int((panY * 1000).rounded())
         let fontMilli = Int((fontScale * 1000).rounded())
         let speedMilli = Int((motionSpeed * 1000).rounded())
+        let brightPct = Int((brightness * 100).rounded())
         let startDeci = Int((videoStartTime * 10).rounded())
         let fontKey = customFontPath ?? "sys"
-        return "\(mode.rawValue)|\(text)|\(colorPresetId)|\(motion.rawValue)|\(rearLayout.rawValue)|FNT:\(fontKey):\(fontMilli):\(speedMilli)|\(imageRevision):G\(gifFrames.count)|\(scaleMilli):\(pxMilli):\(pyMilli)|V:\(videoRevision):\(startDeci):\(videoEndBehavior.rawValue)"
+        return "\(mode.rawValue)|\(text)|\(colorPresetId)|\(motion.rawValue)|\(rearLayout.rawValue)|\(fitMode.rawValue)|B\(brightPct):K\(blackThreshold)|FNT:\(fontKey):\(fontMilli):\(speedMilli)|\(imageRevision):G\(gifFrames.count)|\(scaleMilli):\(pxMilli):\(pyMilli)|V:\(videoRevision):\(startDeci):\(videoEndBehavior.rawValue)"
     }
 }
 
@@ -354,12 +370,18 @@ final class LightStudioDraftStore: ObservableObject {
         frontConfig.text = tpl.frontText
         frontConfig.colorPresetId = tpl.frontColor
         frontConfig.motion = tpl.motion
+        frontConfig.fitMode = .crop
+        frontConfig.brightness = LightStudioQuickLimits.defaultBrightness
+        frontConfig.blackThreshold = LightStudioQuickLimits.defaultBlackThreshold
         frontConfig.gifFrames = []
         rearConfig.mode = .text
         rearConfig.text = tpl.rearText
         rearConfig.colorPresetId = tpl.rearColor
         rearConfig.motion = tpl.motion
         rearConfig.rearLayout = .sameBothSides
+        rearConfig.fitMode = .crop
+        rearConfig.brightness = LightStudioQuickLimits.defaultBrightness
+        rearConfig.blackThreshold = LightStudioQuickLimits.defaultBlackThreshold
         rearConfig.gifFrames = []
         readyPackage = nil
         exportIsError = false
@@ -382,14 +404,20 @@ final class LightStudioDraftStore: ObservableObject {
                 text: frontConfig.text,
                 colorPresetId: frontConfig.colorPresetId,
                 motionRaw: frontConfig.motion.rawValue,
-                rearLayoutRaw: frontConfig.rearLayout.rawValue
+                rearLayoutRaw: frontConfig.rearLayout.rawValue,
+                fitModeRaw: frontConfig.fitMode.rawValue,
+                brightness: frontConfig.brightness,
+                blackThreshold: frontConfig.blackThreshold
             ),
             rear: .init(
                 modeRaw: rearConfig.mode == .off ? LightStudioSideMode.off.rawValue : LightStudioSideMode.text.rawValue,
                 text: rearConfig.text,
                 colorPresetId: rearConfig.colorPresetId,
                 motionRaw: rearConfig.motion.rawValue,
-                rearLayoutRaw: rearConfig.rearLayout.rawValue
+                rearLayoutRaw: rearConfig.rearLayout.rawValue,
+                fitModeRaw: rearConfig.fitMode.rawValue,
+                brightness: rearConfig.brightness,
+                blackThreshold: rearConfig.blackThreshold
             )
         )
         let hasMedia = (frontConfig.mode == .image || frontConfig.mode == .video || rearConfig.mode == .image || rearConfig.mode == .video)
@@ -408,12 +436,18 @@ final class LightStudioDraftStore: ObservableObject {
         frontConfig.text = work.front.text
         frontConfig.colorPresetId = work.front.colorPresetId
         frontConfig.motion = LightStudioMotion(rawValue: work.front.motionRaw) ?? .still
+        frontConfig.fitMode = work.front.fitModeRaw.flatMap(LightStudioFitMode.init(rawValue:)) ?? .crop
+        frontConfig.brightness = work.front.brightness ?? LightStudioQuickLimits.defaultBrightness
+        frontConfig.blackThreshold = work.front.blackThreshold ?? LightStudioQuickLimits.defaultBlackThreshold
         frontConfig.gifFrames = []
         rearConfig.mode = LightStudioSideMode(rawValue: work.rear.modeRaw) ?? .text
         rearConfig.text = work.rear.text
         rearConfig.colorPresetId = work.rear.colorPresetId
         rearConfig.motion = LightStudioMotion(rawValue: work.rear.motionRaw) ?? .still
         rearConfig.rearLayout = LightStudioRearLayout(rawValue: work.rear.rearLayoutRaw) ?? .sameBothSides
+        rearConfig.fitMode = work.rear.fitModeRaw.flatMap(LightStudioFitMode.init(rawValue:)) ?? .crop
+        rearConfig.brightness = work.rear.brightness ?? LightStudioQuickLimits.defaultBrightness
+        rearConfig.blackThreshold = work.rear.blackThreshold ?? LightStudioQuickLimits.defaultBlackThreshold
         rearConfig.gifFrames = []
         readyPackage = nil
         exportIsError = false
@@ -508,6 +542,31 @@ enum LightStudioRenderer {
     ) -> UIImage {
         if isRearDualStrip && width == LightStudioCanvasSpec.rearWidth && config.rearLayout != .fullStrip && config.mode != .off {
             let halfW = width / 2
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1.0
+            format.opaque = true
+            let fullSize = CGSize(width: width, height: height)
+
+            if config.rearLayout == .innerEmblem {
+                // 靠车标布局：渲染 87x8 核心条，分别贴近左右灯带内侧（左段 x=32，右段 x=halfW+4），与车机语义对齐
+                let innerW = 87
+                let innerStrip = renderSingleCanvas(
+                    config: config,
+                    width: innerW,
+                    height: height,
+                    progress: progress,
+                    videoFrameOverride: videoFrameOverride,
+                    forceBlackVideoFrame: forceBlackVideoFrame
+                )
+                return UIGraphicsImageRenderer(size: fullSize, format: format).image { ctx in
+                    let cg = ctx.cgContext
+                    cg.setFillColor(UIColor.black.cgColor)
+                    cg.fill(CGRect(origin: .zero, size: fullSize))
+                    innerStrip.draw(in: CGRect(x: 32, y: 0, width: innerW, height: height))
+                    innerStrip.draw(in: CGRect(x: halfW + 4, y: 0, width: innerW, height: height))
+                }
+            }
+
             let leftHalf = renderSingleCanvas(
                 config: config,
                 width: halfW,
@@ -516,10 +575,6 @@ enum LightStudioRenderer {
                 videoFrameOverride: videoFrameOverride,
                 forceBlackVideoFrame: forceBlackVideoFrame
             )
-            let format = UIGraphicsImageRendererFormat()
-            format.scale = 1.0
-            format.opaque = true
-            let fullSize = CGSize(width: width, height: height)
             return UIGraphicsImageRenderer(size: fullSize, format: format).image { ctx in
                 let cg = ctx.cgContext
                 cg.setFillColor(UIColor.black.cgColor)
@@ -560,7 +615,7 @@ enum LightStudioRenderer {
         let size = CGSize(width: width, height: height)
         let renderer = UIGraphicsImageRenderer(size: size, format: format)
 
-        return renderer.image { ctx in
+        let rendererImage = renderer.image { ctx in
             let cg = ctx.cgContext
             cg.setFillColor(UIColor.black.cgColor)
             cg.fill(CGRect(origin: .zero, size: size))
@@ -584,9 +639,22 @@ enum LightStudioRenderer {
                 guard let img = sourceImage else { return }
                 let imgSize = img.size
                 guard imgSize.width > 0, imgSize.height > 0 else { return }
-                let fitScale = max(size.width / imgSize.width, size.height / imgSize.height) * max(0.5, min(2.5, config.imageScale))
-                let drawW = imgSize.width * fitScale
-                let drawH = imgSize.height * fitScale
+                let userScale = max(0.5, min(2.5, config.imageScale))
+                let drawW: CGFloat
+                let drawH: CGFloat
+                switch config.fitMode {
+                case .fit:
+                    let k = min(size.width / imgSize.width, size.height / imgSize.height) * userScale
+                    drawW = imgSize.width * k
+                    drawH = imgSize.height * k
+                case .crop:
+                    let k = max(size.width / imgSize.width, size.height / imgSize.height) * userScale
+                    drawW = imgSize.width * k
+                    drawH = imgSize.height * k
+                case .stretch:
+                    drawW = size.width * userScale
+                    drawH = size.height * userScale
+                }
                 var offsetX = (size.width - drawW) / 2.0 + config.panX * size.width * 0.5
                 let effectiveProgress = LightStudioCustomFontValidation.scaledProgress(progress, motionSpeed: config.motionSpeed)
                 if config.mode == .image && config.motion == .scrollLeft {
@@ -639,6 +707,61 @@ enum LightStudioRenderer {
                 }
             }
         }
+        return applyPixelTone(
+            to: rendererImage,
+            brightness: config.brightness,
+            blackThreshold: config.blackThreshold
+        )
+    }
+
+    private static func applyPixelTone(to image: UIImage, brightness: Double, blackThreshold: Int) -> UIImage {
+        let clampedBrightness = min(LightStudioQuickLimits.maxBrightness, max(LightStudioQuickLimits.minBrightness, brightness))
+        let clampedBlack = min(LightStudioQuickLimits.maxBlackThreshold, max(0, blackThreshold))
+        guard clampedBrightness < 0.995 || clampedBlack > 0, let cgImage = image.cgImage else {
+            return image
+        }
+        let width = cgImage.width
+        let height = cgImage.height
+        let bytesPerRow = width * 4
+        var pixels = [UInt8](repeating: 0, count: height * bytesPerRow)
+        let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+        let bitmapInfo = CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue
+
+        let outputCG: CGImage? = pixels.withUnsafeMutableBytes { rawBuf in
+            guard let basePtr = rawBuf.baseAddress,
+                  let ctx = CGContext(
+                      data: basePtr,
+                      width: width,
+                      height: height,
+                      bitsPerComponent: 8,
+                      bytesPerRow: bytesPerRow,
+                      space: colorSpace,
+                      bitmapInfo: bitmapInfo
+                  ) else {
+                return nil
+            }
+            ctx.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+            let byteBuf = rawBuf.bindMemory(to: UInt8.self)
+            var i = 0
+            let total = byteBuf.count
+            while i + 3 < total {
+                let toned = LightStudioPixelTone.purify(
+                    r: byteBuf[i],
+                    g: byteBuf[i + 1],
+                    b: byteBuf[i + 2],
+                    brightness: clampedBrightness,
+                    blackThreshold: clampedBlack
+                )
+                byteBuf[i] = toned.r
+                byteBuf[i + 1] = toned.g
+                byteBuf[i + 2] = toned.b
+                byteBuf[i + 3] = 255
+                i += 4
+            }
+            return ctx.makeImage()
+        }
+        guard let outCG = outputCG else { return image }
+        return UIImage(cgImage: outCG, scale: 1.0, orientation: .up)
     }
 
     static func exportPackage(
@@ -954,9 +1077,11 @@ final class LightStudioTransferClient {
     private lazy var lanSession: URLSession = {
         let config = URLSessionConfiguration.ephemeral
         config.allowsCellularAccess = false
+        config.allowsConstrainedNetworkAccess = true
+        config.allowsExpensiveNetworkAccess = true
         config.waitsForConnectivity = false
-        config.timeoutIntervalForRequest = 15
-        config.timeoutIntervalForResource = 120
+        config.timeoutIntervalForRequest = 20
+        config.timeoutIntervalForResource = 200
         return URLSession(configuration: config)
     }()
 
@@ -1028,6 +1153,86 @@ final class LightStudioTransferClient {
             if state == "rejected" {
                 let msg = (pollObj["message"] as? String) ?? "车机校验失败"
                 throw LightStudioExportError.carRejected(msg)
+            }
+        }
+        throw LightStudioExportError.pollTimedOut
+    }
+
+    /// 快捷直传模式：直接将原始图片/视频与 JSON 参数传入车机，由车机端转码生成灯语草稿。
+    func sendQuickDirectToCar(
+        endpoint: LightStudioQuickEndpoint,
+        mediaData: Data,
+        filename: String,
+        mimeType: String,
+        options: LightStudioQuickOptions,
+        onStatus: @escaping @Sendable (String) -> Void
+    ) async throws -> String {
+        let safeFilename = LightStudioQuickEndpoint.sanitizeFilename(filename, fallback: "media.bin")
+        let optionsJSON = try options.encodedJSONString()
+        guard let statusURL = endpoint.statusURL,
+              let uploadURL = endpoint.uploadURL(filename: safeFilename, optionsJSON: optionsJSON)
+        else {
+            throw LightStudioExportError.invalidQR
+        }
+
+        onStatus("正在通过热点直传原始素材到车机（\(ByteCountFormatter.string(fromByteCount: Int64(mediaData.count), countStyle: .file))）…")
+        let boundary = "Boundary-\(UUID().uuidString)"
+        var body = Data()
+        body.append(Data("--\(boundary)\r\n".utf8))
+        body.append(Data("Content-Disposition: form-data; name=\"file\"; filename=\"\(safeFilename)\"\r\n".utf8))
+        body.append(Data("Content-Type: \(mimeType)\r\n\r\n".utf8))
+        body.append(mediaData)
+        body.append(Data("\r\n--\(boundary)--\r\n".utf8))
+
+        var uploadReq = URLRequest(url: uploadURL)
+        uploadReq.httpMethod = "POST"
+        uploadReq.timeoutInterval = 180
+        uploadReq.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+        uploadReq.httpBody = body
+
+        let (upData, upResp) = try await lanSession.data(for: uploadReq)
+        let upCode = (upResp as? HTTPURLResponse)?.statusCode ?? -1
+        guard (200..<300).contains(upCode),
+              let upJson = try? JSONSerialization.jsonObject(with: upData) as? [String: Any],
+              (upJson["ok"] as? Bool) == true
+        else {
+            let serverMsg = (try? JSONSerialization.jsonObject(with: upData) as? [String: Any])?["msg"] as? String
+            throw LightStudioExportError.uploadFailed(serverMsg ?? "车机未确认接收素材（HTTP \(upCode)）")
+        }
+
+        onStatus("素材已传入车机，等待车机端校验与转码生成…")
+        let deadline = Date().addingTimeInterval(150)
+        var consecutiveFailures = 0
+        while Date() < deadline {
+            try Task.checkCancellation()
+            try await Task.sleep(nanoseconds: 900_000_000)
+            do {
+                let pollObj = try await fetchJSON(url: statusURL)
+                consecutiveFailures = 0
+                let state = (pollObj["state"] as? String) ?? ""
+                if let msg = pollObj["message"] as? String, !msg.isEmpty {
+                    onStatus(msg)
+                }
+                if state == "accepted" {
+                    return "车机已生成灯语草稿！请在车机屏幕确认画面并提交审核。"
+                }
+                if state == "rejected" {
+                    let msg = (pollObj["message"] as? String) ?? "车机校验未通过"
+                    throw LightStudioExportError.carRejected(msg)
+                }
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch let err as LightStudioExportError {
+                if case .carRejected = err { throw err }
+                consecutiveFailures += 1
+                if consecutiveFailures >= 12 {
+                    throw LightStudioExportError.carStatusFailed("连接已中断，请先在车机查看处理结果，不要重复提交。")
+                }
+            } catch {
+                consecutiveFailures += 1
+                if consecutiveFailures >= 12 {
+                    throw LightStudioExportError.carStatusFailed("连接已中断，请先在车机查看处理结果，不要重复提交。")
+                }
             }
         }
         throw LightStudioExportError.pollTimedOut

@@ -379,8 +379,8 @@ struct ConnectHubView: View {
                 AuroraNavRow(
                     symbol: .wallpaper,
                     tint: AuroraFeature.market.color,
-                    title: "动态壁纸",
-                    subtitle: control.wallpaperStatus.hasData ? control.wallpaperStatus.summaryText : "查看车机壁纸状态、预览与扫码上传 MP4"
+                    title: "壁纸与屏保",
+                    subtitle: control.wallpaperStatus.hasData ? control.wallpaperStatus.summaryText : "中控动态壁纸预览与后排时钟屏保直传"
                 ) {
                     onNavigate(.wallpaper)
                 }

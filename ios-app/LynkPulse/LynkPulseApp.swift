@@ -27,7 +27,7 @@ enum AppDestination: String, CaseIterable, Identifiable, Hashable {
         case .lightShow: return "灯语控制"
         case .installer: return "车机安装"
         case .dashcam: return "行车记录仪"
-        case .wallpaper: return "动态壁纸"
+        case .wallpaper: return "壁纸与屏保"
         case .carMarket: return "应用市场"
         case .carApps: return "应用管理"
         case .lightStudio: return "灯语创作"

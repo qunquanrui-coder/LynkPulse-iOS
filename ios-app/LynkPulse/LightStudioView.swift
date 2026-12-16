@@ -1,7 +1,22 @@
+import AVFoundation
 import PhotosUI
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
+
+private enum LightStudioWorkspaceMode: Int, CaseIterable, Identifiable {
+    case localPack = 0
+    case quickDirect = 1
+
+    var id: Int { rawValue }
+
+    var title: String {
+        switch self {
+        case .localPack: return "本地精编打包"
+        case .quickDirect: return "快捷直传车机"
+        }
+    }
+}
 
 struct LightStudioView: View {
     @ObservedObject var store: AppSessionStore
@@ -13,6 +28,9 @@ struct LightStudioView: View {
         self.studio = store.lightStudio
     }
 
+    @State private var workspaceMode: LightStudioWorkspaceMode = .localPack
+
+    // Local pack state
     @State private var frontPhotoItem: PhotosPickerItem?
     @State private var rearPhotoItem: PhotosPickerItem?
     @State private var frontVideoItem: PhotosPickerItem?
@@ -31,8 +49,51 @@ struct LightStudioView: View {
     @State private var isExporting = false
     @State private var exportProgress: Double = 0.0
 
-    @State private var showQRScanner = false
+    @State private var activeSheet: LightStudioActiveSheet?
     @State private var isTransferring = false
+
+    // Fuel price template editor sheet
+    @FocusState private var fuelFieldFocused: Bool
+    @State private var fuelRegion = "今日油价"
+    @State private var fuel92Price = "7.45"
+    @State private var fuel95Price = "8.08"
+    @State private var fuel98Price = ""
+
+    private enum LightStudioActiveSheet: Identifiable {
+        case qrScanner
+        case fuelPrice
+
+        var id: String {
+            switch self {
+            case .qrScanner: return "qrScanner"
+            case .fuelPrice: return "fuelPrice"
+            }
+        }
+    }
+
+    // Quick direct upload state (v2.3)
+    @State private var quickPickedItem: PhotosPickerItem?
+    @State private var quickPickingFile = false
+    @State private var quickIsLoadingMedia = false
+    @State private var quickMediaData: Data?
+    @State private var quickMediaFilename: String = ""
+    @State private var quickMediaMimeType: String = "image/jpeg"
+    @State private var quickMediaIsVideo: Bool = false
+    @State private var quickPreviewImage: UIImage?
+    @State private var quickVideoDuration: Double = 0
+    @State private var quickWorkName: String = "光影领克"
+    @State private var quickKind: LightStudioQuickKind = .auto
+    @State private var quickTarget: LightStudioQuickTarget = .both
+    @State private var quickFit: LightStudioFitMode = .fit
+    @State private var quickRearLayout: LightStudioQuickRearLayout = .copy
+    @State private var quickSeconds: Double = 5.0
+    @State private var quickBrightness: Double = LightStudioQuickLimits.defaultBrightness
+    @State private var quickStartSeconds: Double = 0.0
+    @State private var quickTail: LightStudioQuickTail = .loop
+    @State private var quickBlackThreshold: Int = LightStudioQuickLimits.defaultBlackThreshold
+    @State private var quickIsSending = false
+    @State private var quickStatusMessage: String?
+    @State private var quickStatusIsError = false
 
     private static var fontImportTypes: [UTType] {
         var types: [UTType] = [.font, .data]
@@ -41,23 +102,42 @@ struct LightStudioView: View {
         return types
     }
 
+    private static var quickMediaFileTypes: [UTType] {
+        var types: [UTType] = [.jpeg, .png, .mpeg4Movie, .quickTimeMovie, .image, .movie]
+        if let webp = UTType(filenameExtension: "webp") {
+            types.append(webp)
+        }
+        return types
+    }
+
     private let previewTimer = Timer.publish(every: 0.08, on: .main, in: .common).autoconnect()
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AuroraMetrics.pageSpacing) {
-                previewHeroSection
-                templatesAndFavoritesSection
-                metadataSection
-                sideEditorSection
-                exportAndSendSection
+                AuroraSegmented(
+                    selection: $workspaceMode,
+                    options: LightStudioWorkspaceMode.allCases.map { ($0, $0.title) }
+                )
+
+                if workspaceMode == .localPack {
+                    previewHeroSection
+                    templatesAndFavoritesSection
+                    metadataSection
+                    sideEditorSection
+                    exportAndSendSection
+                } else {
+                    quickDirectHeroCard
+                    quickDirectMediaAndOptionsCard
+                    quickDirectSendCard
+                }
             }
             .auroraPageContainer(topPadding: 10, bottomPadding: 32)
         }
         .background(AuroraBackdrop())
         .auroraAccent(AuroraFeature.lights.color)
         .onReceive(previewTimer) { _ in
-            guard isPlayingPreview else { return }
+            guard workspaceMode == .localPack, isPlayingPreview else { return }
             let targetDuration = max(1.0, studio.workKind == .staticImage ? 2.5 : studio.duration)
             let step = 0.08 / targetDuration
             previewProgress = (previewProgress + step).truncatingRemainder(dividingBy: 1.0)
@@ -90,6 +170,9 @@ struct LightStudioView: View {
         .onChange(of: rearVideoItem) { newItem in
             loadVideo(newItem, isRear: true)
         }
+        .onChange(of: quickPickedItem) { newItem in
+            loadQuickPickedPhotoOrVideo(newItem)
+        }
         .onChange(of: studio.frontConfig.videoStartTime) { newStart in
             refreshVideoPreviewFrame(isRear: false, seconds: newStart)
         }
@@ -108,28 +191,30 @@ struct LightStudioView: View {
                 studio.readyPackage = nil
                 if !isExporting && !isTransferring {
                     studio.exportIsError = false
-                    studio.exportStatus = "灯语内容或类型已变更，请重新生成灯语包后再发送。"
+                    studio.exportStatus = "灯语内容或参数已变更，请重新生成灯语包后再发送。"
                 }
             }
         }
         .onDisappear {
             isPlayingPreview = false
         }
-        .sheet(isPresented: $showQRScanner) {
-            QRScannerSheet { code in
-                handleCarReceiveQR(code)
+        .sheet(item: $activeSheet) { sheet in
+            switch sheet {
+            case .qrScanner:
+                QRScannerSheet { code in
+                    if workspaceMode == .quickDirect {
+                        handleQuickDirectQR(code)
+                    } else {
+                        handleCarReceiveQR(code)
+                    }
+                }
+            case .fuelPrice:
+                fuelPriceEditorSheet
             }
-        }
-        .fileImporter(
-            isPresented: $pickingCustomFont,
-            allowedContentTypes: Self.fontImportTypes,
-            allowsMultipleSelection: false
-        ) { result in
-            handleCustomFontImport(result)
         }
     }
 
-    // MARK: - 1. Hero & Live Pixel Matrix Preview
+    // MARK: - 1. Hero & Live Pixel Matrix Preview (Local Pack)
 
     private var previewHeroSection: some View {
         let p = studio.workKind == .staticImage ? 0.0 : previewProgress
@@ -191,7 +276,7 @@ struct LightStudioView: View {
                         } label: {
                             Label(isPlayingPreview ? "暂停" : "预览", systemImage: isPlayingPreview ? "pause.fill" : "play.fill")
                                 .font(.caption.weight(.semibold))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(scheme == .dark ? AuroraPalette.onGoldDarkText : Color.white)
                                 .padding(.horizontal, 11)
                                 .padding(.vertical, 6)
                                 .background(AuroraFeature.lights.color, in: Capsule())
@@ -201,7 +286,18 @@ struct LightStudioView: View {
                 }
             }
 
-            // Front Lamp Strip
+            ledStripPreviewBox(
+                frontImage: frontImg,
+                rearImage: rearImg,
+                rearLayoutLabel: studio.rearConfig.rearLayout.title
+            )
+        }
+        .padding(18)
+        .auroraHeroCard()
+    }
+
+    private func ledStripPreviewBox(frontImage: UIImage, rearImage: UIImage, rearLayoutLabel: String) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     Label("前灯贯穿灯幕", systemImage: "car.front.waves.up")
@@ -213,7 +309,7 @@ struct LightStudioView: View {
                         .foregroundStyle(.secondary)
                 }
 
-                Image(uiImage: frontImg)
+                Image(uiImage: frontImage)
                     .interpolation(.none)
                     .resizable()
                     .scaledToFit()
@@ -231,20 +327,19 @@ struct LightStudioView: View {
                     )
             }
 
-            // Rear Dual Lamp Strip
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     Label("后灯双段灯带（左右各 123×8）", systemImage: "car.fill")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
                     Spacer()
-                    Text(studio.rearConfig.rearLayout.title)
+                    Text(rearLayoutLabel)
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(AuroraFeature.lights.color)
                 }
 
                 ZStack {
-                    Image(uiImage: rearImg)
+                    Image(uiImage: rearImage)
                         .interpolation(.none)
                         .resizable()
                         .scaledToFit()
@@ -261,7 +356,6 @@ struct LightStudioView: View {
                                 .stroke(Color.white.opacity(0.12), lineWidth: 0.5)
                         )
 
-                    // Physical Lynk & Co 900 center tail emblem gap indicator
                     VStack(spacing: 1) {
                         Rectangle()
                             .fill(Color.white.opacity(0.32))
@@ -279,21 +373,51 @@ struct LightStudioView: View {
                 }
             }
         }
-        .padding(18)
-        .auroraHeroCard()
     }
 
-    // MARK: - 2. Templates & Saved Works Favorites
+    // MARK: - 2. Templates, Fuel Price Quick Card & Saved Works
 
     private var templatesAndFavoritesSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             AuroraSectionHeader(
                 title: "灵感模板与收藏夹",
-                subtitle: "一键套用常用车语或保存自定义方案"
+                subtitle: "一键套用常用车语、油价牌或保存自定义方案"
             )
             .padding(.horizontal, 4)
 
             VStack(alignment: .leading, spacing: 14) {
+                // Fuel price quick banner
+                Button {
+                    AuroraHaptics.tap()
+                    activeSheet = .fuelPrice
+                } label: {
+                    HStack(spacing: 12) {
+                        AuroraGlyphTile(.fuelPrice, size: .s38, tint: AuroraFeature.lights.color)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("今日油价灯语生成器")
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(.primary)
+                            Text("自定义 92# / 95# / 98# 油价一键写入前后灯幕")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 6)
+                        Text("定制")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(AuroraColor.brand)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(AuroraColor.brandTint, in: Capsule())
+                    }
+                    .padding(12)
+                    .background(AuroraSurface.warmTint(scheme), in: RoundedRectangle(cornerRadius: AuroraMetrics.radiusMD, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: AuroraMetrics.radiusMD, style: .continuous)
+                            .stroke(AuroraColor.goldStroke.opacity(0.45), lineWidth: AuroraStroke.hairline)
+                    )
+                }
+                .buttonStyle(AuroraPressStyle(scale: 0.98))
+
                 VStack(alignment: .leading, spacing: 8) {
                     Text("一键场景模板")
                         .font(.caption.weight(.semibold))
@@ -308,7 +432,7 @@ struct LightStudioView: View {
                                     AuroraHaptics.tap()
                                     studio.applyTemplate(tpl)
                                 } label: {
-                                    Label(tpl.title, systemImage: "sparkles")
+                                    Label(tpl.title, systemImage: tpl.id == "fuel_price" ? "fuelpump.fill" : "sparkles")
                                         .font(.caption.weight(.semibold))
                                         .foregroundStyle(tint)
                                         .padding(.horizontal, 12)
@@ -384,6 +508,122 @@ struct LightStudioView: View {
         }
     }
 
+    private var fuelPriceEditorSheet: some View {
+        AuroraSheetContainer(title: "今日油价灯语", onDismiss: { activeSheet = nil }) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: AuroraMetrics.pageSpacing) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("填写油价信息")
+                            .font(AuroraType.sectionTitle)
+                            .foregroundStyle(.primary)
+
+                        HStack(spacing: 10) {
+                            Text("标题/地区")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .frame(width: 64, alignment: .leading)
+                            TextField("例如：上海油价 或 今日油价", text: $fuelRegion)
+                                .focused($fuelFieldFocused)
+                                .autocorrectionDisabled()
+                                .auroraField()
+                        }
+
+                        HStack(spacing: 10) {
+                            Text("92# 汽油")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .frame(width: 64, alignment: .leading)
+                            TextField("7.45", text: $fuel92Price)
+                                .keyboardType(.decimalPad)
+                                .focused($fuelFieldFocused)
+                                .auroraField()
+                        }
+
+                        HStack(spacing: 10) {
+                            Text("95# 汽油")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .frame(width: 64, alignment: .leading)
+                            TextField("8.08", text: $fuel95Price)
+                                .keyboardType(.decimalPad)
+                                .focused($fuelFieldFocused)
+                                .auroraField()
+                        }
+
+                        HStack(spacing: 10) {
+                            Text("98# (选填)")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .frame(width: 64, alignment: .leading)
+                            TextField("留空不显示", text: $fuel98Price)
+                                .keyboardType(.decimalPad)
+                                .focused($fuelFieldFocused)
+                                .auroraField()
+                        }
+
+                        Text("前灯将完整展示各标号油价，后灯自动精简为 92#/95# 并匹配琥珀金高对比灯珠。")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(AuroraMetrics.cardPadding)
+                    .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
+
+                    Button {
+                        fuelFieldFocused = false
+                        AuroraHaptics.success()
+                        applyCustomFuelPriceTemplate()
+                        activeSheet = nil
+                    } label: {
+                        Text("写入前后灯语画布")
+                    }
+                    .buttonStyle(AuroraButtonStyle(kind: .primary))
+                }
+                .auroraPageContainer(topPadding: 14, bottomPadding: 28)
+            }
+            .background(AuroraBackdrop())
+            .auroraAccent(AuroraFeature.lights.color)
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("完成") { fuelFieldFocused = false }
+                }
+            }
+        }
+    }
+
+    private func applyCustomFuelPriceTemplate() {
+        let title = fuelRegion.trimmingCharacters(in: .whitespacesAndNewlines)
+        let p92 = fuel92Price.trimmingCharacters(in: .whitespacesAndNewlines)
+        let p95 = fuel95Price.trimmingCharacters(in: .whitespacesAndNewlines)
+        let p98 = fuel98Price.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        var frontParts: [String] = []
+        if !p92.isEmpty { frontParts.append("92# \(p92)") }
+        if !p95.isEmpty { frontParts.append("95# \(p95)") }
+        if !p98.isEmpty { frontParts.append("98# \(p98)") }
+        let frontText = frontParts.isEmpty ? "92# 7.45  95# 8.08" : frontParts.joined(separator: "  ")
+        let rearText = !p92.isEmpty ? "92# \(p92)" : (!p95.isEmpty ? "95# \(p95)" : "油价灯语")
+
+        studio.workName = String((title.isEmpty ? "今日油价" : title).prefix(20))
+        studio.workKind = frontParts.count >= 3 ? .dynamicVideo : .staticImage
+        studio.frontConfig.mode = .text
+        studio.frontConfig.text = frontText
+        studio.frontConfig.colorPresetId = "amber"
+        studio.frontConfig.motion = frontParts.count >= 3 ? .scrollLeft : .still
+        studio.frontConfig.brightness = LightStudioQuickLimits.defaultBrightness
+        studio.frontConfig.blackThreshold = LightStudioQuickLimits.defaultBlackThreshold
+        studio.rearConfig.mode = .text
+        studio.rearConfig.text = rearText
+        studio.rearConfig.colorPresetId = "amber"
+        studio.rearConfig.rearLayout = .sameBothSides
+        studio.rearConfig.motion = .still
+        studio.rearConfig.brightness = LightStudioQuickLimits.defaultBrightness
+        studio.rearConfig.blackThreshold = LightStudioQuickLimits.defaultBlackThreshold
+        studio.readyPackage = nil
+        studio.exportIsError = false
+        studio.exportStatus = "已套用油价灯语，可直接生成灯语包或微调颜色与亮度。"
+    }
+
     private func templateColor(at index: Int) -> Color {
         let colors: [Color] = [
             AuroraFeature.lights.color,
@@ -395,7 +635,7 @@ struct LightStudioView: View {
         return colors[index % colors.count]
     }
 
-    // MARK: - 3. Work Metadata
+    // MARK: - 3. Work Metadata (Local Pack)
 
     private var metadataSection: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -443,7 +683,7 @@ struct LightStudioView: View {
         }
     }
 
-    // MARK: - 4. Front / Rear Side Editor
+    // MARK: - 4. Front / Rear Side Editor (Local Pack)
 
     private var sideEditorSection: some View {
         let isRear = (studio.editingSide == 1)
@@ -474,6 +714,11 @@ struct LightStudioView: View {
                             selection: $studio.rearConfig.rearLayout,
                             options: LightStudioRearLayout.allCases.map { ($0, $0.title) }
                         )
+                        if studio.rearConfig.rearLayout == .innerEmblem {
+                            Text("靠车标模式：仅点亮贴近尾部车标的内侧 87×8 灯珠区，外侧自动保持熄灭。")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
 
@@ -500,6 +745,14 @@ struct LightStudioView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .padding(.vertical, 4)
+                }
+
+                if sideBinding.wrappedValue.mode != .off {
+                    AuroraRowDivider()
+                    pixelToneSliders(
+                        brightness: sideBinding.brightness,
+                        blackThreshold: sideBinding.blackThreshold
+                    )
                 }
 
                 if studio.workKind == .dynamicVideo && sideBinding.wrappedValue.mode != .off && sideBinding.wrappedValue.mode != .video {
@@ -536,6 +789,74 @@ struct LightStudioView: View {
             }
             .padding(16)
             .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
+        }
+        .fileImporter(
+            isPresented: $pickingCustomFont,
+            allowedContentTypes: Self.fontImportTypes,
+            allowsMultipleSelection: false
+        ) { result in
+            handleCustomFontImport(result)
+        }
+    }
+
+    @ViewBuilder
+    private func pixelToneSliders(brightness: Binding<Double>, blackThreshold: Binding<Int>) -> some View {
+        let blackDoubleBinding = Binding<Double>(
+            get: { Double(blackThreshold.wrappedValue) },
+            set: { blackThreshold.wrappedValue = Int($0.rounded()) }
+        )
+
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("灯珠光效调校")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                if abs(brightness.wrappedValue - LightStudioQuickLimits.defaultBrightness) > 0.01
+                    || blackThreshold.wrappedValue != LightStudioQuickLimits.defaultBlackThreshold {
+                    Button("恢复推荐值") {
+                        AuroraHaptics.soft()
+                        brightness.wrappedValue = LightStudioQuickLimits.defaultBrightness
+                        blackThreshold.wrappedValue = LightStudioQuickLimits.defaultBlackThreshold
+                    }
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(AuroraColor.brand)
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text("灯珠亮度")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Text("\(Int((brightness.wrappedValue * 100).rounded()))%")
+                        .font(.caption.monospacedDigit().weight(.semibold))
+                        .foregroundStyle(AuroraFeature.lights.color)
+                }
+                Slider(
+                    value: brightness,
+                    in: LightStudioQuickLimits.minBrightness...LightStudioQuickLimits.maxBrightness,
+                    step: 0.05
+                )
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text("黑底净化（过滤暗噪杂点）")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Text("\(blackThreshold.wrappedValue)")
+                        .font(.caption.monospacedDigit().weight(.semibold))
+                        .foregroundStyle(AuroraFeature.lights.color)
+                }
+                Slider(
+                    value: blackDoubleBinding,
+                    in: Double(LightStudioQuickLimits.minBlackThreshold)...Double(LightStudioQuickLimits.maxBlackThreshold),
+                    step: 2
+                )
+            }
         }
     }
 
@@ -687,6 +1008,7 @@ struct LightStudioView: View {
             .foregroundStyle(AuroraFeature.lights.color)
         }
 
+        fitModePicker(sideBinding.fitMode)
         mediaFramingSliders(sideBinding)
     }
 
@@ -712,7 +1034,7 @@ struct LightStudioView: View {
 
         if isLoadingVideo {
             HStack(spacing: 8) {
-                ProgressView().controlSize(.small)
+                AuroraInlineSpinner()
                 Text("正在导入并解析相册视频…")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -757,6 +1079,7 @@ struct LightStudioView: View {
             }
         }
 
+        fitModePicker(sideBinding.fitMode)
         mediaFramingSliders(sideBinding)
 
         Text(studio.workKind == .dynamicVideo
@@ -764,6 +1087,18 @@ struct LightStudioView: View {
              : "当前为静态灯语模式，将截取视频起始帧生成静态 PNG；如需动态播放请切换到「动态灯语」。")
             .font(.caption2)
             .foregroundStyle(.secondary)
+    }
+
+    private func fitModePicker(_ binding: Binding<LightStudioFitMode>) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("画面适配")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            AuroraSegmented(
+                selection: binding,
+                options: LightStudioFitMode.allCases.map { ($0, $0.title) }
+            )
+        }
     }
 
     private func pickerButtonLabel(_ title: String, icon: String) -> some View {
@@ -802,7 +1137,7 @@ struct LightStudioView: View {
         }
     }
 
-    // MARK: - 5. Export & Send to Car
+    // MARK: - 5. Export & Send to Car (Local Pack)
 
     private var exportAndSendSection: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -833,7 +1168,7 @@ struct LightStudioView: View {
 
                 if let pkg = studio.activeReadyPackage {
                     Button {
-                        showQRScanner = true
+                        activeSheet = .qrScanner
                     } label: {
                         HStack(spacing: 8) {
                             if isTransferring {
@@ -889,11 +1224,321 @@ struct LightStudioView: View {
         }
     }
 
-    // MARK: - Actions
+    // MARK: - Quick Direct Upload Mode (v2.3)
+
+    private var quickDirectRearLayoutMapped: LightStudioRearLayout {
+        switch quickRearLayout {
+        case .copy: return .sameBothSides
+        case .inner: return .innerEmblem
+        case .mirror: return .mirrored
+        case .full: return .fullStrip
+        }
+    }
+
+    private var quickDirectHeroCard: some View {
+        var frontCfg = LightStudioSideConfig(
+            mode: quickTarget == .rear ? .off : (quickPreviewImage != nil ? .image : .text),
+            text: quickWorkName.isEmpty ? "快捷直传预览" : quickWorkName,
+            colorPresetId: "amber",
+            motion: .still,
+            rearLayout: .fullStrip,
+            fitMode: quickFit,
+            brightness: quickBrightness,
+            blackThreshold: quickBlackThreshold
+        )
+        frontCfg.image = quickPreviewImage
+
+        var rearCfg = LightStudioSideConfig(
+            mode: quickTarget == .front ? .off : (quickPreviewImage != nil ? .image : .text),
+            text: quickWorkName.isEmpty ? "900" : String(quickWorkName.prefix(8)),
+            colorPresetId: "amber",
+            motion: .still,
+            rearLayout: quickDirectRearLayoutMapped,
+            fitMode: quickFit,
+            brightness: quickBrightness,
+            blackThreshold: quickBlackThreshold
+        )
+        rearCfg.image = quickPreviewImage
+
+        let frontImg = LightStudioRenderer.renderFrame(
+            config: frontCfg,
+            width: LightStudioCanvasSpec.frontWidth,
+            height: LightStudioCanvasSpec.frontHeight,
+            progress: 0,
+            isRearDualStrip: false
+        )
+        let rearImg = LightStudioRenderer.renderFrame(
+            config: rearCfg,
+            width: LightStudioCanvasSpec.rearWidth,
+            height: LightStudioCanvasSpec.rearHeight,
+            progress: 0,
+            isRearDualStrip: true
+        )
+
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center, spacing: 12) {
+                AuroraGlyphTile(
+                    .quickLight,
+                    size: .s44,
+                    tint: AuroraFeature.lights.color,
+                    selected: quickMediaData != nil
+                )
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("快捷直传车机转码")
+                        .font(.title3.weight(.bold))
+                        .foregroundStyle(.primary)
+                    Text("直接上传原始图/视频与参数，由车机自动转码生成灯语草稿")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 4)
+            }
+
+            ledStripPreviewBox(
+                frontImage: frontImg,
+                rearImage: rearImg,
+                rearLayoutLabel: quickRearLayout.title
+            )
+        }
+        .padding(18)
+        .auroraHeroCard()
+    }
+
+    private var quickDirectMediaAndOptionsCard: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            AuroraSectionHeader(
+                title: "素材与直传参数",
+                subtitle: "图片 JPG/PNG/WebP ≤ 20 MB · 视频 MP4/MOV ≤ 100 MB"
+            )
+
+            // Selected media summary
+            if let data = quickMediaData {
+                HStack(spacing: 10) {
+                    Image(systemName: quickMediaIsVideo ? "film.fill" : "photo.fill")
+                        .font(.subheadline)
+                        .foregroundStyle(AuroraColor.brand)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(quickMediaFilename)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        let sizeStr = ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file)
+                        Text(quickMediaIsVideo
+                             ? "视频 · \(sizeStr) · \(String(format: "%.1fs", quickVideoDuration))"
+                             : "图片 · \(sizeStr)")
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button("清除") {
+                        AuroraHaptics.soft()
+                        quickMediaData = nil
+                        quickPreviewImage = nil
+                        quickMediaFilename = ""
+                        quickVideoDuration = 0
+                        quickStartSeconds = 0
+                    }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AuroraColor.danger)
+                }
+                .padding(11)
+                .background(AuroraSurface.warmTint(scheme), in: RoundedRectangle(cornerRadius: AuroraMetrics.radiusSM, style: .continuous))
+            }
+
+            if quickIsLoadingMedia {
+                HStack(spacing: 8) {
+                    AuroraInlineSpinner()
+                    Text("正在读取并校验素材…")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            HStack(spacing: 10) {
+                PhotosPicker(selection: $quickPickedItem, matching: .any(of: [.images, .videos])) {
+                    Label(quickMediaData == nil ? "相册选图 / 视频" : "更换相册素材", systemImage: "photo.on.rectangle")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 44)
+                        .background(AuroraSurface.warmTint(scheme), in: Capsule())
+                        .overlay(Capsule().stroke(AuroraColor.goldStroke.opacity(0.42), lineWidth: AuroraStroke.hairline))
+                }
+                .buttonStyle(AuroraPressStyle(scale: 0.97))
+                .disabled(quickIsSending)
+
+                Button {
+                    quickPickingFile = true
+                } label: {
+                    Label("文件选取", aurora: .folder)
+                }
+                .buttonStyle(AuroraButtonStyle(kind: .secondary, size: .compact, fullWidth: false))
+                .disabled(quickIsSending)
+            }
+
+            AuroraRowDivider()
+
+            // Work Name
+            HStack(spacing: 10) {
+                Image(systemName: "character.cursor.ibeam")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AuroraFeature.lights.color)
+                TextField("作品名称（1~20 字）", text: $quickWorkName)
+                    .autocorrectionDisabled()
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 11)
+            .background(AuroraSurface.warmTint(scheme), in: RoundedRectangle(cornerRadius: AuroraMetrics.radiusSM, style: .continuous))
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("生成类型")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                AuroraSegmented(
+                    selection: $quickKind,
+                    options: LightStudioQuickKind.allCases.map { ($0, $0.title) }
+                )
+            }
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("显示位置")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                AuroraSegmented(
+                    selection: $quickTarget,
+                    options: LightStudioQuickTarget.allCases.map { ($0, $0.title) }
+                )
+            }
+
+            fitModePicker($quickFit)
+
+            if quickTarget != .front {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("后灯布局")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    AuroraSegmented(
+                        selection: $quickRearLayout,
+                        options: LightStudioQuickRearLayout.allCases.map { ($0, $0.title) }
+                    )
+                }
+            }
+
+            if quickKind != .staticImage {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("动态时长")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    AuroraSegmented(
+                        selection: $quickSeconds,
+                        options: LightStudioCanvasSpec.supportedDurations.map { sec in
+                            (sec, "\(sec == 2.5 ? "2.5" : String(Int(sec))) 秒")
+                        }
+                    )
+                }
+            }
+
+            if quickMediaIsVideo {
+                let maxStart = min(LightStudioQuickLimits.maxVideoStartSeconds, max(0, quickVideoDuration - 0.5))
+                if maxStart >= 0.5 {
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text("视频截取起点")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            Text(String(format: "%.1fs / %.1fs", quickStartSeconds, quickVideoDuration))
+                                .font(.caption.monospacedDigit().weight(.semibold))
+                                .foregroundStyle(AuroraFeature.lights.color)
+                        }
+                        Slider(value: $quickStartSeconds, in: 0...maxStart, step: 0.5)
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("视频不足时长处理")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    AuroraSegmented(
+                        selection: $quickTail,
+                        options: LightStudioQuickTail.allCases.map { ($0, $0.title) }
+                    )
+                }
+            }
+
+            AuroraRowDivider()
+
+            pixelToneSliders(
+                brightness: $quickBrightness,
+                blackThreshold: $quickBlackThreshold
+            )
+        }
+        .padding(16)
+        .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
+        .fileImporter(
+            isPresented: $quickPickingFile,
+            allowedContentTypes: Self.quickMediaFileTypes,
+            allowsMultipleSelection: false
+        ) { result in
+            handleQuickFileImport(result)
+        }
+    }
+
+    private var quickDirectSendCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            AuroraSectionHeader(
+                title: "扫码直传到车机",
+                subtitle: "在车机端打开「手机传灯语 / 快捷上传」二维码后扫码发送"
+            )
+
+            if let msg = quickStatusMessage {
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: quickStatusIsError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                        .foregroundStyle(quickStatusIsError ? AuroraColor.danger : AuroraColor.success)
+                        .padding(.top, 1)
+                    Text(msg)
+                        .font(.caption)
+                        .foregroundStyle(quickStatusIsError ? AuroraColor.danger : Color.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }
+                .padding(11)
+                .background(
+                    (quickStatusIsError ? AuroraColor.dangerTint : AuroraColor.successTint),
+                    in: RoundedRectangle(cornerRadius: 11, style: .continuous)
+                )
+            }
+
+            Button {
+                AuroraHaptics.firm()
+                quickStatusMessage = nil
+                activeSheet = .qrScanner
+            } label: {
+                HStack(spacing: 8) {
+                    if quickIsSending {
+                        AuroraInlineSpinner(onPrimary: true)
+                        Text("正在直传并等待车机转码…")
+                    } else {
+                        Image(aurora: .scan)
+                        Text("扫码直传素材与参数到车机")
+                    }
+                }
+            }
+            .buttonStyle(AuroraButtonStyle(kind: .primary))
+            .disabled(quickMediaData == nil || quickIsSending || quickIsLoadingMedia)
+        }
+        .padding(16)
+        .auroraCard(cornerRadius: AuroraMetrics.radiusLG)
+    }
+
+    // MARK: - Actions (Local Pack)
 
     private func consumePendingCarEndpointIfNeeded() {
         guard let ep = store.pendingLightStudioEndpoint else { return }
         store.pendingLightStudioEndpoint = nil
+        workspaceMode = .localPack
         if let pkg = studio.activeReadyPackage {
             sendPackage(pkg, to: ep)
         } else {
@@ -1188,6 +1833,240 @@ struct LightStudioView: View {
                 studio.exportIsError = true
                 studio.exportStatus = error.localizedDescription
                 store.appendLog("灯语创作发送失败：\(error.localizedDescription)", isError: true)
+            }
+        }
+    }
+
+    // MARK: - Actions (Quick Direct Upload)
+
+    private func loadQuickPickedPhotoOrVideo(_ item: PhotosPickerItem?) {
+        guard let item else { return }
+        quickIsLoadingMedia = true
+        quickStatusMessage = nil
+        Task {
+            defer { Task { @MainActor in self.quickIsLoadingMedia = false } }
+            if let movie = try? await item.loadTransferable(type: LightStudioPickedMovie.self) {
+                defer { try? FileManager.default.removeItem(at: movie.url) }
+                if let data = try? Data(contentsOf: movie.url), !data.isEmpty {
+                    let info = await LightStudioRenderer.inspectVideo(url: movie.url)
+                    let ext = movie.url.pathExtension.lowercased()
+                    let fname = ext == "mov" ? "quick-clip.mov" : "quick-clip.mp4"
+                    let mime = ext == "mov" ? "video/quicktime" : "video/mp4"
+                    await MainActor.run {
+                        applyQuickLoadedMedia(
+                            data: data,
+                            filename: fname,
+                            mimeType: mime,
+                            isVideo: true,
+                            preview: info.previewFrame,
+                            duration: info.duration
+                        )
+                    }
+                    return
+                }
+            }
+            if let rawData = try? await item.loadTransferable(type: Data.self), !rawData.isEmpty {
+                let normalized = normalizeQuickImageData(rawData, preferredFilename: "quick-photo.jpg")
+                await MainActor.run {
+                    applyQuickLoadedMedia(
+                        data: normalized.data,
+                        filename: normalized.filename,
+                        mimeType: normalized.mimeType,
+                        isVideo: false,
+                        preview: normalized.preview,
+                        duration: 0
+                    )
+                }
+                return
+            }
+            await MainActor.run {
+                quickStatusIsError = true
+                quickStatusMessage = "无法读取所选相册素材，请重试或改用「文件选取」。"
+            }
+        }
+    }
+
+    private func normalizeQuickImageData(_ rawData: Data, preferredFilename: String) -> (data: Data, filename: String, mimeType: String, preview: UIImage?) {
+        let bytes = [UInt8](rawData.prefix(12))
+        let isJpeg = bytes.count >= 3 && bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF
+        let isPng = bytes.count >= 4 && bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47
+        let isWebp = bytes.count >= 12
+            && bytes[0] == 0x52 && bytes[1] == 0x49 && bytes[2] == 0x46 && bytes[3] == 0x46
+            && bytes[8] == 0x57 && bytes[9] == 0x45 && bytes[10] == 0x42 && bytes[11] == 0x50
+        let preview = UIImage(data: rawData)
+        if isJpeg {
+            let name = preferredFilename.lowercased().hasSuffix(".jpg") || preferredFilename.lowercased().hasSuffix(".jpeg")
+                ? preferredFilename : "quick-photo.jpg"
+            return (rawData, name, "image/jpeg", preview)
+        }
+        if isPng {
+            let name = preferredFilename.lowercased().hasSuffix(".png") ? preferredFilename : "quick-photo.png"
+            return (rawData, name, "image/png", preview)
+        }
+        if isWebp {
+            let name = preferredFilename.lowercased().hasSuffix(".webp") ? preferredFilename : "quick-photo.webp"
+            return (rawData, name, "image/webp", preview)
+        }
+        // Transcode iPhone HEIC / HEIF / other still images to standard JPEG for head-unit compatibility.
+        if let ui = preview, let jpeg = ui.jpegData(compressionQuality: 0.92) {
+            return (jpeg, "quick-photo.jpg", "image/jpeg", ui)
+        }
+        return (rawData, "quick-photo.jpg", "image/jpeg", preview)
+    }
+
+    private func handleQuickFileImport(_ result: Result<[URL], Error>) {
+        switch result {
+        case .failure(let error):
+            if (error as NSError).code != NSUserCancelledError {
+                quickStatusIsError = true
+                quickStatusMessage = "读取文件失败：\(error.localizedDescription)"
+            }
+        case .success(let urls):
+            guard let url = urls.first else { return }
+            quickIsLoadingMedia = true
+            quickStatusMessage = nil
+            Task {
+                defer { Task { @MainActor in self.quickIsLoadingMedia = false } }
+                let accessed = url.startAccessingSecurityScopedResource()
+                defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+                guard let data = try? Data(contentsOf: url), !data.isEmpty else {
+                    await MainActor.run {
+                        quickStatusIsError = true
+                        quickStatusMessage = "无法读取所选文件，请确认文件完整。"
+                    }
+                    return
+                }
+                let ext = url.pathExtension.lowercased()
+                let isVideo = ext == "mp4" || ext == "mov"
+                if isVideo {
+                    let mime = ext == "mov" ? "video/quicktime" : "video/mp4"
+                    let tmp = FileManager.default.temporaryDirectory
+                        .appendingPathComponent("quick-vid-\(UUID().uuidString).\(ext)")
+                    defer { try? FileManager.default.removeItem(at: tmp) }
+                    try? data.write(to: tmp, options: .atomic)
+                    let info = await LightStudioRenderer.inspectVideo(url: tmp)
+                    await MainActor.run {
+                        applyQuickLoadedMedia(
+                            data: data,
+                            filename: url.lastPathComponent,
+                            mimeType: mime,
+                            isVideo: true,
+                            preview: info.previewFrame,
+                            duration: info.duration
+                        )
+                    }
+                } else {
+                    let normalized = normalizeQuickImageData(data, preferredFilename: url.lastPathComponent)
+                    await MainActor.run {
+                        applyQuickLoadedMedia(
+                            data: normalized.data,
+                            filename: normalized.filename,
+                            mimeType: normalized.mimeType,
+                            isVideo: false,
+                            preview: normalized.preview,
+                            duration: 0
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @MainActor
+    private func applyQuickLoadedMedia(
+        data: Data,
+        filename: String,
+        mimeType: String,
+        isVideo: Bool,
+        preview: UIImage?,
+        duration: Double
+    ) {
+        let limit = isVideo ? LightStudioQuickLimits.maxVideoBytes : LightStudioQuickLimits.maxImageBytes
+        if data.count > limit {
+            quickStatusIsError = true
+            quickStatusMessage = isVideo
+                ? "视频文件超过 100 MB 上限，请先裁剪或压缩后再传。"
+                : "图片文件超过 20 MB 上限，请换用更小的 JPG/PNG/WebP 图片。"
+            return
+        }
+        quickMediaData = data
+        quickMediaFilename = filename
+        quickMediaMimeType = mimeType
+        quickMediaIsVideo = isVideo
+        quickPreviewImage = preview
+        quickVideoDuration = duration
+        quickStartSeconds = 0
+        if isVideo && quickKind == .staticImage {
+            quickKind = .dynamicVideo
+        }
+        quickStatusIsError = false
+        let sizeStr = ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file)
+        quickStatusMessage = "已就绪：\(filename)（\(sizeStr)），确认下方参数后扫码直传车机。"
+    }
+
+    private func handleQuickDirectQR(_ rawCode: String) {
+        guard let data = quickMediaData else {
+            quickStatusIsError = true
+            quickStatusMessage = "请先选择图片或视频素材。"
+            return
+        }
+        guard let endpoint = LightStudioQuickEndpoint.parse(qrString: rawCode) else {
+            quickStatusIsError = true
+            quickStatusMessage = "未识别到有效的车机快捷传灯语二维码（需包含私有局域网地址与 token）。"
+            return
+        }
+        let options = LightStudioQuickOptions(
+            version: 1,
+            name: quickWorkName,
+            kind: quickKind,
+            target: quickTarget,
+            fit: quickFit,
+            rear: quickRearLayout,
+            seconds: quickSeconds,
+            brightness: quickBrightness,
+            start: quickMediaIsVideo ? quickStartSeconds : 0.0,
+            tail: quickTail,
+            black: quickBlackThreshold
+        )
+        if let err = options.validate(isVideo: quickMediaIsVideo, byteCount: data.count) {
+            quickStatusIsError = true
+            quickStatusMessage = err
+            return
+        }
+
+        quickIsSending = true
+        quickStatusIsError = false
+        quickStatusMessage = "正在直传到 \(endpoint.host):\(endpoint.port)…"
+
+        let fname = quickMediaFilename.isEmpty ? (quickMediaIsVideo ? "clip.mp4" : "photo.jpg") : quickMediaFilename
+        let mime = quickMediaMimeType
+        Task {
+            defer { Task { @MainActor in self.quickIsSending = false } }
+            do {
+                let msg = try await LightStudioTransferClient.shared.sendQuickDirectToCar(
+                    endpoint: endpoint,
+                    mediaData: data,
+                    filename: fname,
+                    mimeType: mime,
+                    options: options
+                ) { step in
+                    Task { @MainActor in
+                        self.quickStatusMessage = step
+                    }
+                }
+                await MainActor.run {
+                    self.quickStatusIsError = false
+                    self.quickStatusMessage = msg
+                    AuroraHaptics.success()
+                    store.appendLog("灯语快捷直传成功：「\(options.name)」→ \(endpoint.host):\(endpoint.port)")
+                }
+            } catch {
+                await MainActor.run {
+                    self.quickStatusIsError = true
+                    self.quickStatusMessage = error.localizedDescription
+                    AuroraHaptics.error()
+                    store.appendLog("灯语快捷直传失败：\(error.localizedDescription)", isError: true)
+                }
             }
         }
     }

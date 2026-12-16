@@ -913,4 +913,151 @@ final class Phase3ProtocolTests: XCTestCase {
         XCTAssertEqual(fullByKey["owner_insights.charging.stop_reason_code"], "停止充电原因码")
         XCTAssertEqual(fullByKey["owner_insights.vehicle_health.engine_oil_health_pct"], "发动机机油健康度")
     }
+
+    func testV23QuickLightOptionsAndPixelTone() throws {
+        let valid = LightStudioQuickOptions(
+            name: "今日油价",
+            kind: .auto,
+            target: .both,
+            fit: .crop,
+            rear: .inner,
+            seconds: 10.0,
+            brightness: 0.85,
+            start: 1.5,
+            tail: .freeze,
+            black: 16
+        )
+        XCTAssertNil(valid.validate(isVideo: false, byteCount: 2_000_000))
+        XCTAssertNil(valid.validate(isVideo: true, byteCount: 25_000_000))
+
+        let jsonStr = try valid.encodedJSONString()
+        XCTAssertTrue(jsonStr.contains("\"rear\":\"inner\""))
+        XCTAssertTrue(jsonStr.contains("\"fit\":\"crop\""))
+        XCTAssertTrue(jsonStr.contains("\"brightness\":0.85"))
+        XCTAssertTrue(jsonStr.contains("\"black\":16"))
+
+        // Reject video + static kind, oversized files, and out-of-range parameters
+        let staticVideo = LightStudioQuickOptions(name: "测试", kind: .staticImage)
+        XCTAssertNotNil(staticVideo.validate(isVideo: true, byteCount: 1_000_000))
+        XCTAssertNotNil(valid.validate(isVideo: false, byteCount: 25 * 1024 * 1024))
+        XCTAssertNotNil(valid.validate(isVideo: true, byteCount: 105 * 1024 * 1024))
+
+        let lowBright = LightStudioQuickOptions(name: "测试", brightness: 0.1)
+        XCTAssertNotNil(lowBright.validate(isVideo: false, byteCount: 1024))
+        let badBlack = LightStudioQuickOptions(name: "测试", black: 60)
+        XCTAssertNotNil(badBlack.validate(isVideo: false, byteCount: 1024))
+
+        // Pixel tone purification
+        let darkNoise = LightStudioPixelTone.purify(r: 12, g: 12, b: 12, brightness: 0.85, blackThreshold: 16)
+        XCTAssertEqual(darkNoise.r, 0)
+        XCTAssertEqual(darkNoise.g, 0)
+        XCTAssertEqual(darkNoise.b, 0)
+        let bright = LightStudioPixelTone.purify(r: 200, g: 100, b: 50, brightness: 0.5, blackThreshold: 16)
+        XCTAssertEqual(bright.r, 100)
+        XCTAssertEqual(bright.g, 50)
+        XCTAssertEqual(bright.b, 25)
+
+        // Quick endpoint parsing (private LAN only, rejects ZIP pair QR, encodes '+' as %2B)
+        let ep = LightStudioQuickEndpoint.parse(qrString: "http://192.168.43.1:18888/?token=0123456789abcdef0123456789abcdef")
+        XCTAssertNotNil(ep)
+        XCTAssertEqual(ep?.statusURL?.absoluteString, "http://192.168.43.1:18888/status?token=0123456789abcdef0123456789abcdef")
+        XCTAssertNil(LightStudioQuickEndpoint.parse(qrString: "http://8.8.8.8:18888/?token=0123456789abcdef0123456789abcdef"))
+        XCTAssertNil(LightStudioQuickEndpoint.parse(qrString: "http://192.168.43.1:18888/?kind=video-light-pair&v=1&token=0123456789abcdef0123456789abcdef"))
+        let plusURL = ep?.uploadURL(filename: "a+b\"c.jpg", optionsJSON: "{\"name\":\"A+B\"}")?.absoluteString ?? ""
+        XCTAssertTrue(plusURL.contains("a%2Bbc.jpg"))
+        XCTAssertTrue(plusURL.contains("A%2BB"))
+        XCTAssertFalse(plusURL.contains("\""))
+    }
+
+    func testV23RearClockMediaAndUploadEndpoint() {
+        // GIF magic bytes
+        XCTAssertEqual(
+            RearClockMediaSpec.detectMediaKind(headerBytes: Data("GIF89a".utf8), filename: "anim.gif"),
+            .animatedGIF
+        )
+        // Animated WebP (RIFF....WEBPVP8X with animation flag bit 0x02 at byte 20)
+        var webp = Data(repeating: 0, count: 24)
+        webp.replaceSubrange(0..<4, with: Data("RIFF".utf8))
+        webp.replaceSubrange(8..<16, with: Data("WEBPVP8X".utf8))
+        webp[20] = 0x02
+        XCTAssertEqual(RearClockMediaSpec.detectMediaKind(headerBytes: webp, filename: "clip.webp"), .animatedWebP)
+
+        // Static WebP (bit 0x02 unset)
+        webp[20] = 0x00
+        XCTAssertEqual(RearClockMediaSpec.detectMediaKind(headerBytes: webp, filename: "still.webp"), .staticPhoto)
+
+        // iPhone HEIC / HEIF still photos (ftypheic / ftypmif1) MUST remain staticPhoto, NOT videoMP4
+        var heicHeader = Data([0, 0, 0, 24])
+        heicHeader.append(Data("ftypheic".utf8))
+        XCTAssertEqual(RearClockMediaSpec.detectMediaKind(headerBytes: heicHeader, filename: "IMG_0001.heic"), .staticPhoto)
+        var mif1Header = Data([0, 0, 0, 24])
+        mif1Header.append(Data("ftypmif1".utf8))
+        XCTAssertEqual(RearClockMediaSpec.detectMediaKind(headerBytes: mif1Header, filename: "photo.jpg"), .staticPhoto)
+
+        // Real MP4 (ftypisom) validation (<= 24 MB, <= 60s)
+        var mp4Header = Data([0, 0, 0, 24])
+        mp4Header.append(Data("ftypisom".utf8))
+        XCTAssertEqual(RearClockMediaSpec.detectMediaKind(headerBytes: mp4Header, filename: "video.mp4"), .videoMP4)
+        XCTAssertNil(RearClockMediaSpec.validate(kind: .videoMP4, byteCount: 10 * 1024 * 1024, videoDurationSeconds: 30))
+        XCTAssertNotNil(RearClockMediaSpec.validate(kind: .videoMP4, byteCount: 25 * 1024 * 1024, videoDurationSeconds: 10))
+        XCTAssertNotNil(RearClockMediaSpec.validate(kind: .videoMP4, byteCount: 5 * 1024 * 1024, videoDurationSeconds: 65))
+
+        let crop = RearClockMediaSpec.cropOptionsString(zoom: 1.5, offsetX: -320, offsetY: -160, scaledWidth: 1920, scaledHeight: 960)
+        XCTAssertEqual(crop, "1.500,0.5000,0.5000")
+
+        let rearEp = RearClockUploadEndpoint.parse(qrString: "http://192.168.43.1:28080/?token=abcdef0123456789")
+        XCTAssertNotNil(rearEp)
+        XCTAssertEqual(rearEp?.statusURL?.absoluteString, "http://192.168.43.1:28080/status?token=abcdef0123456789")
+        XCTAssertTrue(rearEp?.uploadURL(dynamicCropOptions: crop)?.absoluteString.contains("&options=") == true)
+        XCTAssertNil(RearClockUploadEndpoint.parse(qrString: "https://example.com/?token=123"))
+        // Privileged ports (< 1024) and ZIP pair QR codes must be rejected
+        XCTAssertNil(RearClockUploadEndpoint.parse(qrString: "http://192.168.43.1:80/?token=abcdef0123456789"))
+        XCTAssertNil(RearClockUploadEndpoint.parse(qrString: "http://192.168.43.1:28080/?kind=video-light-pair&v=1&token=0123456789abcdef0123456789abcdef"))
+    }
+
+    func testV23DashcamTimeFilterAndRearUserResolution() {
+        let base = Date(timeIntervalSince1970: 1_765_000_000)
+        let d1 = DashcamVideoItem(id: "abcdef01", name: "a.mp4", size: 1000, modifiedAt: Int64(base.timeIntervalSince1970 * 1000), source: "行车录像")
+        let d2 = DashcamVideoItem(id: "abcdef02", name: "b.mp4", size: 2000, modifiedAt: Int64((base.timeIntervalSince1970 + 7200) * 1000), source: "紧急录像")
+        let dNoDate = DashcamVideoItem(id: "abcdef03", name: "c.mp4", size: 1500, modifiedAt: 0, source: "行车录像")
+
+        let okRes = DashcamTimeFilter.filter([d1, d2, dNoDate], startDate: base.addingTimeInterval(3600), endDate: base.addingTimeInterval(10800))
+        XCTAssertFalse(okRes.isInvalidRange)
+        XCTAssertEqual(okRes.items.map(\.id), ["abcdef02"])
+
+        let badRes = DashcamTimeFilter.filter([d1, d2], startDate: base.addingTimeInterval(7200), endDate: base)
+        XCTAssertTrue(badRes.isInvalidRange)
+        XCTAssertTrue(badRes.items.isEmpty)
+
+        // All 5 presets produce expected bounds
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(secondsFromGMT: 0)!
+        XCTAssertNil(DashcamTimeFilter.dateBounds(for: .all, now: base, calendar: cal, customStart: nil, customEnd: nil).start)
+        XCTAssertNotNil(DashcamTimeFilter.dateBounds(for: .today, now: base, calendar: cal, customStart: nil, customEnd: nil).start)
+        XCTAssertNotNil(DashcamTimeFilter.dateBounds(for: .last3Days, now: base, calendar: cal, customStart: nil, customEnd: nil).start)
+        XCTAssertNotNil(DashcamTimeFilter.dateBounds(for: .last7Days, now: base, calendar: cal, customStart: nil, customEnd: nil).start)
+        let customBounds = DashcamTimeFilter.dateBounds(for: .custom, now: base, calendar: cal, customStart: base, customEnd: base.addingTimeInterval(60))
+        XCTAssertEqual(customBounds.start, base)
+
+        // Rear user space resolution from live pm list users (including empty fallback)
+        XCTAssertEqual(AndroidUserProfile.resolveRearTargetUserId(from: []), 100)
+        let usersWith10 = [
+            AndroidUserProfile(id: 0, name: "Owner", isRunning: true),
+            AndroidUserProfile(id: 10, name: "Rear", isRunning: true)
+        ]
+        XCTAssertEqual(AndroidUserProfile.resolveRearTargetUserId(from: usersWith10), 10)
+        let usersWith100 = usersWith10 + [AndroidUserProfile(id: 100, name: "RearEnt", isRunning: true)]
+        XCTAssertEqual(AndroidUserProfile.resolveRearTargetUserId(from: usersWith100), 100)
+        let usersOnly0 = [AndroidUserProfile(id: 0, name: "Owner", isRunning: true)]
+        XCTAssertEqual(AndroidUserProfile.resolveRearTargetUserId(from: usersOnly0), 0)
+
+        // Car version comparison & display tag normalization
+        XCTAssertEqual(CarVersionComparator.displayTag("v5.0.1"), "v5.0.1")
+        XCTAssertEqual(CarVersionComparator.displayTag("5.0.1 (126)"), "v5.0.1")
+        XCTAssertFalse(CarVersionComparator.isUpdateAvailable(installed: "v5.0.1", latest: "5.0.1", cloudUpdateHint: true))
+        XCTAssertFalse(CarVersionComparator.isUpdateAvailable(installed: "5.0.2", latest: "5.0.1"))
+        XCTAssertTrue(CarVersionComparator.isUpdateAvailable(installed: "3.7.2", latest: "5.0.1"))
+        XCTAssertTrue(CarVersionComparator.isUpdateAvailable(installed: "5.0.1", installedCode: 125, latest: "5.0.1", latestCode: 126))
+        XCTAssertFalse(CarVersionComparator.isUpdateAvailable(installed: "5.0.1", installedCode: 126, latest: "5.0.1", latestCode: 126))
+    }
 }
